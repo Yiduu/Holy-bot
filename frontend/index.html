@@ -503,14 +503,9 @@
       <div class="app-header">
         <img src="Holy%20logo1.png" alt="Holy Helper" class="app-logo" />
         <div class="header-actions">
-          <button id="adminBtn" class="btn btn-sm btn-outline hidden" data-i18n="btn_admin"
-            onclick="window.location='/admin.html'">Admin</button>
-          <button id="guestHeaderBtn" type="button" class="guest-header-btn" style="display:none" aria-label="Guest">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span id="guestHeaderLbl" data-guest-t="guestBtn">Guest</span></button>
           <button id="langBtnDash" class="lang-toggle-btn" onclick="toggleLanguage()"
             aria-label="Switch language">EN</button>
-          <button class="theme-btn" onclick="toggleTheme()"><span id="themeIcon" class="theme-icon-svg">
+          <button class="theme-btn" onclick="toggleTheme()" aria-label="Switch theme"><span id="themeIcon" class="theme-icon-svg">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="4.2" />
@@ -518,6 +513,37 @@
                   d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7" />
               </svg>
             </span></button>
+          <div class="hdr-menu-wrap">
+            <button id="hdrMenuBtn" type="button" class="hdr-icon-btn" aria-label="More options" aria-haspopup="menu"
+              aria-expanded="false" onclick="toggleHdrMenu(event)">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+            </button>
+            <div id="hdrMenu" class="hdr-menu hidden" role="menu">
+              <button id="adminBtn" type="button" role="menuitem" class="hdr-menu-item hidden"
+                onclick="closeHdrMenu();window.location='/admin.html'">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+                <span data-i18n="btn_admin">Admin</span>
+              </button>
+              <button id="guestHeaderBtn" type="button" role="menuitem" class="hdr-menu-item guest-header-btn"
+                style="display:none" aria-label="Guest" onclick="closeHdrMenu()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span><span id="guestHeaderLbl" data-guest-t="guestBtn">Guest</span><small data-i18n="menu_guest_hint">Try the app as a guest</small></span>
+              </button>
+              <button type="button" role="menuitem" class="hdr-menu-item" onclick="closeHdrMenu();openFaqModal()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.2-2.5 3.8"/><path d="M12 17.2h.01"/></svg>
+                <span data-i18n="menu_help">Help</span>
+              </button>
+              <div class="hdr-menu-sep"></div>
+              <button type="button" role="menuitem" class="hdr-menu-item" onclick="closeHdrMenu();logOut()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+                <span data-i18n="menu_logout">Log out</span>
+              </button>
+              <button type="button" role="menuitem" class="hdr-menu-item danger" onclick="closeHdrMenu();deleteAccount()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+                <span data-i18n="menu_delete">Delete account</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="page-content">

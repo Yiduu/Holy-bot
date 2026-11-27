@@ -6904,6 +6904,53 @@ function openFaqModal() {
   $('faqModal')?.classList.add('open');
 }
 
+// ── Home header ⋮ menu ───────────────────────────────────────────────────────
+function toggleHdrMenu(e) {
+  e?.stopPropagation();
+  haptic('light');
+  const open = $('hdrMenu').classList.toggle('hidden') === false;
+  $('hdrMenuBtn').setAttribute('aria-expanded', String(open));
+}
+function closeHdrMenu() {
+  $('hdrMenu')?.classList.add('hidden');
+  $('hdrMenuBtn')?.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', e => { if (!e.target.closest('.hdr-menu-wrap')) closeHdrMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHdrMenu(); });
+
+function confirmAction(message, onYes) {
+  const tg = window.Telegram?.WebApp;
+  if (tg?.showConfirm) tg.showConfirm(message, ok => { if (ok) onYes(); });
+  else if (window.confirm(message)) onYes();
+}
+
+// Clears this device's saved data (language and theme stay) and closes the Mini App.
+function endLocalSession() {
+  try {
+    Object.keys(localStorage)
+      .filter(k => k !== 'language' && k !== 'theme')
+      .forEach(k => localStorage.removeItem(k));
+  } catch (e) { /* storage blocked: nothing to clear */ }
+  try { sessionStorage.clear(); } catch (e) { /* ignore */ }
+  window.Telegram?.WebApp?.close();
+}
+
+function logOut() {
+  confirmAction(t('menu_logout_confirm'), endLocalSession);
+}
+
+function deleteAccount() {
+  if (window.HolyGuest?.active) return; // guest mode never touches real data
+  confirmAction(t('menu_delete_confirm'), async () => {
+    try {
+      await apiFetch('/api/users/me', { method: 'DELETE' });
+      endLocalSession();
+    } catch (e) {
+      showToast(e.message || t('menu_delete_failed'), 'error');
+    }
+  });
+}
+
 function closeFaqModal() {
   haptic('light');
   $('faqModal')?.classList.remove('open');

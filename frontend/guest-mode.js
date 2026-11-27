@@ -126,7 +126,7 @@
     const btn = $('guestHeaderBtn');
     if (!btn) return;
     const mentor = bridge()?.getUser?.()?.role === 'mentor';
-    btn.style.display = mentor && !G.active ? 'inline-flex' : 'none';
+    btn.style.display = mentor && !G.active ? '' : 'none';
     const lbl = $('guestHeaderLbl');
     if (lbl) lbl.textContent = tr('guestBtn');
     btn.setAttribute('aria-label', tr('guestBtn'));

@@ -1,0 +1,227 @@
+diff --git a/frontend/app.js b/frontend/app.js
+index 190f25a..feb2b2f 100644
+--- a/frontend/app.js
++++ b/frontend/app.js
+@@ -6904,6 +6904,53 @@ function openFaqModal() {
+   $('faqModal')?.classList.add('open');
+ }
+ 
++// ── Home header ⋮ menu ───────────────────────────────────────────────────────
++function toggleHdrMenu(e) {
++  e?.stopPropagation();
++  haptic('light');
++  const open = $('hdrMenu').classList.toggle('hidden') === false;
++  $('hdrMenuBtn').setAttribute('aria-expanded', String(open));
++}
++function closeHdrMenu() {
++  $('hdrMenu')?.classList.add('hidden');
++  $('hdrMenuBtn')?.setAttribute('aria-expanded', 'false');
++}
++document.addEventListener('click', e => { if (!e.target.closest('.hdr-menu-wrap')) closeHdrMenu(); });
++document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHdrMenu(); });
++
++function confirmAction(message, onYes) {
++  const tg = window.Telegram?.WebApp;
++  if (tg?.showConfirm) tg.showConfirm(message, ok => { if (ok) onYes(); });
++  else if (window.confirm(message)) onYes();
++}
++
++// Clears this device's saved data (language and theme stay) and closes the Mini App.
++function endLocalSession() {
++  try {
++    Object.keys(localStorage)
++      .filter(k => k !== 'language' && k !== 'theme')
++      .forEach(k => localStorage.removeItem(k));
++  } catch (e) { /* storage blocked: nothing to clear */ }
++  try { sessionStorage.clear(); } catch (e) { /* ignore */ }
++  window.Telegram?.WebApp?.close();
++}
++
++function logOut() {
++  confirmAction(t('menu_logout_confirm'), endLocalSession);
++}
++
++function deleteAccount() {
++  if (window.HolyGuest?.active) return; // guest mode never touches real data
++  confirmAction(t('menu_delete_confirm'), async () => {
++    try {
++      await apiFetch('/api/users/me', { method: 'DELETE' });
++      endLocalSession();
++    } catch (e) {
++      showToast(e.message || t('menu_delete_failed'), 'error');
++    }
++  });
++}
++
+ function closeFaqModal() {
+   haptic('light');
+   $('faqModal')?.classList.remove('open');
+diff --git a/frontend/guest-mode.css b/frontend/guest-mode.css
+index 48fa168..cffbbff 100644
+--- a/frontend/guest-mode.css
++++ b/frontend/guest-mode.css
+@@ -96,3 +96,42 @@ body.guest-mode #app {
+   position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+   display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; background: var(--danger, #d9534f); color: #fff;
+ }
++
++/* ── Home header: icon buttons + ⋮ menu ── */
++.header-actions { gap: 8px; }
++.header-actions .hdr-icon-btn, .header-actions .theme-btn {
++  width: 40px; height: 40px; min-width: 40px; padding: 0; border-radius: 14px;
++  display: inline-flex; align-items: center; justify-content: center;
++  background: var(--surface); border: 1px solid var(--border-dim); color: var(--text2); cursor: pointer;
++}
++.header-actions .hdr-icon-btn:hover, .header-actions .theme-btn:hover, .hdr-icon-btn[aria-expanded="true"] { border-color: var(--gold); color: var(--gold); }
++.header-actions .theme-btn .theme-icon-svg svg { width: 20px; height: 20px; stroke-width: 1.75; }
++.header-actions .lang-toggle-btn {
++  height: 40px; min-width: 0; padding: 0 12px 0 34px; border-radius: 14px; position: relative;
++  color: var(--text); font-size: 12px; letter-spacing: .06em;
++}
++.header-actions .lang-toggle-btn::before {
++  content: ""; position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); background: currentColor;
++  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z'/%3E%3C/svg%3E") center/contain no-repeat;
++          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z'/%3E%3C/svg%3E") center/contain no-repeat;
++}
++.hdr-menu-wrap { position: relative; }
++.hdr-menu {
++  position: absolute; right: 0; top: calc(100% + 8px); width: 248px; box-sizing: border-box; padding: 6px; border-radius: 18px;
++  background: var(--bg2, #141720); border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(0, 0, 0, .32); z-index: 900;
++}
++.hdr-menu.hidden { display: none; }
++.hdr-menu-item {
++  width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 12px;
++  background: transparent; color: var(--text); font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
++}
++.hdr-menu-item.hidden { display: none; }
++.hdr-menu-item:hover { background: var(--surface); }
++.hdr-menu-item small { display: block; font-size: 12px; font-weight: 400; color: var(--text2); }
++.hdr-menu-item.danger { color: #FF9B8C; }
++[data-theme="light"] .hdr-menu { background: #fff; }
++[data-theme="light"] .hdr-menu-item.danger { color: #B3261E; }
++.hdr-menu-sep { height: 1px; background: var(--border-dim); margin: 6px 8px; }
++.hdr-menu .guest-header-btn { height: auto; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font-size: 15px; gap: 12px; }
++.hdr-icon-btn:focus-visible, .hdr-menu-item:focus-visible, .header-actions .theme-btn:focus-visible, .header-actions .lang-toggle-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
++@media (max-width: 359px) { .header-actions { gap: 6px; } .header-actions .lang-toggle-btn { padding-right: 9px; } }
+diff --git a/frontend/guest-mode.js b/frontend/guest-mode.js
+index 85eec09..2f0c961 100644
+--- a/frontend/guest-mode.js
++++ b/frontend/guest-mode.js
+@@ -126,7 +126,7 @@
+     const btn = $('guestHeaderBtn');
+     if (!btn) return;
+     const mentor = bridge()?.getUser?.()?.role === 'mentor';
+-    btn.style.display = mentor && !G.active ? 'inline-flex' : 'none';
++    btn.style.display = mentor && !G.active ? '' : 'none';
+     const lbl = $('guestHeaderLbl');
+     if (lbl) lbl.textContent = tr('guestBtn');
+     btn.setAttribute('aria-label', tr('guestBtn'));
+diff --git a/frontend/index.html b/frontend/index.html
+index be50181..ccf61d0 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -503,14 +503,9 @@
+       <div class="app-header">
+         <img src="Holy%20logo1.png" alt="Holy Helper" class="app-logo" />
+         <div class="header-actions">
+-          <button id="adminBtn" class="btn btn-sm btn-outline hidden" data-i18n="btn_admin"
+-            onclick="window.location='/admin.html'">Admin</button>
+-          <button id="guestHeaderBtn" type="button" class="guest-header-btn" style="display:none" aria-label="Guest">
+-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+-            <span id="guestHeaderLbl" data-guest-t="guestBtn">Guest</span></button>
+           <button id="langBtnDash" class="lang-toggle-btn" onclick="toggleLanguage()"
+             aria-label="Switch language">EN</button>
+-          <button class="theme-btn" onclick="toggleTheme()"><span id="themeIcon" class="theme-icon-svg">
++          <button class="theme-btn" onclick="toggleTheme()" aria-label="Switch theme"><span id="themeIcon" class="theme-icon-svg">
+               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                 <circle cx="12" cy="12" r="4.2" />
+@@ -518,6 +513,37 @@
+                   d="M12 2.5v2.4M12 19.1v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7" />
+               </svg>
+             </span></button>
++          <div class="hdr-menu-wrap">
++            <button id="hdrMenuBtn" type="button" class="hdr-icon-btn" aria-label="More options" aria-haspopup="menu"
++              aria-expanded="false" onclick="toggleHdrMenu(event)">
++              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
++            </button>
++            <div id="hdrMenu" class="hdr-menu hidden" role="menu">
++              <button id="adminBtn" type="button" role="menuitem" class="hdr-menu-item hidden"
++                onclick="closeHdrMenu();window.location='/admin.html'">
++                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
++                <span data-i18n="btn_admin">Admin</span>
++              </button>
++              <button id="guestHeaderBtn" type="button" role="menuitem" class="hdr-menu-item guest-header-btn"
++                style="display:none" aria-label="Guest" onclick="closeHdrMenu()">
++                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
++                <span><span id="guestHeaderLbl" data-guest-t="guestBtn">Guest</span><small data-i18n="menu_guest_hint">Try the app as a guest</small></span>
++              </button>
++              <button type="button" role="menuitem" class="hdr-menu-item" onclick="closeHdrMenu();openFaqModal()">
++                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.2-2.5 3.8"/><path d="M12 17.2h.01"/></svg>
++                <span data-i18n="menu_help">Help</span>
++              </button>
++              <div class="hdr-menu-sep"></div>
++              <button type="button" role="menuitem" class="hdr-menu-item" onclick="closeHdrMenu();logOut()">
++                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
++                <span data-i18n="menu_logout">Log out</span>
++              </button>
++              <button type="button" role="menuitem" class="hdr-menu-item danger" onclick="closeHdrMenu();deleteAccount()">
++                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
++                <span data-i18n="menu_delete">Delete account</span>
++              </button>
++            </div>
++          </div>
+         </div>
+       </div>
+       <div class="page-content">
+diff --git a/frontend/locales.js b/frontend/locales.js
+index 7ad959b..e258c3f 100644
+--- a/frontend/locales.js
++++ b/frontend/locales.js
+@@ -425,6 +425,13 @@ const I18N = {
+     "mood_sad": "Sad",
+     "support_eyebrow": "Support",
+     "btn_admin": "Admin",
++    "menu_help": "Help",
++    "menu_logout": "Log out",
++    "menu_delete": "Delete account",
++    "menu_guest_hint": "Try the app as a guest",
++    "menu_logout_confirm": "Log out of this device?",
++    "menu_delete_confirm": "Delete your account? Your profile, chats and journal will be removed. This cannot be undone.",
++    "menu_delete_failed": "We could not delete your account. Please try again.",
+     "Today's Verse": "Today's Verse",
+     "Connect with an anonymous mentor.": "Connect with an anonymous mentor.",
+     "All Topics": "All Topics",
+@@ -1368,6 +1375,13 @@ const I18N = {
+     "mood_sad": "ሀዘን",
+     "support_eyebrow": "ድጋፍ",
+     "btn_admin": "አስተዳዳሪ",
++    "menu_help": "እገዛ",
++    "menu_logout": "ውጣ",
++    "menu_delete": "መለያ ሰርዝ",
++    "menu_guest_hint": "መተግበሪያውን እንደ እንግዳ ሞክር",
++    "menu_logout_confirm": "ከዚህ መሣሪያ መውጣት ትፈልጋለህ?",
++    "menu_delete_confirm": "መለያህን መሰረዝ ትፈልጋለህ? መገለጫህ፣ ውይይቶችህ እና ማስታወሻ ደብተርህ ይሰረዛሉ። ይህ ሊመለስ አይችልም።",
++    "menu_delete_failed": "መለያህን መሰረዝ አልተቻለም። እባክህ እንደገና ሞክር።",
+     "Today's Verse": "የዕለቱ ጥቅስ",
+     "Connect with an anonymous mentor.": "ሊያግዝዎ ከሚችል አማካሪ ጋር ይገናኙ።",
+     "All Topics": "ሁሉም ርዕሶች",
+diff --git a/routes/users.js b/routes/users.js
+index f6aff1d..6e9771d 100644
+--- a/routes/users.js
++++ b/routes/users.js
+@@ -11,6 +11,14 @@ const STATS_TTL = 60 * 60 * 1000; // 1 hour
+ module.exports = function userRoutes(supabase, requireAuth) {
+   const router = express.Router();
+ 
++  // DELETE /api/users/me – a user deletes their own account
++  router.delete('/me', requireAuth, async (req, res) => {
++    const telegram_id = req.telegramUser.id;
++    const { error } = await supabase.from('users').delete().eq('telegram_id', telegram_id);
++    if (error) return res.status(500).json({ error: error.message });
++    res.json({ success: true });
++  });
++
+   // GET /api/users/stats – dashboard counters
+   router.get('/stats', requireAuth, async (req, res) => {
+     // Return cached result if still fresh

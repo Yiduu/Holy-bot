@@ -11,6 +11,14 @@ const STATS_TTL = 60 * 60 * 1000; // 1 hour
 module.exports = function userRoutes(supabase, requireAuth) {
   const router = express.Router();
 
+  // DELETE /api/users/me – a user deletes their own account
+  router.delete('/me', requireAuth, async (req, res) => {
+    const telegram_id = req.telegramUser.id;
+    const { error } = await supabase.from('users').delete().eq('telegram_id', telegram_id);
+    if (error) return res.status(500).json({ error: error.message });
+    res.json({ success: true });
+  });
+
   // GET /api/users/stats – dashboard counters
   router.get('/stats', requireAuth, async (req, res) => {
     // Return cached result if still fresh
