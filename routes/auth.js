@@ -2,6 +2,7 @@
 
 const express = require('express');
 const createDailyVerse = require('../utils/dailyVerse');
+const silence = require('../utils/silence');
 
 module.exports = function authRoutes(supabase, requireAuth) {
   const router = express.Router();
@@ -56,10 +57,41 @@ module.exports = function authRoutes(supabase, requireAuth) {
     if (!data) return res.json({ registered: false });
     if (data.is_banned) return res.status(403).json({ error: 'Account banned' });
 
+    // Soft-logged-out: tell the app, but do not hand out the profile or count it as activity.
+    if (data.logged_out_at) {
+      silence.silence(telegram_id);
+      return res.json({ registered: true, logged_out: true, admin_id: process.env.ADMIN_TELEGRAM_ID });
+    }
+
     // Update last_active
     supabase.from('users').update({ last_active: new Date().toISOString() }).eq('telegram_id', telegram_id).then(() => {}, () => {});
 
     res.json({ registered: true, user: data, admin_id: process.env.ADMIN_TELEGRAM_ID });
+  });
+
+  // POST /api/auth/logout – keep everything, stop all bot messages
+  router.post('/logout', requireAuth, async (req, res) => {
+    const { id: telegram_id } = req.telegramUser;
+    const { error } = await supabase.from('users').update({ logged_out_at: new Date().toISOString() }).eq('telegram_id', telegram_id);
+    if (error) return res.status(500).json({ error: error.message });
+    silence.silence(telegram_id);
+    res.json({ success: true });
+  });
+
+  // POST /api/auth/login – resume the old account and the bot's messages
+  router.post('/login', requireAuth, async (req, res) => {
+    const { id: telegram_id } = req.telegramUser;
+    const { data: user, error } = await supabase
+      .from('users')
+      .update({ logged_out_at: null, last_active: new Date().toISOString() })
+      .eq('telegram_id', telegram_id)
+      .select('*, user_settings(*)')
+      .maybeSingle();
+    if (error) return res.status(500).json({ error: error.message });
+    if (!user) return res.status(404).json({ error: 'No account found for this Telegram account' });
+    if (user.is_banned) return res.status(403).json({ error: 'Account banned' });
+    silence.unsilence(telegram_id);
+    res.json({ user });
   });
 
   // POST /api/auth/register
@@ -74,7 +106,7 @@ module.exports = function authRoutes(supabase, requireAuth) {
 
     // Check if already registered
     const { data: existing } = await supabase.from('users').select('telegram_id').eq('telegram_id', telegram_id).single();
-    if (existing) return res.status(409).json({ error: 'Already registered' });
+    if (existing) return res.status(409).json({ error: 'Already registered', code: 'already_registered' });
 
     const trimmedNick = typeof nickname === 'string' ? nickname.trim() : '';
     if (!trimmedNick) {

@@ -75,7 +75,7 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
     // mentor profile card.
     let query = supabase
       .from('users')
-      .select('telegram_id, anonymous_id, sex, age_range, preferred_mentee_sex, accepting_requests, rating, rating_count, photo_file_id, photo_updated_at, user_settings(bio, specialization, max_mentees, display_name)')
+      .select('telegram_id, anonymous_id, sex, age_range, preferred_mentee_sex, accepting_requests, logged_out_at, rating, rating_count, photo_file_id, photo_updated_at, user_settings(bio, specialization, max_mentees, display_name)')
       .eq('role', 'mentor')
       .eq('is_banned', false);
 
@@ -193,7 +193,7 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
       }
     }
 
-    const enriched = (data || []).map(mentor => {
+    const enriched = (data || []).map(({ logged_out_at, ...mentor }) => {
       const topics_list = (topicIdsByMentor.get(mentor.telegram_id) || [])
         .map(id => topicById.get(id))
         .filter(Boolean);
@@ -204,6 +204,8 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
         topics: topics_list,
         request_pending: pendingMentorIds.has(mentor.telegram_id),
         on_waitlist: waitlistedMentorIds.has(mentor.telegram_id),
+        // Logged-out mentors are shown as "fully booked" so nobody can request them.
+        logged_out: !!logged_out_at,
       };
     });
 
@@ -275,12 +277,16 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
     // as "full" even when their displayed slot count still had room.
     const { data: mentor, error: mentorErr } = await supabase
       .from('users')
-      .select('accepting_requests, user_settings(max_mentees)')
+      .select('accepting_requests, logged_out_at, user_settings(max_mentees)')
       .eq('telegram_id', mentor_id)
       .single();
 
     if (mentorErr || !mentor) {
       return res.status(404).json({ error: 'Mentor not found' });
+    }
+
+    if (mentor.logged_out_at) {
+      return res.status(409).json({ error: 'Mentor is at full capacity. Please try another mentor.' });
     }
 
     if (mentor.accepting_requests === false) {

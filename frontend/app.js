@@ -1175,8 +1175,9 @@ async function init() {
     const data = await fetchMeWithRetry();
     await loaderIntroDone();          // let the logo motion run on its own, then build the app
     window.ADMIN_ID = data.admin_id;
-    if (!data.registered) {
+    if (!data.registered || data.logged_out) {
       showOnboarding();
+      if (data.logged_out) showReturningLogin();
     } else {
       currentUser = data.user;
       if (currentUser.is_banned) {
@@ -2594,7 +2595,9 @@ async function completeRegistration() {
     showToast(t('registration_success'), 'success');
   } catch (e) {
     haptic('error');
-    if (e.message.toLowerCase().includes('taken')) {
+    if (e.status === 409 && e.data?.code === 'already_registered') {
+      showReturningLogin(true);
+    } else if (e.message.toLowerCase().includes('taken')) {
       showStep(1);
       showInlineError('regNickname', t('err_nickname_taken'));
     } else {
@@ -2605,6 +2608,33 @@ async function completeRegistration() {
       regBtn.disabled = false;
       regBtn.innerHTML = `<span>${t('btn_agree_join')}</span><span class="btn-arrow">→</span>`;
     }
+  }
+}
+
+// ─── Returning user: "I already have an account" ──────────────
+// Shown when the Telegram account is already registered but logged out, or when
+// someone tries to register again with an account that already exists.
+function showReturningLogin(fromRegister) {
+  $('obReturning')?.classList.remove('hidden');
+  showStep(0);
+  if (fromRegister) showToast(t('ob_already_have_account'), 'error');
+}
+
+async function loginReturning() {
+  const btn = $('obLoginBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const data = await apiFetch('/api/auth/login', { method: 'POST' });
+    haptic('success');
+    currentUser = data.user;
+    $('onboarding').style.display = 'none';
+    startApp();
+    showToast(t('ob_welcome_back'), 'success');
+  } catch (e) {
+    haptic('error');
+    showToast(e.message || t('ob_login_failed'), 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -3770,7 +3800,7 @@ function mentorMax(m) {
 function mentorState(m) {
   if (m.request_pending) return 'pending';
   if (m.accepting_requests === false) return 'paused';
-  if ((m.mentee_count || 0) >= mentorMax(m)) return 'full';
+  if (m.logged_out || (m.mentee_count || 0) >= mentorMax(m)) return 'full';
   return 'open';
 }
 
@@ -3788,7 +3818,7 @@ function mentorMatchCount(m) {
 function mentorStatus(m) {
   const mentees = m.mentee_count || 0;
   if (m.accepting_requests === false) return { cls: 'paused', text: t('status_paused') };
-  if (mentees >= mentorMax(m)) return { cls: 'full', text: t('fully_booked') };
+  if (m.logged_out || mentees >= mentorMax(m)) return { cls: 'full', text: t('fully_booked') };
   const open = Math.max(mentorMax(m) - mentees, 0);
   return { cls: '', text: open === 1 ? t('spot_open_one') : t('spots_open_n', { open }) };
 }
@@ -6924,19 +6954,23 @@ function confirmAction(message, onYes) {
   else if (window.confirm(message)) onYes();
 }
 
-// Clears this device's saved data (language and theme stay) and closes the Mini App.
-function endLocalSession() {
-  try {
-    Object.keys(localStorage)
-      .filter(k => k !== 'language' && k !== 'theme')
-      .forEach(k => localStorage.removeItem(k));
-  } catch (e) { /* storage blocked: nothing to clear */ }
-  try { sessionStorage.clear(); } catch (e) { /* ignore */ }
-  window.Telegram?.WebApp?.close();
+// Closes the Mini App (or reloads in a normal browser).
+function closeApp() {
+  const tg = window.Telegram?.WebApp;
+  if (tg?.close) tg.close();
+  setTimeout(() => location.reload(), 300);
 }
 
+// Soft log-out: nothing is deleted. The bot goes silent until the user logs in again.
 function logOut() {
-  confirmAction(t('menu_logout_confirm'), endLocalSession);
+  confirmAction(t('menu_logout_confirm'), async () => {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+      closeApp();
+    } catch (e) {
+      showToast(e.message || t('menu_logout_failed'), 'error');
+    }
+  });
 }
 
 function deleteAccount() {
@@ -6944,7 +6978,7 @@ function deleteAccount() {
   confirmAction(t('menu_delete_confirm'), async () => {
     try {
       await apiFetch('/api/users/me', { method: 'DELETE' });
-      endLocalSession();
+      closeApp();
     } catch (e) {
       showToast(e.message || t('menu_delete_failed'), 'error');
     }

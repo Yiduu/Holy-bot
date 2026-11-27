@@ -1,0 +1,400 @@
+diff --git a/bot.js b/bot.js
+index 44dedd8..3a38b53 100644
+--- a/bot.js
++++ b/bot.js
+@@ -43,6 +43,20 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
+ });
+ const bot = new TelegramBot(process.env.TELEGRAM_BOT_TOKEN, { polling: true });
+ 
++// ─── Soft log-out: stay silent for users who logged out ──────────────────────
++// Every outgoing message goes through these send methods, so one wrapper covers
++// daily verses, reminders, chat/session alerts and broadcasts. Callers that read
++// the result (e.g. message_id) get a harmless placeholder instead of a crash.
++const silence = require('./utils/silence');
++['sendMessage', 'sendPhoto', 'sendVideo', 'sendVoice', 'sendAudio', 'sendDocument', 'sendAnimation'].forEach((method) => {
++  const original = bot[method].bind(bot);
++  bot[method] = (chatId, ...args) => silence.isSilenced(chatId)
++    ? Promise.resolve({ message_id: 0, chat: { id: chatId }, silenced: true })
++    : original(chatId, ...args);
++});
++bot.sendRaw = TelegramBot.prototype.sendMessage.bind(bot); // bypasses the silence check
++silence.init(supabase);
++
+ // Handle polling/network errors gracefully to prevent process crashes and clean up logs
+ bot.on('polling_error', (error) => {
+   if (error.code === 'EFATAL' && error.message.includes('ECONNRESET')) {
+@@ -608,6 +622,7 @@ async function listMentors(chatId, page = 0, topicId, sort = 'rating') {
+     .select('telegram_id, anonymous_id, rating, rating_count, last_active, user_settings(bio, display_name, max_mentees)')
+     .in('telegram_id', ids)
+     .eq('is_banned', false)
++    .is('logged_out_at', null)
+     .eq('role', 'mentor');
+ 
+   // Apply same‑sex filter (unless user chose 'prefer_not')
+@@ -2408,6 +2423,13 @@ bot.on('message', async (msg) => {
+         const args = text.split(' ');
+         const { data: user } = await supabase.from('users').select('*').eq('telegram_id', chatId).single();
+ 
++        // Logged out: the bot stays silent except for this one hint.
++        if (user && user.logged_out_at) {
++          return bot.sendRaw(chatId, lang === 'am'
++            ? 'ወጥተዋል። ለመቀጠል መተግበሪያውን ከፍተው "ግባ" ይጫኑ።'
++            : 'You are logged out. Open the app and tap "Log in" to continue.');
++        }
++
+         if (args.length > 1 && args[1].startsWith('chat_')) {
+           const partnerId = args[1].replace('chat_', '');
+           if (!user) {
+diff --git a/frontend/app.js b/frontend/app.js
+index feb2b2f..8e9b3df 100644
+--- a/frontend/app.js
++++ b/frontend/app.js
+@@ -1175,8 +1175,9 @@ async function init() {
+     const data = await fetchMeWithRetry();
+     await loaderIntroDone();          // let the logo motion run on its own, then build the app
+     window.ADMIN_ID = data.admin_id;
+-    if (!data.registered) {
++    if (!data.registered || data.logged_out) {
+       showOnboarding();
++      if (data.logged_out) showReturningLogin();
+     } else {
+       currentUser = data.user;
+       if (currentUser.is_banned) {
+@@ -2594,7 +2595,9 @@ async function completeRegistration() {
+     showToast(t('registration_success'), 'success');
+   } catch (e) {
+     haptic('error');
+-    if (e.message.toLowerCase().includes('taken')) {
++    if (e.status === 409 && e.data?.code === 'already_registered') {
++      showReturningLogin(true);
++    } else if (e.message.toLowerCase().includes('taken')) {
+       showStep(1);
+       showInlineError('regNickname', t('err_nickname_taken'));
+     } else {
+@@ -2608,6 +2611,33 @@ async function completeRegistration() {
+   }
+ }
+ 
++// ─── Returning user: "I already have an account" ──────────────
++// Shown when the Telegram account is already registered but logged out, or when
++// someone tries to register again with an account that already exists.
++function showReturningLogin(fromRegister) {
++  $('obReturning')?.classList.remove('hidden');
++  showStep(0);
++  if (fromRegister) showToast(t('ob_already_have_account'), 'error');
++}
++
++async function loginReturning() {
++  const btn = $('obLoginBtn');
++  if (btn) btn.disabled = true;
++  try {
++    const data = await apiFetch('/api/auth/login', { method: 'POST' });
++    haptic('success');
++    currentUser = data.user;
++    $('onboarding').style.display = 'none';
++    startApp();
++    showToast(t('ob_welcome_back'), 'success');
++  } catch (e) {
++    haptic('error');
++    showToast(e.message || t('ob_login_failed'), 'error');
++  } finally {
++    if (btn) btn.disabled = false;
++  }
++}
++
+ // ─── Start App ────────────────────────────────────────────────
+ function startApp() {
+   $('app').classList.remove('hidden');
+@@ -3770,7 +3800,7 @@ function mentorMax(m) {
+ function mentorState(m) {
+   if (m.request_pending) return 'pending';
+   if (m.accepting_requests === false) return 'paused';
+-  if ((m.mentee_count || 0) >= mentorMax(m)) return 'full';
++  if (m.logged_out || (m.mentee_count || 0) >= mentorMax(m)) return 'full';
+   return 'open';
+ }
+ 
+@@ -3788,7 +3818,7 @@ function mentorMatchCount(m) {
+ function mentorStatus(m) {
+   const mentees = m.mentee_count || 0;
+   if (m.accepting_requests === false) return { cls: 'paused', text: t('status_paused') };
+-  if (mentees >= mentorMax(m)) return { cls: 'full', text: t('fully_booked') };
++  if (m.logged_out || mentees >= mentorMax(m)) return { cls: 'full', text: t('fully_booked') };
+   const open = Math.max(mentorMax(m) - mentees, 0);
+   return { cls: '', text: open === 1 ? t('spot_open_one') : t('spots_open_n', { open }) };
+ }
+@@ -6924,19 +6954,23 @@ function confirmAction(message, onYes) {
+   else if (window.confirm(message)) onYes();
+ }
+ 
+-// Clears this device's saved data (language and theme stay) and closes the Mini App.
+-function endLocalSession() {
+-  try {
+-    Object.keys(localStorage)
+-      .filter(k => k !== 'language' && k !== 'theme')
+-      .forEach(k => localStorage.removeItem(k));
+-  } catch (e) { /* storage blocked: nothing to clear */ }
+-  try { sessionStorage.clear(); } catch (e) { /* ignore */ }
+-  window.Telegram?.WebApp?.close();
++// Closes the Mini App (or reloads in a normal browser).
++function closeApp() {
++  const tg = window.Telegram?.WebApp;
++  if (tg?.close) tg.close();
++  setTimeout(() => location.reload(), 300);
+ }
+ 
++// Soft log-out: nothing is deleted. The bot goes silent until the user logs in again.
+ function logOut() {
+-  confirmAction(t('menu_logout_confirm'), endLocalSession);
++  confirmAction(t('menu_logout_confirm'), async () => {
++    try {
++      await apiFetch('/api/auth/logout', { method: 'POST' });
++      closeApp();
++    } catch (e) {
++      showToast(e.message || t('menu_logout_failed'), 'error');
++    }
++  });
+ }
+ 
+ function deleteAccount() {
+@@ -6944,7 +6978,7 @@ function deleteAccount() {
+   confirmAction(t('menu_delete_confirm'), async () => {
+     try {
+       await apiFetch('/api/users/me', { method: 'DELETE' });
+-      endLocalSession();
++      closeApp();
+     } catch (e) {
+       showToast(e.message || t('menu_delete_failed'), 'error');
+     }
+diff --git a/frontend/guest-mode.css b/frontend/guest-mode.css
+index cffbbff..f81953b 100644
+--- a/frontend/guest-mode.css
++++ b/frontend/guest-mode.css
+@@ -135,3 +135,10 @@ body.guest-mode #app {
+ .hdr-menu .guest-header-btn { height: auto; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font-size: 15px; gap: 12px; }
+ .hdr-icon-btn:focus-visible, .hdr-menu-item:focus-visible, .header-actions .theme-btn:focus-visible, .header-actions .lang-toggle-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+ @media (max-width: 359px) { .header-actions { gap: 6px; } .header-actions .lang-toggle-btn { padding-right: 9px; } }
++
++/* ── Onboarding: "already have an account" ── */
++.ob-returning { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; text-align: center; }
++.ob-returning.hidden { display: none; }
++.ob-returning p { margin: 0; font-size: var(--fs-sm, 14px); color: var(--text2); }
++.ob-returning .btn { min-height: 48px; border-radius: 14px; border-color: var(--gold); color: var(--gold-light); font-weight: 700; }
++[data-theme="light"] .ob-returning .btn { color: #7A5812; }
+diff --git a/frontend/index.html b/frontend/index.html
+index ccf61d0..c32600d 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -139,6 +139,13 @@
+             <span data-i18n="ob_begin_journey">Begin My Journey</span>
+             <span class="btn-arrow">→</span>
+           </button>
++
++          <div id="obReturning" class="ob-returning hidden">
++            <p data-i18n="ob_have_account">You already have an account.</p>
++            <button id="obLoginBtn" type="button" class="btn btn-outline btn-full" onclick="loginReturning()">
++              <span data-i18n="ob_login">Log in</span>
++            </button>
++          </div>
+         </div>
+ 
+         <!-- Step 1: Nickname -->
+diff --git a/frontend/locales.js b/frontend/locales.js
+index e258c3f..007ca6f 100644
+--- a/frontend/locales.js
++++ b/frontend/locales.js
+@@ -429,7 +429,13 @@ const I18N = {
+     "menu_logout": "Log out",
+     "menu_delete": "Delete account",
+     "menu_guest_hint": "Try the app as a guest",
+-    "menu_logout_confirm": "Log out of this device?",
++    "menu_logout_confirm": "Log out? Your account and data stay safe, and you will not get messages from the bot until you log in again.",
++    "menu_logout_failed": "We could not log you out. Please try again.",
++    "ob_have_account": "You already have an account.",
++    "ob_login": "Log in",
++    "ob_already_have_account": "You already have an account. Please log in instead.",
++    "ob_welcome_back": "Welcome back!",
++    "ob_login_failed": "We could not log you in. Please try again.",
+     "menu_delete_confirm": "Delete your account? Your profile, chats and journal will be removed. This cannot be undone.",
+     "menu_delete_failed": "We could not delete your account. Please try again.",
+     "Today's Verse": "Today's Verse",
+@@ -1379,7 +1385,13 @@ const I18N = {
+     "menu_logout": "ውጣ",
+     "menu_delete": "መለያ ሰርዝ",
+     "menu_guest_hint": "መተግበሪያውን እንደ እንግዳ ሞክር",
+-    "menu_logout_confirm": "ከዚህ መሣሪያ መውጣት ትፈልጋለህ?",
++    "menu_logout_confirm": "መውጣት ትፈልጋለህ? መለያህና መረጃህ ይቆያሉ፤ እንደገና እስክትገባ ድረስ ከቦቱ መልእክት አይደርስህም።",
++    "menu_logout_failed": "መውጣት አልተቻለም። እባክህ እንደገና ሞክር።",
++    "ob_have_account": "አስቀድሞ መለያ አለህ።",
++    "ob_login": "ግባ",
++    "ob_already_have_account": "አስቀድሞ መለያ አለህ። እባክህ በምትኩ ግባ።",
++    "ob_welcome_back": "እንኳን በደህና ተመለስክ!",
++    "ob_login_failed": "መግባት አልተቻለም። እባክህ እንደገና ሞክር።",
+     "menu_delete_confirm": "መለያህን መሰረዝ ትፈልጋለህ? መገለጫህ፣ ውይይቶችህ እና ማስታወሻ ደብተርህ ይሰረዛሉ። ይህ ሊመለስ አይችልም።",
+     "menu_delete_failed": "መለያህን መሰረዝ አልተቻለም። እባክህ እንደገና ሞክር።",
+     "Today's Verse": "የዕለቱ ጥቅስ",
+diff --git a/migrations/20261127_soft_logout.sql b/migrations/20261127_soft_logout.sql
+new file mode 100644
+index 0000000..2a432e5
+--- /dev/null
++++ b/migrations/20261127_soft_logout.sql
+@@ -0,0 +1,3 @@
++-- Soft log-out: the account and its data stay; the bot goes silent until the user logs in again.
++ALTER TABLE users ADD COLUMN IF NOT EXISTS logged_out_at TIMESTAMPTZ;
++CREATE INDEX IF NOT EXISTS idx_users_logged_out ON users(telegram_id) WHERE logged_out_at IS NOT NULL;
+diff --git a/routes/auth.js b/routes/auth.js
+index 6588b92..e600f58 100644
+--- a/routes/auth.js
++++ b/routes/auth.js
+@@ -2,6 +2,7 @@
+ 
+ const express = require('express');
+ const createDailyVerse = require('../utils/dailyVerse');
++const silence = require('../utils/silence');
+ 
+ module.exports = function authRoutes(supabase, requireAuth) {
+   const router = express.Router();
+@@ -56,12 +57,43 @@ module.exports = function authRoutes(supabase, requireAuth) {
+     if (!data) return res.json({ registered: false });
+     if (data.is_banned) return res.status(403).json({ error: 'Account banned' });
+ 
++    // Soft-logged-out: tell the app, but do not hand out the profile or count it as activity.
++    if (data.logged_out_at) {
++      silence.silence(telegram_id);
++      return res.json({ registered: true, logged_out: true, admin_id: process.env.ADMIN_TELEGRAM_ID });
++    }
++
+     // Update last_active
+     supabase.from('users').update({ last_active: new Date().toISOString() }).eq('telegram_id', telegram_id).then(() => {}, () => {});
+ 
+     res.json({ registered: true, user: data, admin_id: process.env.ADMIN_TELEGRAM_ID });
+   });
+ 
++  // POST /api/auth/logout – keep everything, stop all bot messages
++  router.post('/logout', requireAuth, async (req, res) => {
++    const { id: telegram_id } = req.telegramUser;
++    const { error } = await supabase.from('users').update({ logged_out_at: new Date().toISOString() }).eq('telegram_id', telegram_id);
++    if (error) return res.status(500).json({ error: error.message });
++    silence.silence(telegram_id);
++    res.json({ success: true });
++  });
++
++  // POST /api/auth/login – resume the old account and the bot's messages
++  router.post('/login', requireAuth, async (req, res) => {
++    const { id: telegram_id } = req.telegramUser;
++    const { data: user, error } = await supabase
++      .from('users')
++      .update({ logged_out_at: null, last_active: new Date().toISOString() })
++      .eq('telegram_id', telegram_id)
++      .select('*, user_settings(*)')
++      .maybeSingle();
++    if (error) return res.status(500).json({ error: error.message });
++    if (!user) return res.status(404).json({ error: 'No account found for this Telegram account' });
++    if (user.is_banned) return res.status(403).json({ error: 'Account banned' });
++    silence.unsilence(telegram_id);
++    res.json({ user });
++  });
++
+   // POST /api/auth/register
+   router.post('/register', requireAuth, async (req, res) => {
+     const { id: telegram_id } = req.telegramUser;
+@@ -74,7 +106,7 @@ module.exports = function authRoutes(supabase, requireAuth) {
+ 
+     // Check if already registered
+     const { data: existing } = await supabase.from('users').select('telegram_id').eq('telegram_id', telegram_id).single();
+-    if (existing) return res.status(409).json({ error: 'Already registered' });
++    if (existing) return res.status(409).json({ error: 'Already registered', code: 'already_registered' });
+ 
+     const trimmedNick = typeof nickname === 'string' ? nickname.trim() : '';
+     if (!trimmedNick) {
+diff --git a/routes/mentors.js b/routes/mentors.js
+index 8c40e9a..a5c019b 100644
+--- a/routes/mentors.js
++++ b/routes/mentors.js
+@@ -75,7 +75,7 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
+     // mentor profile card.
+     let query = supabase
+       .from('users')
+-      .select('telegram_id, anonymous_id, sex, age_range, preferred_mentee_sex, accepting_requests, rating, rating_count, photo_file_id, photo_updated_at, user_settings(bio, specialization, max_mentees, display_name)')
++      .select('telegram_id, anonymous_id, sex, age_range, preferred_mentee_sex, accepting_requests, logged_out_at, rating, rating_count, photo_file_id, photo_updated_at, user_settings(bio, specialization, max_mentees, display_name)')
+       .eq('role', 'mentor')
+       .eq('is_banned', false);
+ 
+@@ -193,7 +193,7 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
+       }
+     }
+ 
+-    const enriched = (data || []).map(mentor => {
++    const enriched = (data || []).map(({ logged_out_at, ...mentor }) => {
+       const topics_list = (topicIdsByMentor.get(mentor.telegram_id) || [])
+         .map(id => topicById.get(id))
+         .filter(Boolean);
+@@ -204,6 +204,8 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
+         topics: topics_list,
+         request_pending: pendingMentorIds.has(mentor.telegram_id),
+         on_waitlist: waitlistedMentorIds.has(mentor.telegram_id),
++        // Logged-out mentors are shown as "fully booked" so nobody can request them.
++        logged_out: !!logged_out_at,
+       };
+     });
+ 
+@@ -275,7 +277,7 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
+     // as "full" even when their displayed slot count still had room.
+     const { data: mentor, error: mentorErr } = await supabase
+       .from('users')
+-      .select('accepting_requests, user_settings(max_mentees)')
++      .select('accepting_requests, logged_out_at, user_settings(max_mentees)')
+       .eq('telegram_id', mentor_id)
+       .single();
+ 
+@@ -283,6 +285,10 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
+       return res.status(404).json({ error: 'Mentor not found' });
+     }
+ 
++    if (mentor.logged_out_at) {
++      return res.status(409).json({ error: 'Mentor is at full capacity. Please try another mentor.' });
++    }
++
+     if (mentor.accepting_requests === false) {
+       return res.status(409).json({ error: 'This mentor is not accepting new requests at this time.' });
+     }
+diff --git a/utils/silence.js b/utils/silence.js
+new file mode 100644
+index 0000000..57af89e
+--- /dev/null
++++ b/utils/silence.js
+@@ -0,0 +1,34 @@
++'use strict';
++
++// Soft log-out: users who tapped "Log out" keep their data, but the bot stays
++// silent for them (daily verses, reminders, chat/session alerts, broadcasts).
++// Private-chat ids equal Telegram user ids, so the set is keyed by telegram_id.
++
++const silenced = new Set();
++let db = null;
++
++async function refresh() {
++  if (!db) return;
++  try {
++    const { data, error } = await db.from('users').select('telegram_id').not('logged_out_at', 'is', null).limit(100000);
++    if (error) throw error;
++    silenced.clear();
++    (data || []).forEach(r => silenced.add(String(r.telegram_id)));
++  } catch (e) {
++    console.warn('[silence] refresh failed:', e.message);
++  }
++}
++
++function init(supabase) {
++  db = supabase;
++  refresh();
++  const timer = setInterval(refresh, 5 * 60 * 1000); // safety net if the set ever drifts
++  if (timer.unref) timer.unref();
++}
++
++module.exports = {
++  init,
++  isSilenced: (id) => silenced.has(String(id)),
++  silence: (id) => silenced.add(String(id)),
++  unsilence: (id) => silenced.delete(String(id)),
++};

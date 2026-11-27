@@ -135,3 +135,10 @@ body.guest-mode #app {
 .hdr-menu .guest-header-btn { height: auto; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font-size: 15px; gap: 12px; }
 .hdr-icon-btn:focus-visible, .hdr-menu-item:focus-visible, .header-actions .theme-btn:focus-visible, .header-actions .lang-toggle-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 359px) { .header-actions { gap: 6px; } .header-actions .lang-toggle-btn { padding-right: 9px; } }
+
+/* ── Onboarding: "already have an account" ── */
+.ob-returning { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; text-align: center; }
+.ob-returning.hidden { display: none; }
+.ob-returning p { margin: 0; font-size: var(--fs-sm, 14px); color: var(--text2); }
+.ob-returning .btn { min-height: 48px; border-radius: 14px; border-color: var(--gold); color: var(--gold-light); font-weight: 700; }
+[data-theme="light"] .ob-returning .btn { color: #7A5812; }

@@ -43,6 +43,20 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
 });
 const bot = new TelegramBot(process.env.TELEGRAM_BOT_TOKEN, { polling: true });
 
+// ─── Soft log-out: stay silent for users who logged out ──────────────────────
+// Every outgoing message goes through these send methods, so one wrapper covers
+// daily verses, reminders, chat/session alerts and broadcasts. Callers that read
+// the result (e.g. message_id) get a harmless placeholder instead of a crash.
+const silence = require('./utils/silence');
+['sendMessage', 'sendPhoto', 'sendVideo', 'sendVoice', 'sendAudio', 'sendDocument', 'sendAnimation'].forEach((method) => {
+  const original = bot[method].bind(bot);
+  bot[method] = (chatId, ...args) => silence.isSilenced(chatId)
+    ? Promise.resolve({ message_id: 0, chat: { id: chatId }, silenced: true })
+    : original(chatId, ...args);
+});
+bot.sendRaw = TelegramBot.prototype.sendMessage.bind(bot); // bypasses the silence check
+silence.init(supabase);
+
 // Handle polling/network errors gracefully to prevent process crashes and clean up logs
 bot.on('polling_error', (error) => {
   if (error.code === 'EFATAL' && error.message.includes('ECONNRESET')) {
@@ -608,6 +622,7 @@ async function listMentors(chatId, page = 0, topicId, sort = 'rating') {
     .select('telegram_id, anonymous_id, rating, rating_count, last_active, user_settings(bio, display_name, max_mentees)')
     .in('telegram_id', ids)
     .eq('is_banned', false)
+    .is('logged_out_at', null)
     .eq('role', 'mentor');
 
   // Apply same‑sex filter (unless user chose 'prefer_not')
@@ -2407,6 +2422,13 @@ bot.on('message', async (msg) => {
       if (command === '/start') {
         const args = text.split(' ');
         const { data: user } = await supabase.from('users').select('*').eq('telegram_id', chatId).single();
+
+        // Logged out: the bot stays silent except for this one hint.
+        if (user && user.logged_out_at) {
+          return bot.sendRaw(chatId, lang === 'am'
+            ? 'ወጥተዋል። ለመቀጠል መተግበሪያውን ከፍተው "ግባ" ይጫኑ።'
+            : 'You are logged out. Open the app and tap "Log in" to continue.');
+        }
 
         if (args.length > 1 && args[1].startsWith('chat_')) {
           const partnerId = args[1].replace('chat_', '');
