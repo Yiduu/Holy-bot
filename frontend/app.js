@@ -795,7 +795,12 @@ function renderPeerStatus() {
   const statusEl = $('chatPeerStatus');
   if (!statusEl) return;
   statusEl.classList.remove('typing');
-  if (isUserOnline(window.chatPeerLastActive)) {
+  if (window.chatPeerLoggedOut) {
+    // The partner logged out of the app: say so, so nobody waits for a reply.
+    statusEl.textContent = t('status_logged_out');
+    statusEl.classList.add('offline');
+    statusEl.style.display = 'block';
+  } else if (isUserOnline(window.chatPeerLastActive)) {
     statusEl.textContent = 'Online';
     statusEl.classList.remove('offline');
     statusEl.style.display = 'block';
@@ -3817,8 +3822,9 @@ function mentorMatchCount(m) {
 
 function mentorStatus(m) {
   const mentees = m.mentee_count || 0;
+  if (m.logged_out) return { cls: 'paused', text: t('status_logged_out') };
   if (m.accepting_requests === false) return { cls: 'paused', text: t('status_paused') };
-  if (m.logged_out || mentees >= mentorMax(m)) return { cls: 'full', text: t('fully_booked') };
+  if (mentees >= mentorMax(m)) return { cls: 'full', text: t('fully_booked') };
   const open = Math.max(mentorMax(m) - mentees, 0);
   return { cls: '', text: open === 1 ? t('spot_open_one') : t('spots_open_n', { open }) };
 }
@@ -3945,7 +3951,7 @@ function renderActiveMentorCard() {
         <div class="mc-main">
           <div class="mc-name">${escapeHtml(name)}</div>
           ${renderModernRating(am.rating || null, am.rating_count || 0)}
-          <div class="mc-online">${am.is_online ? t('status_online') : t('status_offline')}</div>
+          <div class="mc-online">${am.logged_out ? t('status_logged_out') : (am.is_online ? t('status_online') : t('status_offline'))}</div>
         </div>
       </div>
       <div class="mc-mine-actions">
@@ -5376,6 +5382,7 @@ async function loadChat() {
       if (partnerWrapper) partnerWrapper.style.display = 'none';
       $('chatWith').style.display = 'block';
       $('chatWith').textContent = res.partner.display_name;
+      window.chatPeerLoggedOut = !!res.partner.logged_out;
       setChatPeerHeader(res.partner.display_name, res.partner.last_active, res.partner.telegram_id, res.partner.photo_file_id, res.partner.photo_updated_at);
       window.chatState = { with: res.partner.telegram_id, name: res.partner.display_name || res.partner.anonymous_id };
       loadMessages(res.partner.telegram_id);
@@ -5425,6 +5432,7 @@ async function loadChat() {
         }).join('');
       }
 
+      window.chatPeerLoggedOut = false;
       setChatPeerHeader(partner.display_name, partner.last_active, partner.telegram_id, partner.photo_file_id, partner.photo_updated_at);
       window.chatState = { with: partner.telegram_id, name: partner.display_name || partner.anonymous_id };
       loadMessages(partner.telegram_id);
@@ -5506,6 +5514,7 @@ async function switchChatPartner(tid) {
   if (partner) {
     const selectedNameEl = $('chatPartnerSelectedName');
     if (selectedNameEl) selectedNameEl.textContent = partner.display_name;
+    window.chatPeerLoggedOut = false;
     setChatPeerHeader(partner.display_name, partner.last_active, partner.telegram_id, partner.photo_file_id, partner.photo_updated_at);
     window.chatState.name = partner.display_name || partner.anonymous_id;
   }
@@ -6948,12 +6957,6 @@ function closeHdrMenu() {
 document.addEventListener('click', e => { if (!e.target.closest('.hdr-menu-wrap')) closeHdrMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHdrMenu(); });
 
-function confirmAction(message, onYes) {
-  const tg = window.Telegram?.WebApp;
-  if (tg?.showConfirm) tg.showConfirm(message, ok => { if (ok) onYes(); });
-  else if (window.confirm(message)) onYes();
-}
-
 // Closes the Mini App (or reloads in a normal browser).
 function closeApp() {
   const tg = window.Telegram?.WebApp;
@@ -6961,28 +6964,66 @@ function closeApp() {
   setTimeout(() => location.reload(), 300);
 }
 
+// Branded confirmation sheet for the two account actions (same look as the
+// transfer / decline sheets). `kind` is 'logout' or 'delete'.
+let _accountConfirmKind = null;
+let _accountConfirmBusy = false;
+
+function openAccountConfirm(kind) {
+  const isDelete = kind === 'delete';
+  _accountConfirmKind = kind;
+  _accountConfirmBusy = false;
+  haptic('light');
+  $('accountConfirmIcon')?.classList.toggle('danger', isDelete);
+  const icon = $('accountConfirmIcon');
+  if (icon) {
+    icon.innerHTML = isDelete
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>';
+  }
+  $('accountConfirmTitle').textContent = t(isDelete ? 'delete_title' : 'logout_title');
+  $('accountConfirmBody').textContent = t(isDelete ? 'menu_delete_confirm' : 'menu_logout_confirm');
+  const yes = $('accountConfirmYes');
+  yes.textContent = t(isDelete ? 'delete_yes' : 'logout_yes');
+  yes.classList.toggle('btn-danger', isDelete);
+  yes.classList.toggle('btn-primary', !isDelete);
+  yes.disabled = false;
+  $('accountConfirmModal')?.classList.add('open');
+}
+
+function closeAccountConfirm() {
+  if (_accountConfirmBusy) return;
+  $('accountConfirmModal')?.classList.remove('open');
+  _accountConfirmKind = null;
+}
+
+async function runAccountConfirm() {
+  if (_accountConfirmBusy || !_accountConfirmKind) return;
+  const isDelete = _accountConfirmKind === 'delete';
+  _accountConfirmBusy = true;
+  $('accountConfirmYes').disabled = true;
+  try {
+    if (isDelete) await apiFetch('/api/users/me', { method: 'DELETE' });
+    else await apiFetch('/api/auth/logout', { method: 'POST' });
+    _accountConfirmBusy = false;
+    closeAccountConfirm();
+    closeApp();
+  } catch (e) {
+    _accountConfirmBusy = false;
+    $('accountConfirmYes').disabled = false;
+    closeAccountConfirm();
+    showToast(e.message || t(isDelete ? 'menu_delete_failed' : 'menu_logout_failed'), 'error');
+  }
+}
+
 // Soft log-out: nothing is deleted. The bot goes silent until the user logs in again.
 function logOut() {
-  confirmAction(t('menu_logout_confirm'), async () => {
-    try {
-      await apiFetch('/api/auth/logout', { method: 'POST' });
-      closeApp();
-    } catch (e) {
-      showToast(e.message || t('menu_logout_failed'), 'error');
-    }
-  });
+  openAccountConfirm('logout');
 }
 
 function deleteAccount() {
   if (window.HolyGuest?.active) return; // guest mode never touches real data
-  confirmAction(t('menu_delete_confirm'), async () => {
-    try {
-      await apiFetch('/api/users/me', { method: 'DELETE' });
-      closeApp();
-    } catch (e) {
-      showToast(e.message || t('menu_delete_failed'), 'error');
-    }
-  });
+  openAccountConfirm('delete');
 }
 
 function closeFaqModal() {
@@ -7746,8 +7787,11 @@ function applyLanguage() {
   });
 
   document.querySelectorAll('.lang-toggle-btn').forEach(btn => {
-    btn.textContent = currentLanguage.toUpperCase();
+    btn.textContent = currentLanguage === 'am' ? 'አማ' : 'EN';
   });
+
+  // An open log-out / delete sheet is drawn by JS, so retranslate it too.
+  if (typeof _accountConfirmKind !== 'undefined' && _accountConfirmKind && $('accountConfirmModal')?.classList.contains('open')) openAccountConfirm(_accountConfirmKind);
 
   // The journal List | Calendar tabs carry data-i18n labels, so nothing to do here.
 }

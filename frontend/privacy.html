@@ -366,7 +366,7 @@
       document.querySelectorAll('[data-en]').forEach(el => {
         el.textContent = el.getAttribute(lang === 'am' ? 'data-am' : 'data-en');
       });
-      document.getElementById('legalLangBtn').textContent = lang.toUpperCase();
+      document.getElementById('legalLangBtn').textContent = lang === 'am' ? 'አማ' : 'EN';
       document.documentElement.lang = lang;
     }
     function toggleLegalLanguage() {
