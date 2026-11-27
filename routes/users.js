@@ -230,12 +230,17 @@ module.exports = function userRoutes(supabase, requireAuth) {
     const { id: telegram_id } = req.telegramUser;
     const { data, error } = await supabase
       .from('mentorship_assignments')
-      .select('*, mentor:mentor_id(telegram_id, anonymous_id, sex, age_range, rating, rating_count, photo_file_id, photo_updated_at, user_settings(bio, specialization, display_name, max_mentees))')
+      .select('*, mentor:mentor_id(telegram_id, anonymous_id, sex, age_range, logged_out_at, rating, rating_count, photo_file_id, photo_updated_at, user_settings(bio, specialization, display_name, max_mentees))')
       .eq('user_id', telegram_id)
       .eq('is_active', true)
       .single();
 
     if (error && error.code !== 'PGRST116') return res.status(500).json({ error: error.message });
+    if (data?.mentor) {
+      // Tell the mentee the mentor is logged out without exposing the timestamp.
+      const { logged_out_at, ...mentor } = data.mentor;
+      data.mentor = { ...mentor, logged_out: !!logged_out_at };
+    }
     res.json(data || null);
   });
 
@@ -305,7 +310,7 @@ module.exports = function userRoutes(supabase, requireAuth) {
     } else {
       const { data: assignment, error } = await supabase
         .from('mentorship_assignments')
-        .select('mentor:mentor_id(telegram_id, anonymous_id, last_active, photo_file_id, photo_updated_at, user_settings(display_name))')
+        .select('mentor:mentor_id(telegram_id, anonymous_id, last_active, logged_out_at, photo_file_id, photo_updated_at, user_settings(display_name))')
         .eq('user_id', telegram_id)
         .eq('is_active', true)
         .single();
@@ -322,6 +327,7 @@ module.exports = function userRoutes(supabase, requireAuth) {
           anonymous_id: m.anonymous_id,
           display_name: m.user_settings?.display_name || m.anonymous_id,
           last_active: m.last_active,
+          logged_out: !!m.logged_out_at,
           photo_file_id: m.photo_file_id,
           photo_updated_at: m.photo_updated_at,
           unread_count: unread[m.telegram_id] || 0

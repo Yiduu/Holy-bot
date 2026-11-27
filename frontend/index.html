@@ -2488,6 +2488,24 @@
     </div>
   </div>
 
+  <!-- ── Modal: Log out / Delete account confirmation ──────── -->
+  <div id="accountConfirmModal" class="modal-overlay" onclick="if(event.target===this)closeAccountConfirm()">
+    <div class="modal-sheet tf-confirm-sheet" role="alertdialog" aria-modal="true" aria-labelledby="accountConfirmTitle" aria-describedby="accountConfirmBody">
+      <div class="modal-handle"></div>
+      <div class="hb-confirm">
+        <div id="accountConfirmIcon" class="hb-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        </div>
+        <div id="accountConfirmTitle" class="modal-title" style="text-align:center"></div>
+        <p id="accountConfirmBody" class="hb-text"></p>
+        <div class="hb-actions">
+          <button type="button" id="accountConfirmNo" class="btn btn-outline" onclick="closeAccountConfirm()" data-i18n="btn_cancel">Cancel</button>
+          <button type="button" id="accountConfirmYes" class="btn btn-primary" onclick="runAccountConfirm()"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ── Modal: Decline a request / referral ───────────────── -->
   <div id="requestDeclineModal" class="modal-overlay" onclick="if(event.target===this)closeRequestDecline()">
     <div class="modal-sheet tf-confirm-sheet" role="alertdialog" aria-modal="true" aria-labelledby="requestDeclineTitle" aria-describedby="requestDeclineBody">
