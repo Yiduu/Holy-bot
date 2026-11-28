@@ -14695,8 +14695,10 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 .call-stage.is-min #jitsiContainer { pointer-events: none; }
 .call-stage.is-min .call-mini-restore {
   display: block; position: absolute; left: 0; right: 0; top: 0; bottom: 44px;
-  appearance: none; border: 0; background: transparent; cursor: pointer; z-index: 2;
+  appearance: none; border: 0; background: transparent; cursor: grab; z-index: 2;
+  touch-action: none; -webkit-user-select: none; user-select: none;
 }
+.call-stage.is-min .call-mini-restore:active { cursor: grabbing; }
 .call-stage.is-min .call-mini-bar { display: flex; flex: 0 0 44px; background: #141720; position: relative; z-index: 3; }
 .call-mini-btn {
   appearance: none; flex: 1; height: 44px; border: 0; background: transparent; color: #eceef3;

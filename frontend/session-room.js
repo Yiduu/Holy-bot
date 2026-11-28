@@ -262,6 +262,8 @@
       document.body.classList.remove('call-minimized');
       stage?.classList.remove('is-min');
       if (A) A.minimized = false;
+      miniPos = null;
+      applyMiniPos();
     }
     if (!stage) return;
     if (on) {
@@ -284,7 +286,81 @@
     stage.classList.toggle('is-min', !!on);
     document.body.classList.toggle('call-minimized', !!on);
     document.body.classList.toggle('in-call', !on);
+    applyMiniPos();
     return true;
+  }
+
+  // ── movable mini window ────────────────────────────────────────────────────
+  // Drag the window anywhere clear of the bottom nav; on release it snaps to the
+  // nearest side edge and remembers the spot for the rest of the session. A tap
+  // (no drag) returns to the full call. Inline left/top are only set while
+  // minimized, so the full-screen layout (inset:0) is never affected.
+  let miniPos = null;           // { x, y } in px, remembered between minimizes
+  const MINI_GAP = 8;
+  function miniBounds(stage) {
+    const w = stage.offsetWidth, h = stage.offsetHeight;
+    const nav = document.querySelector('.bottom-nav');
+    const navTop = nav && nav.offsetParent !== null ? nav.getBoundingClientRect().top : window.innerHeight;
+    return {
+      w, h,
+      minX: MINI_GAP, maxX: Math.max(MINI_GAP, window.innerWidth - w - MINI_GAP),
+      minY: MINI_GAP, maxY: Math.max(MINI_GAP, navTop - h - MINI_GAP),
+    };
+  }
+  function clampMini(stage, x, y) {
+    const b = miniBounds(stage);
+    return { x: Math.min(b.maxX, Math.max(b.minX, x)), y: Math.min(b.maxY, Math.max(b.minY, y)) };
+  }
+  function applyMiniPos() {
+    const stage = $('callStage'); if (!stage) return;
+    if (A?.minimized && miniPos) {
+      const p = clampMini(stage, miniPos.x, miniPos.y);
+      stage.style.left = p.x + 'px'; stage.style.top = p.y + 'px'; stage.style.right = 'auto';
+    } else {
+      stage.style.left = ''; stage.style.top = ''; stage.style.right = ''; stage.style.transition = '';
+    }
+  }
+  function bindMiniDrag() {
+    const handle = $('callMiniRestore'), stage = $('callStage');
+    if (!handle || !stage) return;
+    let drag = null;
+    handle.addEventListener('pointerdown', (e) => {
+      if (!A?.minimized || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const r = stage.getBoundingClientRect();
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false };
+      stage.style.transition = '';
+      try { handle.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    });
+    handle.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 8) return;   // below this it is still a tap
+      drag.moved = true;
+      const p = clampMini(stage, drag.ox + dx, drag.oy + dy);
+      stage.style.left = p.x + 'px'; stage.style.top = p.y + 'px'; stage.style.right = 'auto';
+    });
+    const end = (e, cancelled) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag; drag = null;
+      try { handle.releasePointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+      if (d.moved) {
+        const b = miniBounds(stage);
+        const r = stage.getBoundingClientRect();
+        const toRight = r.left + b.w / 2 > window.innerWidth / 2;
+        miniPos = { x: toRight ? b.maxX : b.minX, y: Math.min(b.maxY, Math.max(b.minY, r.top)) };
+        stage.style.transition = 'left .18s ease';
+        stage.style.left = miniPos.x + 'px';
+        setTimeout(() => { stage.style.transition = ''; }, 220);
+        haptic('light');
+      } else if (!cancelled) {
+        window.SR.restore();
+      }
+    };
+    handle.addEventListener('pointerup', (e) => end(e, false));
+    handle.addEventListener('pointercancel', (e) => end(e, true));
+    // Keyboard / assistive tech activate with a click that has no pointer (detail 0).
+    handle.addEventListener('click', (e) => { if (e.detail === 0) window.SR.restore(); });
+    window.addEventListener('resize', () => { if (A?.minimized) applyMiniPos(); });
   }
 
   function showStage(which) {
@@ -1133,6 +1209,7 @@
   };
 
   // ── handlers for inline onclick in the lobby ───────────────────────────────
+  setTimeout(bindMiniDrag, 0);   // after the DOM and window.SR exist
   window.SR = {
     // Shrink the live call to a corner window and open the chat, so the mentor
     // can message other mentees without leaving the session.
