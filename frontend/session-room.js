@@ -158,7 +158,7 @@
   // ── entry points used by the sessions list / deep links ────────────────────
   window.joinSession = async function (sessionId, opts = {}) {
     if (joining) return;
-    if (A && A.sessionId === sessionId && A.phase !== 'external') { navigate('video'); return; } // already in it
+    if (A && A.sessionId === sessionId && A.phase !== 'external') { if (A.minimized) setMinimized(false); navigate('video'); return; } // already in it
     joining = true;
     haptic('medium');
     const btn = window.event?.target?.closest?.('button');
@@ -257,6 +257,12 @@
   function setCallChrome(on) {
     document.body.classList.toggle('in-call', !!on);
     const stage = $('callStage');
+    if (!on) {
+      // Leaving the call stage for good (lobby, left, ended): drop minimized mode too.
+      document.body.classList.remove('call-minimized');
+      stage?.classList.remove('is-min');
+      if (A) A.minimized = false;
+    }
     if (!stage) return;
     if (on) {
       if (!stageHome) stageHome = stage.parentElement;
@@ -265,6 +271,20 @@
       stage.classList.add('hidden');
       stageHome.appendChild(stage);
     }
+  }
+
+  // Minimized mode: the stage (and the video inside it) stays alive on <body>,
+  // it just shrinks to a corner window. Dropping body.in-call brings the bottom
+  // nav back so the mentor can use the rest of the app during the session.
+  function setMinimized(on) {
+    if (!A || A.phase !== 'call') return false;
+    const stage = $('callStage');
+    if (!stage) return false;
+    A.minimized = !!on;
+    stage.classList.toggle('is-min', !!on);
+    document.body.classList.toggle('call-minimized', !!on);
+    document.body.classList.toggle('in-call', !on);
+    return true;
   }
 
   function showStage(which) {
@@ -731,6 +751,7 @@
       if (lbl) lbl.textContent = on ? lblOn : lblOff;
     };
     set('ctlMic', !A.micMuted, sr('mute', 'Mute'), sr('unmute', 'Unmute'));
+    $('ctlMiniMic')?.classList.toggle('off', !!A.micMuted);
     set('ctlCam', !A.camMuted, sr('camera', 'Camera'), sr('start_video', 'Start'));
     $('ctlCam')?.classList.toggle('hidden', !!A.audio);
     $('ctlChat')?.classList.toggle('hidden', !!A.audio);
@@ -1113,6 +1134,18 @@
 
   // ── handlers for inline onclick in the lobby ───────────────────────────────
   window.SR = {
+    // Shrink the live call to a corner window and open the chat, so the mentor
+    // can message other mentees without leaving the session.
+    minimize() {
+      haptic('light');
+      closeSheet();
+      if (setMinimized(true)) navigate('chat');
+    },
+    restore() {
+      haptic('light');
+      if (A?.minimized) setMinimized(false);
+      navigate('video');
+    },
     audioRetry() { A?.call?.retry(); },
     audioListen() { A?.call?.listen().then(ok => { if (ok && A) acLine(''); }); },
     audioRestart() { if (!A) return; stopAudio(false); A.phase = 'lobby'; startCall(); },

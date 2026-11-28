@@ -14662,3 +14662,46 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 .mentee-topic-label { font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
 .mentee-topic-value { font-size: var(--fs-base); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
 .mentee-topic + .mentee-card-stats { margin-top: 12px; }
+
+/* ── Live session: minimize to a corner window ──────────────────────────────
+   Stage stays on <body> and keeps running; body.in-call is dropped so the app
+   chrome (bottom nav) is usable again. Top-right sits under the page header and
+   clear of the chat composer, Send button and the nav. */
+.call-min-btn {
+  appearance: none; flex: 0 0 auto; width: 44px; height: 44px; margin: -6px 0;
+  display: none; align-items: center; justify-content: center; cursor: pointer;
+  border-radius: 50%; color: var(--gold);
+  background: rgba(201, 168, 76, 0.18); border: 1px solid rgba(201, 168, 76, 0.6);
+}
+.call-stage.in-call .call-min-btn { display: inline-flex; }
+.call-min-btn:focus-visible, .call-mini-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.call-mini-restore, .call-mini-bar { display: none; }
+
+.call-stage.in-call.is-min {
+  inset: auto;
+  top: calc(var(--safe-top) + 64px); right: 12px;
+  width: 128px; height: 150px; padding: 0;
+  z-index: 9100; border-radius: 18px; overflow: hidden;
+  border: 2px solid var(--gold); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+.call-stage.is-min .call-status { padding: 5px 8px; gap: 6px; font-size: var(--fs-2xs); }
+.call-stage.is-min #callState,
+.call-stage.is-min #callPeers,
+.call-stage.is-min .call-spacer,
+.call-stage.is-min .call-min-btn,
+.call-stage.is-min .call-banner,
+.call-stage.is-min .call-controls { display: none !important; }
+.call-stage.is-min #jitsiContainer { pointer-events: none; }
+.call-stage.is-min .call-mini-restore {
+  display: block; position: absolute; left: 0; right: 0; top: 0; bottom: 44px;
+  appearance: none; border: 0; background: transparent; cursor: pointer; z-index: 2;
+}
+.call-stage.is-min .call-mini-bar { display: flex; flex: 0 0 44px; background: #141720; position: relative; z-index: 3; }
+.call-mini-btn {
+  appearance: none; flex: 1; height: 44px; border: 0; background: transparent; color: #eceef3;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.call-mini-expand { border-left: 1px solid rgba(255, 255, 255, 0.08); color: var(--gold); }
+.call-mini-btn.off { color: #F08A8A; background: rgba(224, 92, 92, .14); }
+.call-mini-btn.off .ico-slash { display: block; }

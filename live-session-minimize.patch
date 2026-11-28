@@ -1,0 +1,172 @@
+diff --git a/frontend/index.html b/frontend/index.html
+index d818912..7ca1497 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -1061,6 +1061,7 @@
+         <div id="sessionLobby" class="session-lobby hidden"></div>
+         <div id="callStage" class="call-stage hidden">
+           <div class="call-status" aria-live="polite">
++            <button id="ctlMinimize" class="call-min-btn" type="button" onclick="SR.minimize()" aria-label="Minimize call"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+             <span id="callDot" class="call-dot connecting"></span>
+             <span id="callState">Connecting…</span>
+             <span class="call-spacer"></span>
+@@ -1069,6 +1070,12 @@
+           </div>
+           <div id="callBanner" class="call-banner hidden" role="status"></div>
+           <div id="jitsiContainer"></div>
++          <!-- Minimized (picture-in-picture) mode: tap the video to return, mute from here. -->
++          <button id="callMiniRestore" class="call-mini-restore" type="button" onclick="SR.restore()" aria-label="Return to call"></button>
++          <div id="callMiniBar" class="call-mini-bar">
++            <button id="ctlMiniMic" class="call-mini-btn" type="button" onclick="SR.mic()" aria-label="Microphone"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line class="ico-slash" x1="3" y1="3" x2="21" y2="21"/></svg></button>
++            <button class="call-mini-btn call-mini-expand" type="button" onclick="SR.restore()" aria-label="Return to call"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
++          </div>
+           <!-- Our own always-visible call controls (Jitsi's built-in toolbar auto-hides
+                and was unreachable on phones). Wired up in session-room.js. -->
+           <div id="callControls" class="call-controls" role="toolbar" aria-label="Call controls">
+diff --git a/frontend/locales.js b/frontend/locales.js
+index a2bb241..46f26e5 100644
+--- a/frontend/locales.js
++++ b/frontend/locales.js
+@@ -839,6 +839,8 @@ const I18N = {
+     "sr_chat": "Chat",
+     "sr_more_btn": "More",
+     "sr_leave_btn": "Leave",
++    "sr_minimize": "Minimize call",
++    "sr_return_to_call": "Return to call",
+     "sr_share_screen": "Share Screen",
+     "sr_share_screen_title": "Share your screen",
+     "sr_live_session_title": "Live Session",
+@@ -1776,6 +1778,8 @@ const I18N = {
+     "sr_chat": "ቻት",
+     "sr_more_btn": "ተጨማሪ",
+     "sr_leave_btn": "ውጣ",
++    "sr_minimize": "ጥሪውን አሳንስ",
++    "sr_return_to_call": "ወደ ጥሪው ተመለስ",
+     "sr_share_screen": "ስክሪን አጋራ",
+     "sr_share_screen_title": "ስክሪንዎን ያጋሩ",
+     "sr_live_session_title": "የቀጥታ ክፍለ-ጊዜ",
+diff --git a/frontend/session-room.js b/frontend/session-room.js
+index 0898ec2..03e188d 100644
+--- a/frontend/session-room.js
++++ b/frontend/session-room.js
+@@ -158,7 +158,7 @@
+   // ── entry points used by the sessions list / deep links ────────────────────
+   window.joinSession = async function (sessionId, opts = {}) {
+     if (joining) return;
+-    if (A && A.sessionId === sessionId && A.phase !== 'external') { navigate('video'); return; } // already in it
++    if (A && A.sessionId === sessionId && A.phase !== 'external') { if (A.minimized) setMinimized(false); navigate('video'); return; } // already in it
+     joining = true;
+     haptic('medium');
+     const btn = window.event?.target?.closest?.('button');
+@@ -257,6 +257,12 @@
+   function setCallChrome(on) {
+     document.body.classList.toggle('in-call', !!on);
+     const stage = $('callStage');
++    if (!on) {
++      // Leaving the call stage for good (lobby, left, ended): drop minimized mode too.
++      document.body.classList.remove('call-minimized');
++      stage?.classList.remove('is-min');
++      if (A) A.minimized = false;
++    }
+     if (!stage) return;
+     if (on) {
+       if (!stageHome) stageHome = stage.parentElement;
+@@ -267,6 +273,20 @@
+     }
+   }
+ 
++  // Minimized mode: the stage (and the video inside it) stays alive on <body>,
++  // it just shrinks to a corner window. Dropping body.in-call brings the bottom
++  // nav back so the mentor can use the rest of the app during the session.
++  function setMinimized(on) {
++    if (!A || A.phase !== 'call') return false;
++    const stage = $('callStage');
++    if (!stage) return false;
++    A.minimized = !!on;
++    stage.classList.toggle('is-min', !!on);
++    document.body.classList.toggle('call-minimized', !!on);
++    document.body.classList.toggle('in-call', !on);
++    return true;
++  }
++
+   function showStage(which) {
+     $('sessionLobby').classList.toggle('hidden', which !== 'lobby');
+     $('callStage').classList.toggle('hidden', which !== 'call');
+@@ -731,6 +751,7 @@
+       if (lbl) lbl.textContent = on ? lblOn : lblOff;
+     };
+     set('ctlMic', !A.micMuted, sr('mute', 'Mute'), sr('unmute', 'Unmute'));
++    $('ctlMiniMic')?.classList.toggle('off', !!A.micMuted);
+     set('ctlCam', !A.camMuted, sr('camera', 'Camera'), sr('start_video', 'Start'));
+     $('ctlCam')?.classList.toggle('hidden', !!A.audio);
+     $('ctlChat')?.classList.toggle('hidden', !!A.audio);
+@@ -1113,6 +1134,18 @@
+ 
+   // ── handlers for inline onclick in the lobby ───────────────────────────────
+   window.SR = {
++    // Shrink the live call to a corner window and open the chat, so the mentor
++    // can message other mentees without leaving the session.
++    minimize() {
++      haptic('light');
++      closeSheet();
++      if (setMinimized(true)) navigate('chat');
++    },
++    restore() {
++      haptic('light');
++      if (A?.minimized) setMinimized(false);
++      navigate('video');
++    },
+     audioRetry() { A?.call?.retry(); },
+     audioListen() { A?.call?.listen().then(ok => { if (ok && A) acLine(''); }); },
+     audioRestart() { if (!A) return; stopAudio(false); A.phase = 'lobby'; startCall(); },
+diff --git a/frontend/styles.css b/frontend/styles.css
+index 5f17087..da66e41 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -14662,3 +14662,46 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+ .mentee-topic-label { font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+ .mentee-topic-value { font-size: var(--fs-base); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+ .mentee-topic + .mentee-card-stats { margin-top: 12px; }
++
++/* ── Live session: minimize to a corner window ──────────────────────────────
++   Stage stays on <body> and keeps running; body.in-call is dropped so the app
++   chrome (bottom nav) is usable again. Top-right sits under the page header and
++   clear of the chat composer, Send button and the nav. */
++.call-min-btn {
++  appearance: none; flex: 0 0 auto; width: 44px; height: 44px; margin: -6px 0;
++  display: none; align-items: center; justify-content: center; cursor: pointer;
++  border-radius: 50%; color: var(--gold);
++  background: rgba(201, 168, 76, 0.18); border: 1px solid rgba(201, 168, 76, 0.6);
++}
++.call-stage.in-call .call-min-btn { display: inline-flex; }
++.call-min-btn:focus-visible, .call-mini-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
++
++.call-mini-restore, .call-mini-bar { display: none; }
++
++.call-stage.in-call.is-min {
++  inset: auto;
++  top: calc(var(--safe-top) + 64px); right: 12px;
++  width: 128px; height: 150px; padding: 0;
++  z-index: 9100; border-radius: 18px; overflow: hidden;
++  border: 2px solid var(--gold); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
++}
++.call-stage.is-min .call-status { padding: 5px 8px; gap: 6px; font-size: var(--fs-2xs); }
++.call-stage.is-min #callState,
++.call-stage.is-min #callPeers,
++.call-stage.is-min .call-spacer,
++.call-stage.is-min .call-min-btn,
++.call-stage.is-min .call-banner,
++.call-stage.is-min .call-controls { display: none !important; }
++.call-stage.is-min #jitsiContainer { pointer-events: none; }
++.call-stage.is-min .call-mini-restore {
++  display: block; position: absolute; left: 0; right: 0; top: 0; bottom: 44px;
++  appearance: none; border: 0; background: transparent; cursor: pointer; z-index: 2;
++}
++.call-stage.is-min .call-mini-bar { display: flex; flex: 0 0 44px; background: #141720; position: relative; z-index: 3; }
++.call-mini-btn {
++  appearance: none; flex: 1; height: 44px; border: 0; background: transparent; color: #eceef3;
++  display: flex; align-items: center; justify-content: center; cursor: pointer;
++}
++.call-mini-expand { border-left: 1px solid rgba(255, 255, 255, 0.08); color: var(--gold); }
++.call-mini-btn.off { color: #F08A8A; background: rgba(224, 92, 92, .14); }
++.call-mini-btn.off .ico-slash { display: block; }
