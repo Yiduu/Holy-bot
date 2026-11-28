@@ -14632,3 +14632,33 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 /* Mentee card: "Reminders paused" chip (mentor paused inactivity reminders for this mentee) */
 .mentee-card-stats .mentee-reminder-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; color: var(--text2); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.10); }
 [data-theme="light"] .mentee-card-stats .mentee-reminder-pill { background: rgba(0, 0, 0, 0.04); border-color: rgba(0, 0, 0, 0.12); color: #5A5650; }
+
+/* ── My Mentees: requested-topic block + tappable name (opens the chat) ── */
+.mentee-card-name-btn {
+  appearance: none; background: none; border: 0; padding: 0; margin: 0;
+  font: inherit; text-align: left; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; max-width: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.mentee-card-name-btn .mentee-card-name-text {
+  border-bottom: 1px dashed currentColor;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.mentee-card-name-btn svg { flex: 0 0 auto; color: var(--gold); }
+.mentee-card-name-btn:active { opacity: 0.75; }
+.mentee-card-name-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+
+.mentee-topic {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; box-sizing: border-box; margin-top: 12px;
+  padding: 10px 14px; border-radius: 14px;
+  background: rgba(201, 168, 76, 0.10);
+  border: 1px solid rgba(201, 168, 76, 0.35);
+}
+.mentee-topic-icon { display: inline-flex; flex: 0 0 18px; color: var(--gold); }
+.mentee-topic-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mentee-topic-label { font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.mentee-topic-value { font-size: var(--fs-base); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.mentee-topic + .mentee-card-stats { margin-top: 12px; }

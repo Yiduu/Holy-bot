@@ -635,7 +635,7 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
     const { id: mentor_id } = req.telegramUser;
     const { data, error } = await supabase
       .from('mentorship_assignments')
-      .select('*, user:user_id(telegram_id, anonymous_id, last_active, photo_file_id, photo_updated_at, photo_file_id, photo_updated_at, user_settings(display_name))')
+      .select('*, user:user_id(telegram_id, anonymous_id, last_active, photo_file_id, photo_updated_at, photo_file_id, photo_updated_at, user_settings(display_name)), topic:topic_id(id, name, name_am)')
       .eq('mentor_id', mentor_id)
       .eq('is_active', true);
     if (error) return res.status(500).json({ error: error.message });

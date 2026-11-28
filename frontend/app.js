@@ -371,6 +371,8 @@ const MENTEE_ICONS = {
   bellOff: '<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M2 2l20 20"/>',
   more: '<circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19V5.5"/>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   sliders: '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="18" r="1.6" fill="currentColor" stroke="none"/>',
 };
 function menteeIcon(name, size = 14) {
@@ -7889,6 +7891,19 @@ function renderMenteeActivity(user) {
   </div>`;
 }
 
+/** Full-width "Requested topic" block shown under the mentee's name. Hidden for older assignments that have no topic. */
+function renderMenteeTopic(topic) {
+  const label = topicLabel(topic);
+  if (!label) return '';
+  return `<div class="mentee-topic">
+    <span class="mentee-topic-icon">${menteeIcon('book', 18)}</span>
+    <div class="mentee-topic-text">
+      <span class="mentee-topic-label">${t('mentee_topic_label')}</span>
+      <span class="mentee-topic-value">${escapeHtml(label)}</span>
+    </div>
+  </div>`;
+}
+
 /** Chip row under the card header: Bible streak, plus the follow-up flag when it applies. */
 function renderMenteeStats(user, remindPaused) {
   const needsFollowup = menteeActivityMeta(user).needsFollowup;
@@ -8082,7 +8097,9 @@ function renderMenteesList() {
           <div class="mentee-card-head">
             ${renderAvatar(user, letter)}
             <div class="mentee-card-identity">
-              <div class="mentee-card-name">${escapeHtml(displayName)}</div>
+              <button type="button" class="mentee-card-name mentee-card-name-btn" onclick="openChat('${user.telegram_id}')" aria-label="${escapeHtml(t('mentee_open_chat', { name: displayName }))}" title="${escapeHtml(t('mentee_open_chat', { name: displayName }))}">
+                <span class="mentee-card-name-text">${escapeHtml(displayName)}</span>${menteeIcon('chat', 15)}
+              </button>
               ${renderMenteeActivity(user)}
             </div>
             <div class="premium-dropdown mentee-actions" data-dropdown id="${actionsId}">
@@ -8094,6 +8111,7 @@ function renderMenteesList() {
               </div>
             </div>
           </div>
+          ${renderMenteeTopic(m.topic)}
           ${renderMenteeStats(user, m.remind_paused)}
         </div>
 

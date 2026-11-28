@@ -1,0 +1,125 @@
+diff --git a/frontend/app.js b/frontend/app.js
+index e8a6ac7..fe20812 100644
+--- a/frontend/app.js
++++ b/frontend/app.js
+@@ -371,6 +371,8 @@ const MENTEE_ICONS = {
+   bellOff: '<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M2 2l20 20"/>',
+   more: '<circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>',
+   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
++  book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19V5.5"/>',
++  chat: '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+   sliders: '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="10" cy="18" r="1.6" fill="currentColor" stroke="none"/>',
+ };
+ function menteeIcon(name, size = 14) {
+@@ -7889,6 +7891,19 @@ function renderMenteeActivity(user) {
+   </div>`;
+ }
+ 
++/** Full-width "Requested topic" block shown under the mentee's name. Hidden for older assignments that have no topic. */
++function renderMenteeTopic(topic) {
++  const label = topicLabel(topic);
++  if (!label) return '';
++  return `<div class="mentee-topic">
++    <span class="mentee-topic-icon">${menteeIcon('book', 18)}</span>
++    <div class="mentee-topic-text">
++      <span class="mentee-topic-label">${t('mentee_topic_label')}</span>
++      <span class="mentee-topic-value">${escapeHtml(label)}</span>
++    </div>
++  </div>`;
++}
++
+ /** Chip row under the card header: Bible streak, plus the follow-up flag when it applies. */
+ function renderMenteeStats(user, remindPaused) {
+   const needsFollowup = menteeActivityMeta(user).needsFollowup;
+@@ -8082,7 +8097,9 @@ function renderMenteesList() {
+           <div class="mentee-card-head">
+             ${renderAvatar(user, letter)}
+             <div class="mentee-card-identity">
+-              <div class="mentee-card-name">${escapeHtml(displayName)}</div>
++              <button type="button" class="mentee-card-name mentee-card-name-btn" onclick="openChat('${user.telegram_id}')" aria-label="${escapeHtml(t('mentee_open_chat', { name: displayName }))}" title="${escapeHtml(t('mentee_open_chat', { name: displayName }))}">
++                <span class="mentee-card-name-text">${escapeHtml(displayName)}</span>${menteeIcon('chat', 15)}
++              </button>
+               ${renderMenteeActivity(user)}
+             </div>
+             <div class="premium-dropdown mentee-actions" data-dropdown id="${actionsId}">
+@@ -8094,6 +8111,7 @@ function renderMenteesList() {
+               </div>
+             </div>
+           </div>
++          ${renderMenteeTopic(m.topic)}
+           ${renderMenteeStats(user, m.remind_paused)}
+         </div>
+ 
+diff --git a/frontend/locales.js b/frontend/locales.js
+index 9d8b96f..a2bb241 100644
+--- a/frontend/locales.js
++++ b/frontend/locales.js
+@@ -567,6 +567,8 @@ const I18N = {
+     "mentee_streak_idle": "No streak",
+     "Private note about this mentee...": "Private note about this mentee...",
+     "mentee_note_label": "Private note",
++    "mentee_topic_label": "Requested topic",
++    "mentee_open_chat": "Open chat with {name}",
+     "note_status_unsaved": "Unsaved changes…",
+     "note_status_saving": "Saving…",
+     "note_status_saved": "Saved",
+@@ -1502,6 +1504,8 @@ const I18N = {
+     "mentee_streak_idle": "ተከታታይ ንባብ የለም",
+     "Private note about this mentee...": "ስለ ተመካሪው የግል ጽሁፍ",
+     "mentee_note_label": "የግል ማስታወሻ",
++    "mentee_topic_label": "የተጠየቀ ርዕስ",
++    "mentee_open_chat": "ከ{name} ጋር ውይይት ክፈት",
+     "note_status_unsaved": "ያልተቀመጠ ለውጥ…",
+     "note_status_saving": "በማስቀመጥ ላይ…",
+     "note_status_saved": "ተቀምጧል",
+diff --git a/frontend/styles.css b/frontend/styles.css
+index 7f37039..5f17087 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -14632,3 +14632,33 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+ /* Mentee card: "Reminders paused" chip (mentor paused inactivity reminders for this mentee) */
+ .mentee-card-stats .mentee-reminder-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; color: var(--text2); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.10); }
+ [data-theme="light"] .mentee-card-stats .mentee-reminder-pill { background: rgba(0, 0, 0, 0.04); border-color: rgba(0, 0, 0, 0.12); color: #5A5650; }
++
++/* ── My Mentees: requested-topic block + tappable name (opens the chat) ── */
++.mentee-card-name-btn {
++  appearance: none; background: none; border: 0; padding: 0; margin: 0;
++  font: inherit; text-align: left; cursor: pointer;
++  display: inline-flex; align-items: center; gap: 6px;
++  min-height: 44px; max-width: 100%;
++  -webkit-tap-highlight-color: transparent;
++}
++.mentee-card-name-btn .mentee-card-name-text {
++  border-bottom: 1px dashed currentColor;
++  text-decoration: none;
++  overflow-wrap: anywhere;
++}
++.mentee-card-name-btn svg { flex: 0 0 auto; color: var(--gold); }
++.mentee-card-name-btn:active { opacity: 0.75; }
++.mentee-card-name-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
++
++.mentee-topic {
++  display: flex; align-items: center; gap: 12px;
++  width: 100%; box-sizing: border-box; margin-top: 12px;
++  padding: 10px 14px; border-radius: 14px;
++  background: rgba(201, 168, 76, 0.10);
++  border: 1px solid rgba(201, 168, 76, 0.35);
++}
++.mentee-topic-icon { display: inline-flex; flex: 0 0 18px; color: var(--gold); }
++.mentee-topic-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
++.mentee-topic-label { font-size: var(--fs-2xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
++.mentee-topic-value { font-size: var(--fs-base); font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
++.mentee-topic + .mentee-card-stats { margin-top: 12px; }
+diff --git a/routes/mentors.js b/routes/mentors.js
+index a5c019b..1194fc7 100644
+--- a/routes/mentors.js
++++ b/routes/mentors.js
+@@ -635,7 +635,7 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
+     const { id: mentor_id } = req.telegramUser;
+     const { data, error } = await supabase
+       .from('mentorship_assignments')
+-      .select('*, user:user_id(telegram_id, anonymous_id, last_active, photo_file_id, photo_updated_at, photo_file_id, photo_updated_at, user_settings(display_name))')
++      .select('*, user:user_id(telegram_id, anonymous_id, last_active, photo_file_id, photo_updated_at, photo_file_id, photo_updated_at, user_settings(display_name)), topic:topic_id(id, name, name_am)')
+       .eq('mentor_id', mentor_id)
+       .eq('is_active', true);
+     if (error) return res.status(500).json({ error: error.message });
