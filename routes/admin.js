@@ -5,6 +5,7 @@ const axios = require('axios');
 const multer = require('multer');
 const { endMenteeSideOnPromotion, closeAssignment } = require('../utils');
 const { summarize } = require('../utils/mentorshipAnalytics');
+const { buildReport, toCsv, sectionTable, exportName, SECTIONS } = require('../utils/reports');
 const { findStuck, mentorHealth, sortByNeed } = require('../utils/mentorshipHealth');
 
 // Broadcast attachments are held in memory just long enough to hand them to
@@ -264,6 +265,114 @@ module.exports = function adminRoutes(supabase, requireAuth, requireAdmin, io) {
     } catch (err) {
       console.error('[admin] nudge failed:', err.message);
       res.status(500).json({ error: 'Could not send the reminder.' });
+    }
+  });
+
+  // ==================== REPORTS ====================
+  // GET /api/admin/reports?days=30&tz=180
+  //   The last N days compared with the N days before, with plain-language
+  //   insights. tz = the admin's offset from UTC in minutes, so "a day" matches
+  //   their own calendar day. Built by utils/reports.js.
+  // GET /api/admin/reports/export?days=30&tz=180&section=summary|daily|topics|endings
+  //   The same numbers as a spreadsheet-safe CSV (UTF-8 with a BOM, so Excel
+  //   shows Amharic correctly).
+  const REPORT_MESSAGE_PAGE_CAP = 100;   // 100k messages is plenty to describe two windows
+
+  function reportParams(req) {
+    const days = Math.min(Math.max(parseInt(req.query.days, 10) || 30, 1), 365);
+    const tz = Math.min(Math.max(parseInt(req.query.tz, 10) || 0, -840), 840);
+    return { days, tz };
+  }
+
+  // Like pageAll, but also says whether the cap cut the data short.
+  async function pageAllCapped(build, cap) {
+    const out = [];
+    for (let from = 0, n = 0; n < cap; from += 1000, n++) {
+      const { data, error } = await build().range(from, from + 999);
+      if (error) throw new Error(error.message);
+      out.push(...(data || []));
+      if (!data || data.length < 1000) return { rows: out, truncated: false };
+    }
+    return { rows: out, truncated: true };
+  }
+
+  async function buildReportFor(days, tzMin) {
+    const now = Date.now();
+    const since = new Date(now - (2 * days + 1) * DAY_MS).toISOString();   // +1 day: periods start at local midnight
+    const notes = { ended_by_tracking: true, call_type_tracking: true, messages_truncated: false };
+
+    // A column that is not migrated yet must not break the whole report.
+    async function withFallback(columns, fallbackColumns, flag, build) {
+      try { return await pageAll(() => build(supabase.from(flag.table).select(columns))); }
+      catch (e) {
+        if (!new RegExp(flag.column, 'i').test(e.message || '')) throw e;
+        notes[flag.note] = false;
+        return pageAll(() => build(supabase.from(flag.table).select(fallbackColumns)));
+      }
+    }
+    const count = async (q) => { const { count: c } = await q; return c || 0; };
+
+    const [users, applications, requests, assignments, sessions, tickets, topicRows, msgs] = await Promise.all([
+      pageAll(() => supabase.from('users').select('created_at').gte('created_at', since).order('created_at')),
+      pageAll(() => supabase.from('mentor_applications').select('status, submitted_at, reviewed_at')
+        .or(`submitted_at.gte.${since},reviewed_at.gte.${since}`).order('submitted_at')),
+      pageAll(() => supabase.from('mentorship_requests').select('status, topic_id, created_at, updated_at').gte('created_at', since).order('created_at')),
+      withFallback('assigned_at, ended_at, is_active, ended_by', 'assigned_at, ended_at, is_active',
+        { table: 'mentorship_assignments', column: 'ended_by', note: 'ended_by_tracking' },
+        q => q.or(`assigned_at.gte.${since},ended_at.gte.${since}`).order('assigned_at')),
+      withFallback('started_at, ended_at, status, call_type', 'started_at, ended_at, status',
+        { table: 'video_sessions', column: 'call_type', note: 'call_type_tracking' },
+        q => q.gte('started_at', since).order('started_at')),
+      pageAll(() => supabase.from('support_tickets').select('status, created_at, updated_at')
+        .or(`created_at.gte.${since},updated_at.gte.${since}`).order('created_at')),
+      pageAll(() => supabase.from('topics').select('id, name')),
+      // Newest first, so that if the cap bites it is the oldest part that is cut.
+      pageAllCapped(() => supabase.from('messages').select('from_id, created_at').gte('created_at', since).order('created_at', { ascending: false }), REPORT_MESSAGE_PAGE_CAP),
+    ]);
+    notes.messages_truncated = msgs.truncated;
+
+    const [activeMentorships, openTickets, totalUsers, totalMentors, oldest] = await Promise.all([
+      count(supabase.from('mentorship_assignments').select('id', { count: 'exact', head: true }).eq('is_active', true)),
+      count(supabase.from('support_tickets').select('id', { count: 'exact', head: true }).in('status', ['open', 'in_progress'])),
+      count(supabase.from('users').select('telegram_id', { count: 'exact', head: true })),
+      count(supabase.from('users').select('telegram_id', { count: 'exact', head: true }).eq('role', 'mentor')),
+      supabase.from('mentorship_requests').select('created_at', { count: 'exact' }).eq('status', 'pending').order('created_at', { ascending: true }).limit(1),
+    ]);
+    const oldestAt = oldest.data?.[0]?.created_at;
+    const snapshot = {
+      active_mentorships: activeMentorships, open_tickets: openTickets, total_users: totalUsers, total_mentors: totalMentors,
+      pending_requests: oldest.count || 0,
+      oldest_pending_days: oldestAt ? Math.floor((now - new Date(oldestAt).getTime()) / DAY_MS) : 0,
+    };
+
+    const topicNames = Object.fromEntries(topicRows.map(t => [t.id, t.name]));
+    return buildReport({ now, days, tzMin, snapshot, notes, data: { users, applications, requests, assignments, sessions, tickets, messages: msgs.rows, topicNames } });
+  }
+
+  router.get('/reports', async (req, res) => {
+    try {
+      const { days, tz } = reportParams(req);
+      res.json(await buildReportFor(days, tz));
+    } catch (err) {
+      console.error('[admin] report failed:', err.message);
+      res.status(500).json({ error: 'Could not build the report: ' + err.message });
+    }
+  });
+
+  router.get('/reports/export', async (req, res) => {
+    try {
+      const section = String(req.query.section || 'summary');
+      if (!SECTIONS.includes(section)) return res.status(400).json({ error: 'Choose one of: ' + SECTIONS.join(', ') });
+      const { days, tz } = reportParams(req);
+      const report = await buildReportFor(days, tz);
+      const table = sectionTable(report, section);
+      await logAudit(req.telegramUser.id, 'report_export', null, 'report', { section, days }).catch(() => { });
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${exportName(report, section, 'csv')}"`);
+      res.send('﻿' + toCsv(table.columns, table.rows));
+    } catch (err) {
+      console.error('[admin] report export failed:', err.message);
+      res.status(500).json({ error: 'Could not export the report: ' + err.message });
     }
   });
 

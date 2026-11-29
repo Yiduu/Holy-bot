@@ -1924,6 +1924,15 @@
                     </svg>
                     Overview
                 </div>
+                <div class="nav-item" onclick="showTab('reports')" id="nav-reports">
+                    <svg viewBox="0 0 24 24">
+                        <line x1="18" y1="20" x2="18" y2="10" />
+                        <line x1="12" y1="20" x2="12" y2="4" />
+                        <line x1="6" y1="20" x2="6" y2="14" />
+                        <line x1="3" y1="20" x2="21" y2="20" />
+                    </svg>
+                    Reports
+                </div>
 
                 <div class="nav-section">People</div>
                 <div class="nav-item" onclick="showTab('users')" id="nav-users">
@@ -2419,6 +2428,101 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+
+                <!-- ── Reports ───────────────────────────────────────── -->
+                <div class="pane" id="pane-reports">
+                    <style>
+                        #pane-reports { --rp-good: var(--success); --rp-bad: var(--danger); }
+                        .rp-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 14px; }
+                        .rp-title { font-size: 18px; font-weight: 700; margin: 0; }
+                        .rp-range { font-size: 13px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+                        .rp-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+                        .rp-print-head { display: none; }
+                        .rp-snap { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 10px 14px; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; color: var(--text2); }
+                        .rp-snap b { color: var(--text); font-weight: 700; }
+                        .rp-hero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+                        .rp-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+                        .rp-card-label { font-size: 12px; color: var(--text2); font-weight: 600; }
+                        .rp-card-num { font-size: 28px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0 2px; }
+                        .rp-card-prev { font-size: 12px; color: var(--text2); }
+                        .rp-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+                        .rp-panel h3 { margin: 0 0 2px; font-size: 15px; font-weight: 700; }
+                        .rp-hint { font-size: 12px; color: var(--text2); margin-bottom: 12px; line-height: 1.5; }
+                        .rp-insights { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+                        .rp-insights li { display: flex; gap: 10px; align-items: baseline; font-size: 14px; line-height: 1.5; }
+                        .rp-tag { flex: 0 0 auto; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; min-width: 52px; text-align: center; }
+                        .rp-tag.watch { color: var(--rp-bad); } .rp-tag.good { color: var(--rp-good); } .rp-tag.info { color: var(--text2); }
+                        .rp-chart-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+                        .rp-chart svg { width: 100%; height: auto; display: block; }
+                        .rp-chart rect.rp-b { fill: var(--gold); }
+                        .rp-chart rect.rp-b:hover { fill: var(--accent); }
+                        .rp-chart text { fill: var(--text2); font-size: 11px; }
+                        .rp-chart line { stroke: var(--border); }
+                        .rp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+                        .rp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 520px; }
+                        .rp-table th, .rp-table td { padding: 9px 10px; text-align: right; border-top: 1px solid var(--border); white-space: nowrap; }
+                        .rp-table thead th { border-top: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text3); font-weight: 600; }
+                        .rp-table th:first-child, .rp-table td:first-child { text-align: left; white-space: normal; }
+                        .rp-table tbody th { font-weight: 600; }
+                        .rp-table tbody th small { display: block; font-weight: 400; font-size: 11.5px; color: var(--text2); margin-top: 2px; line-height: 1.4; }
+                        .rp-table.rp-compact { min-width: 0; }
+                        .rp-table.rp-compact th, .rp-table.rp-compact td { white-space: normal; padding: 9px 6px; }
+                        .rp-chg { font-weight: 600; }
+                        .rp-chg.good { color: var(--rp-good); } .rp-chg.bad { color: var(--rp-bad); } .rp-chg.neutral { color: var(--text2); }
+                        .rp-chg small { font-weight: 400; margin-left: 4px; }
+                        .rp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+                        .rp-two .rp-panel { margin-bottom: 0; }
+                        .rp-def { font-size: 13px; line-height: 1.6; color: var(--text2); }
+                        .rp-def summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--text); padding: 4px 0; }
+                        .rp-empty { font-size: 13px; color: var(--text2); padding: 6px 0; }
+                        @media (max-width: 900px) { .rp-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rp-two { grid-template-columns: 1fr; } }
+                        @media (max-width: 560px) { .rp-hero { gap: 8px; } .rp-card { padding: 12px; } .rp-card-num { font-size: 24px; } }
+                        @media print {
+                            .sidebar, .sidebar-dim, .topbar, .rp-noprint, #sidebarDim, .toast-wrap { display: none !important; }
+                            html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+                            .layout { display: block !important; height: auto !important; overflow: visible !important; }
+                            .main { margin: 0 !important; height: auto !important; min-height: 0 !important; overflow: visible !important; display: block !important; }
+                            .content, .main > div { overflow: visible !important; height: auto !important; padding: 0 !important; }
+                            #pane-reports { --surface: #fff; --surface2: #f3f3f3; --text: #111; --text2: #333; --text3: #555; --border: #bbb; --border-dim: #ddd; --gold: #7a5c00; --rp-good: #1b6b43; --rp-bad: #a11; color: #111; }
+                            .rp-print-head { display: block; margin-bottom: 12px; }
+                            .rp-print-head h1 { font-size: 20px; margin: 0 0 4px; }
+                            .rp-panel, .rp-card, .rp-snap, .rp-table tr { break-inside: avoid; }
+                            .rp-two { display: block; } .rp-two .rp-panel { margin-bottom: 14px; }
+                            .rp-chart rect.rp-b { fill: #7a5c00; }
+                            .rp-def { display: block; } .rp-def > summary { display: none; }
+                        }
+                    </style>
+
+                    <div class="rp-print-head"><h1>Holy Helper report</h1><div id="rpPrintRange"></div></div>
+
+                    <div class="rp-head rp-noprint">
+                        <div>
+                            <h2 class="rp-title">Report</h2>
+                            <div class="rp-range" id="rpRange">Loading…</div>
+                        </div>
+                        <div class="rp-actions">
+                            <label class="rp-hint" for="rpDays" style="margin:0">Period</label>
+                            <select class="filter-select" id="rpDays" onchange="loadReport()">
+                                <option value="7">Last 7 days</option>
+                                <option value="30" selected>Last 30 days</option>
+                                <option value="90">Last 90 days</option>
+                                <option value="180">Last 6 months</option>
+                                <option value="365">Last 12 months</option>
+                            </select>
+                            <select class="filter-select" id="rpExport" aria-label="Export format">
+                                <option value="summary">Summary (CSV)</option>
+                                <option value="daily">Day by day (CSV)</option>
+                                <option value="topics">Topics asked for (CSV)</option>
+                                <option value="endings">Who ended mentorships (CSV)</option>
+                                <option value="json">Full report (JSON)</option>
+                            </select>
+                            <button class="btn btn-primary btn-sm" onclick="exportReport()">↓ Download</button>
+                            <button class="btn btn-ghost btn-sm" onclick="window.print()">Print / Save as PDF</button>
+                        </div>
+                    </div>
+
+                    <div id="rpBody"><div class="rp-empty">Loading…</div></div>
                 </div>
 
                 <!-- ── Mentorship Analytics ──────────────────────────── -->
@@ -2958,7 +3062,7 @@
 
         /* ── Tab nav ────────────────────────────────────────────────── */
         const TITLES = {
-            overview: 'Overview', users: 'Users', conversations: 'Conversations', 'live-sessions': 'Live Sessions', 'mentorship-stuck': 'Needs Attention', 'mentorship-analytics': 'Mentorship Analytics', 'mentor-control': 'Mentors', 'mentor-health': 'Mentor Health', applications: 'Mentor Applications',
+            overview: 'Overview', reports: 'Reports', users: 'Users', conversations: 'Conversations', 'live-sessions': 'Live Sessions', 'mentorship-stuck': 'Needs Attention', 'mentorship-analytics': 'Mentorship Analytics', 'mentor-control': 'Mentors', 'mentor-health': 'Mentor Health', applications: 'Mentor Applications',
             messages: 'Message Moderation', tickets: 'Support Requests', topics: 'Counseling Topics',
             'mentorship-requests': 'Mentorship Requests',
             broadcast: 'Broadcast', audit: 'Audit Log'
@@ -2973,7 +3077,7 @@
             document.getElementById('topbarTitle').textContent = TITLES[tab] || tab;
             activeTab = tab; closeSidebar();
             const loaders = {
-                overview: loadStats, users: () => loadUsers(1), conversations: () => loadConversations(1), 'live-sessions': () => switchSessionsView(currentSessionsView), 'mentorship-stuck': loadStuck, 'mentor-health': loadMentorHealth, 'mentorship-analytics': loadMentorshipAnalytics, 'mentor-control': () => { loadMentorControl(1); loadMcStats(); }, applications: () => loadApps(1),
+                overview: loadStats, reports: loadReport, users: () => loadUsers(1), conversations: () => loadConversations(1), 'live-sessions': () => switchSessionsView(currentSessionsView), 'mentorship-stuck': loadStuck, 'mentor-health': loadMentorHealth, 'mentorship-analytics': loadMentorshipAnalytics, 'mentor-control': () => { loadMentorControl(1); loadMcStats(); }, applications: () => loadApps(1),
                 messages: () => loadMessages(1), tickets: loadTickets, topics: loadTopics,
                 'mentorship-requests': () => loadMentorshipRequests(1),
                 broadcast: () => { }, audit: () => loadAudit(1)
@@ -3658,6 +3762,160 @@
     </tr>`).join('');
                 pager('auditPager', page, Math.ceil((d.total || 0) / 50), 'loadAudit');
             } catch (e) { body.innerHTML = `<tr><td colspan="5" class="loading">${e.message}</td></tr>`; }
+        }
+
+        /* ── Reports ───────────────────────────────────────────────── */
+        let rpReport = null, rpSeriesKey = 'messages';
+        const RP_SERIES = [
+            ['messages', 'Messages sent'], ['active_senders', 'People who sent a message'], ['new_users', 'New people joined'],
+            ['new_matches', 'New mentorships'], ['endings', 'Mentorships ended'], ['sessions', 'Live sessions'],
+        ];
+        const rpTz = () => -new Date().getTimezoneOffset();   // minutes east of UTC
+        const rpDay = (iso) => new Date(Date.parse(iso) + rpTz() * 60000).toISOString().slice(0, 10);
+        const rpLast = (iso) => new Date(Date.parse(iso) - 1).toISOString();   // end of a period is exclusive
+        const rpDate = (iso) => new Date(Date.parse(iso) + rpTz() * 60000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+        const rpR1 = (n) => Math.round(n * 10) / 10;
+        // Waits are shown in days for BOTH periods when either is 2+ days, so the two numbers can be compared at a glance.
+        const rpScale = (m) => m.unit === 'hours' && Math.max(m.current ?? 0, m.previous ?? 0) >= 48;
+        function rpFmt(unit, v, asDays) {
+            if (v == null) return '–';
+            if (unit === 'percent') return `${Math.round(v)}%`;
+            if (unit === 'hours') return asDays ? `${rpR1(v / 24)} days` : v < 1 ? 'under 1 hour' : `${rpR1(v)} hours`;
+            if (unit === 'days') return `${rpR1(v)} days`;
+            if (unit === 'minutes') return `${Math.round(v)} min`;
+            return Number(v).toLocaleString();
+        }
+        function rpChange(m) {
+            if (m.direction === 'none') return '<span class="rp-chg neutral">No data to compare</span>';
+            if (m.direction === 'flat') return '<span class="rp-chg neutral">No change</span>';
+            const arrow = m.direction === 'up' ? '▲' : '▼';
+            const sign = m.change > 0 ? '+' : '−';
+            const abs = Math.abs(m.change);
+            let text;
+            if (m.unit === 'percent') text = `${sign}${rpR1(abs)} pts`;
+            else if (m.unit === 'count') text = `${sign}${abs.toLocaleString()}` + (m.pct != null ? ` (${sign}${Math.abs(Math.round(m.pct))}%)` : '');
+            else if (m.unit === 'hours' && rpScale(m)) text = `${sign}${rpR1(abs / 24)} days`;
+            else text = `${sign}${rpR1(abs)} ${m.unit === 'minutes' ? 'min' : m.unit}`;
+            const word = m.verdict === 'good' ? 'better' : m.verdict === 'bad' ? 'worse' : '';
+            return `<span class="rp-chg ${m.verdict}">${arrow} ${esc(text)}${word ? `<small>${word}</small>` : ''}</span>`;
+        }
+
+        function rpChart(series, key) {
+            const W = 640, H = 170, padL = 34, padB = 22, padT = 8, n = series.length;
+            const max = Math.max(1, ...series.map(s => s[key]));
+            const niceMax = max <= 4 ? max : Math.ceil(max / 4) * 4;
+            const bw = (W - padL) / n, gap = Math.min(3, bw * 0.25);
+            const plotH = H - padT - padB;
+            const label = (RP_SERIES.find(x => x[0] === key) || [, key])[1];
+            const top = series.reduce((a, s) => s[key] > a[key] ? s : a, series[0]);
+            let g = '';
+            for (const f of [0, 0.5, 1]) {
+                const y = padT + plotH * (1 - f);
+                g += `<line x1="${padL}" x2="${W}" y1="${y}" y2="${y}"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end">${Math.round(niceMax * f)}</text>`;
+            }
+            series.forEach((s, i) => {
+                const h = Math.max(s[key] > 0 ? 2 : 0, plotH * s[key] / niceMax);
+                g += `<rect class="rp-b" x="${padL + i * bw + gap / 2}" y="${padT + plotH - h}" width="${Math.max(1, bw - gap)}" height="${h}" rx="2"><title>${esc(s.date)}: ${s[key]}</title></rect>`;
+            });
+            const ticks = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i);
+            ticks.forEach(i => { g += `<text x="${padL + i * bw + bw / 2}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(series[i].date.slice(5))}</text>`; });
+            return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)} per day. Highest: ${top[key]} on ${esc(top.date)}.">${g}</svg>`;
+        }
+
+        function rpDrawChart() {
+            const box = document.getElementById('rpChart');
+            if (box && rpReport) box.innerHTML = rpChart(rpReport.series, rpSeriesKey);
+        }
+        function rpSetSeries(k) { rpSeriesKey = k; rpDrawChart(); }
+
+        function rpCompareRows(list, a, b) {
+            if (!list.some(x => x.current || x.previous)) return '<div class="rp-empty">Nothing in either period.</div>';
+            return `<div class="rp-scroll"><table class="rp-table rp-compact"><thead><tr><th></th><th>This period</th><th>Previous</th><th>Change</th></tr></thead><tbody>${list.map(x => {
+                const d = x.current - x.previous;
+                return `<tr><th scope="row">${esc(x.label || x.name)}</th><td>${x.current}</td><td>${x.previous}</td><td>${d === 0 ? '<span class="rp-chg neutral">No change</span>' : `<span class="rp-chg neutral">${d > 0 ? '▲ +' : '▼ −'}${Math.abs(d)}</span>`}</td></tr>`;
+            }).join('')}</tbody></table></div>`;
+        }
+
+        async function loadReport() {
+            const body = document.getElementById('rpBody');
+            const days = document.getElementById('rpDays')?.value || '30';
+            document.getElementById('rpRange').textContent = 'Loading…';
+            try {
+                const r = await api(`/api/admin/reports?days=${encodeURIComponent(days)}&tz=${rpTz()}`);
+                rpReport = r;
+                const p = r.period, M = Object.fromEntries(r.metrics.map(m => [m.key, m]));
+                const rangeText = `${rpDate(p.start)} to ${rpDate(rpLast(p.end))}, compared with ${rpDate(p.prev_start)} to ${rpDate(rpLast(p.prev_end))}`;
+                document.getElementById('rpRange').innerHTML = `<b>${esc(rpDate(p.start))} to ${esc(rpDate(rpLast(p.end)))}</b> · compared with the ${p.days} days before (${esc(rpDate(p.prev_start))} to ${esc(rpDate(rpLast(p.prev_end)))})`;
+                document.getElementById('rpPrintRange').textContent = rangeText;
+
+                const s = r.snapshot;
+                const snap = s ? `<div class="rp-snap" aria-label="Right now"><span>Right now:</span>
+                    <span><b>${s.active_mentorships}</b> active mentorships</span>
+                    <span><b>${s.pending_requests}</b> requests waiting${s.pending_requests ? ` (oldest ${s.oldest_pending_days} ${s.oldest_pending_days === 1 ? 'day' : 'days'})` : ''}</span>
+                    <span><b>${s.open_tickets}</b> open support requests</span>
+                    <span><b>${s.total_users}</b> people, <b>${s.total_mentors}</b> mentors</span></div>` : '';
+
+                const hero = ['new_users', 'new_matches', 'messages', 'sessions'].map(k => {
+                    const m = M[k];
+                    return `<div class="rp-card"><div class="rp-card-label">${esc(m.label)}</div><div class="rp-card-num">${rpFmt(m.unit, m.current, rpScale(m))}</div><div class="rp-card-prev">${rpChange(m)}<br>Before: ${rpFmt(m.unit, m.previous, rpScale(m))}</div></div>`;
+                }).join('');
+
+                const insights = `<div class="rp-panel"><h3>What stands out</h3><div class="rp-hint">Written from the numbers below. Small changes in small numbers are left out.</div>
+                    <ul class="rp-insights">${r.insights.map(i => `<li><span class="rp-tag ${i.tone}">${i.tone === 'watch' ? 'Watch' : i.tone === 'good' ? 'Good' : 'Note'}</span><span>${esc(i.text)}</span></li>`).join('')}</ul></div>`;
+
+                const chart = `<div class="rp-panel"><div class="rp-chart-bar"><div><h3>Day by day</h3><div class="rp-hint" style="margin:0">Your local days. Hover or tap a bar for the exact number.</div></div>
+                    <select class="filter-select rp-noprint" aria-label="Measure to chart" onchange="rpSetSeries(this.value)">${RP_SERIES.map(([k, l]) => `<option value="${k}"${k === rpSeriesKey ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+                    <div class="rp-chart" id="rpChart"></div></div>`;
+
+                const groups = r.groups.map(g => {
+                    const rows = r.metrics.filter(m => m.group === g.key).map(m => `<tr><th scope="row">${esc(m.label)}<small>${esc(m.hint)}</small></th><td>${rpFmt(m.unit, m.current, rpScale(m))}</td><td>${rpFmt(m.unit, m.previous, rpScale(m))}</td><td>${rpChange(m)}</td></tr>`).join('');
+                    return `<div class="rp-panel"><h3>${esc(g.label)}</h3><div class="rp-scroll"><table class="rp-table"><thead><tr><th>Measure</th><th>This period</th><th>Previous</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+                }).join('');
+
+                const b = r.breakdowns;
+                const two = `<div class="rp-two">
+                    <div class="rp-panel"><h3>What mentees asked for</h3><div class="rp-hint">Topics on mentorship requests.</div>${rpCompareRows(b.topics)}</div>
+                    <div class="rp-panel"><h3>Who ended mentorships</h3><div class="rp-hint">${r.notes.ended_by_tracking === false ? 'Not recorded yet: run migrations/20260929_mentorship_end_reason.sql.' : 'Everyone counted once per ending.'}</div>${rpCompareRows(b.ended_by)}</div></div>
+                    <div class="rp-panel" style="margin-top:18px"><h3>Live sessions by type</h3><div class="rp-hint">${r.notes.call_type_tracking === false ? 'Call type is not recorded yet: run migrations/20261018_session_call_type.sql.' : 'Sessions that started in the period.'}</div>${rpCompareRows(b.session_types)}</div>`;
+
+                const defs = `<details class="rp-panel rp-def"><summary>How these numbers are counted</summary>
+                    <p><b>Periods.</b> "This period" is the last ${p.days} full days, ending yesterday. "Previous" is the ${p.days} days right before it. Today is left out so a half-finished day does not look like a drop. Days follow your own time zone.</p>
+                    <p><b>Change.</b> Counts show the difference and the percent. Rates show the difference in percentage points. "Better" or "worse" is shown only where one direction is clearly good news.</p>
+                    <p><b>Medians.</b> "Typical" figures are the middle value, so one very long or very short case does not skew them.</p>
+                    <p><b>Requests accepted</b> only counts requests that got an answer. <b>Ended by the mentee</b> only counts endings where who ended it was recorded.</p>
+                    <p><b>People who sent a message</b> counts different people, not messages.</p></details>`;
+
+                body.innerHTML = snap + `<div class="rp-hero">${hero}</div>` + insights + chart + groups + two + '<div style="height:18px"></div>' + defs;
+                rpDrawChart();
+            } catch (err) {
+                document.getElementById('rpRange').textContent = '';
+                body.innerHTML = `<div class="rp-empty">Could not load the report: ${esc(err.message)}</div>`;
+                toast(err.message, 'error');
+            }
+        }
+
+        async function exportReport() {
+            const kind = document.getElementById('rpExport').value;
+            const days = document.getElementById('rpDays').value || '30';
+            const save = (blob, name) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = name;
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            };
+            try {
+                if (!rpReport) await loadReport();
+                if (!rpReport) return;
+                const p = rpReport.period, range = `${rpDay(p.start)}_to_${rpDay(rpLast(p.end))}`;
+                if (kind === 'json') {
+                    save(new Blob([JSON.stringify(rpReport, null, 2)], { type: 'application/json' }), `holy-report-full_${range}.json`);
+                } else {
+                    const blob = await api(`/api/admin/reports/export?section=${encodeURIComponent(kind)}&days=${encodeURIComponent(days)}&tz=${rpTz()}`);
+                    save(blob, `holy-report-${kind}_${range}.csv`);
+                }
+                toast('Download started', 'success');
+            } catch (e) { toast(e.message, 'error'); }
         }
 
         /* ── Mentorship Analytics ──────────────────────────────────── */
