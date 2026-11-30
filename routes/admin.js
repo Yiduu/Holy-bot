@@ -359,20 +359,58 @@ module.exports = function adminRoutes(supabase, requireAuth, requireAdmin, io) {
     }
   });
 
+  // One place that turns ?section=&days=&tz= into a file, for both the download
+  // and the send-to-Telegram routes. section "full" is the whole report as JSON.
+  async function buildReportFile(section, days, tz) {
+    if (section !== 'full' && !SECTIONS.includes(section)) {
+      const e = new Error('Choose one of: ' + [...SECTIONS, 'full'].join(', ')); e.status = 400; throw e;
+    }
+    const report = await buildReportFor(days, tz);
+    if (section === 'full') {
+      return { report, filename: exportName(report, 'full', 'json'), contentType: 'application/json', content: JSON.stringify(report, null, 2) };
+    }
+    const table = sectionTable(report, section);
+    // The BOM makes Excel read the file as UTF-8, so Amharic shows correctly.
+    return { report, filename: exportName(report, section, 'csv'), contentType: 'text/csv', content: '\uFEFF' + toCsv(table.columns, table.rows) };
+  }
+
   router.get('/reports/export', async (req, res) => {
     try {
       const section = String(req.query.section || 'summary');
-      if (!SECTIONS.includes(section)) return res.status(400).json({ error: 'Choose one of: ' + SECTIONS.join(', ') });
       const { days, tz } = reportParams(req);
-      const report = await buildReportFor(days, tz);
-      const table = sectionTable(report, section);
+      const f = await buildReportFile(section, days, tz);
       await logAudit(req.telegramUser.id, 'report_export', null, 'report', { section, days }).catch(() => { });
-      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="${exportName(report, section, 'csv')}"`);
-      res.send('﻿' + toCsv(table.columns, table.rows));
+      res.setHeader('Content-Type', f.contentType + '; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${f.filename}"`);
+      res.send(f.content);
     } catch (err) {
+      if (err.status) return res.status(err.status).json({ error: err.message });
       console.error('[admin] report export failed:', err.message);
       res.status(500).json({ error: 'Could not export the report: ' + err.message });
+    }
+  });
+
+  // POST /api/admin/reports/export/telegram { section, days, tz }
+  // Sends the same file to the admin's own Telegram chat with the bot. Telegram's
+  // in-app browser often blocks downloads from a web page, and this works on
+  // every device.
+  router.post('/reports/export/telegram', async (req, res) => {
+    try {
+      const section = String(req.body?.section || 'summary');
+      const days = Math.min(Math.max(parseInt(req.body?.days, 10) || 30, 1), 365);
+      const tz = Math.min(Math.max(parseInt(req.body?.tz, 10) || 0, -840), 840);
+      const f = await buildReportFile(section, days, tz);
+      const { bot } = require('../bot');
+      const sent = await bot.sendDocument(req.telegramUser.id, Buffer.from(f.content, 'utf8'),
+        { caption: `Holy Helper report: ${f.filename.replace(/^holy-report-|\.(csv|json)$/g, '').replace(/_/g, ' ')}` },
+        { filename: f.filename, contentType: f.contentType });
+      if (sent && sent.silenced) return res.status(409).json({ error: 'You are logged out of the bot, so it cannot message you. Open the bot and sign in again.' });
+      await logAudit(req.telegramUser.id, 'report_export', null, 'report', { section, days, via: 'telegram' }).catch(() => { });
+      res.json({ success: true, filename: f.filename });
+    } catch (err) {
+      if (err.status) return res.status(err.status).json({ error: err.message });
+      console.error('[admin] report send failed:', err.message);
+      res.status(500).json({ error: 'Could not send the file to your Telegram chat. Open the bot once, press Start, and try again.' });
     }
   });
 
