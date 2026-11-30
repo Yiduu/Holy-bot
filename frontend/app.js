@@ -2372,6 +2372,10 @@ function showStep(step) {
   if (backBtn) backBtn.classList.toggle('hidden', step === 0);
 
   $$('.onboarding-step').forEach((s, i) => s.classList.toggle('hidden', i !== step));
+  // Welcome step is laid out to fit the visible screen; every step starts at the top.
+  $('onboarding')?.classList.toggle('on-welcome', step === 0);
+  const ob = $('onboarding');
+  if (ob) ob.scrollTop = 0;
   clearAllFieldErrors();
 }
 
@@ -2622,17 +2626,11 @@ async function completeRegistration() {
 // ─── Returning user: "I already have an account" ──────────────
 // Shown when the Telegram account is already registered but logged out, or when
 // someone tries to register again with an account that already exists.
-// Returning (logged-out / already-registered) users get the SAME new welcome
-// layout as new users, but "Log in" becomes the main action and "Get started"
-// (which would only lead to an "already registered" error) is hidden.
+// Returning (logged-out / already-registered) users see the SAME welcome screen
+// as new users ("Get started" first) plus an "Already have an account? Log in"
+// line underneath it.
 function setOnboardingReturningMode(on) {
-  $('onboarding')?.classList.toggle('is-returning', !!on);
   $('obReturning')?.classList.toggle('hidden', !on);
-  const btn = $('obLoginBtn');
-  if (btn) {
-    btn.classList.toggle('btn-primary', !!on);
-    btn.classList.toggle('btn-outline', !on);
-  }
 }
 
 function showReturningLogin(fromRegister) {

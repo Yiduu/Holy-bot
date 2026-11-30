@@ -14750,7 +14750,46 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 #onboarding .onboarding-step:first-child .ob-btn-next { margin-top: auto; }
 #onboarding .ob-returning { text-align: left; }
 
-/* Returning users: same welcome layout, Log in is the main (bottom-pinned) action. */
-#onboarding.is-returning .onboarding-step:first-child .ob-btn-next { display: none; }
-#onboarding.is-returning .ob-returning { margin-top: auto; }
-#onboarding.is-returning .ob-returning p { margin: 0 0 10px; color: var(--text2); }
+/* ═══ Welcome step fits the visible screen (no scrolling to reach the button) ═══
+   The container is capped at the screen height; the illustration is the flexible
+   part and shrinks first, so logo, copy, "Get started" and "Log in" all stay in view. */
+#onboarding.on-welcome .onboarding-container { flex: 1 1 0; min-height: 0; }
+#onboarding.on-welcome .onboarding-topbar { margin-bottom: 12px; }
+#onboarding.on-welcome .onboarding-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#onboarding.on-welcome .onboarding-logo-img { height: 84px; }
+#onboarding .ob-welcome-art { position: relative; flex: 1 1 0; min-height: 96px; max-height: 340px; margin-bottom: 18px; }
+#onboarding .ob-welcome-art picture { display: block; position: absolute; inset: 0; }
+#onboarding .ob-welcome-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#onboarding .ob-welcome-copy { margin-bottom: 18px; }
+#onboarding .ob-welcome-title { font-size: clamp(1.35rem, 6.2vw, 1.75rem); line-height: 1.25; margin-bottom: 8px; }
+#onboarding .ob-welcome-body { font-size: var(--fs-sm); line-height: 1.55; }
+#onboarding .onboarding-step:first-child .ob-btn-next { margin-top: 0; flex: 0 0 auto; }
+
+/* "Already have an account? Log in": plain text line under Get started, high contrast */
+#onboarding .ob-returning { display: flex; flex-direction: row; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; text-align: center; flex: 0 0 auto; }
+#onboarding .ob-returning.hidden { display: none; }
+#onboarding .ob-returning-q { color: var(--text); opacity: .82; font-size: var(--fs-sm); }
+#onboarding .ob-login-link {
+  background: none; border: 0; box-shadow: none; padding: 10px 6px; min-height: 44px;
+  font: inherit; font-size: var(--fs-sm); font-weight: 800; letter-spacing: .01em;
+  color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#onboarding .ob-login-link:active { opacity: .7; }
+#onboarding .ob-login-link:disabled { opacity: .5; }
+[data-theme="light"] #onboarding .ob-login-link { color: #5A3F06; }
+[data-theme="light"] #onboarding .ob-returning-q { color: #2A2620; opacity: .85; }
+
+/* Short phones (e.g. 360×640): tighten the welcome step so nothing needs scrolling */
+@media (max-height: 700px) {
+  #onboarding.on-welcome .onboarding-container { padding-top: calc(var(--safe-top) + 8px); padding-bottom: calc(var(--safe-bottom) + 14px); }
+  #onboarding.on-welcome .onboarding-topbar { margin-bottom: 6px; }
+  #onboarding.on-welcome .onboarding-logo-img { height: 62px; }
+  #onboarding.on-welcome .ob-hero { margin-bottom: 8px; }
+  #onboarding .ob-welcome-art { min-height: 72px; margin-bottom: 12px; border-radius: 22px; }
+  #onboarding .ob-welcome-copy { margin-bottom: 12px; }
+  #onboarding .ob-welcome-title { font-size: clamp(1.25rem, 5.6vw, 1.5rem); margin-bottom: 6px; }
+  #onboarding .ob-welcome-body { font-size: var(--fs-xs); line-height: 1.45; }
+  #onboarding .ob-returning { margin-top: 0; }
+}
+@media (max-height: 560px) { #onboarding .ob-welcome-body { display: none; } }

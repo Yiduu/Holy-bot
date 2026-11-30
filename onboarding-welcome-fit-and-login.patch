@@ -1,0 +1,124 @@
+diff --git a/frontend/app.js b/frontend/app.js
+index 0941b10..e8f9b01 100644
+--- a/frontend/app.js
++++ b/frontend/app.js
+@@ -2372,6 +2372,10 @@ function showStep(step) {
+   if (backBtn) backBtn.classList.toggle('hidden', step === 0);
+ 
+   $$('.onboarding-step').forEach((s, i) => s.classList.toggle('hidden', i !== step));
++  // Welcome step is laid out to fit the visible screen; every step starts at the top.
++  $('onboarding')?.classList.toggle('on-welcome', step === 0);
++  const ob = $('onboarding');
++  if (ob) ob.scrollTop = 0;
+   clearAllFieldErrors();
+ }
+ 
+@@ -2622,17 +2626,11 @@ async function completeRegistration() {
+ // ─── Returning user: "I already have an account" ──────────────
+ // Shown when the Telegram account is already registered but logged out, or when
+ // someone tries to register again with an account that already exists.
+-// Returning (logged-out / already-registered) users get the SAME new welcome
+-// layout as new users, but "Log in" becomes the main action and "Get started"
+-// (which would only lead to an "already registered" error) is hidden.
++// Returning (logged-out / already-registered) users see the SAME welcome screen
++// as new users ("Get started" first) plus an "Already have an account? Log in"
++// line underneath it.
+ function setOnboardingReturningMode(on) {
+-  $('onboarding')?.classList.toggle('is-returning', !!on);
+   $('obReturning')?.classList.toggle('hidden', !on);
+-  const btn = $('obLoginBtn');
+-  if (btn) {
+-    btn.classList.toggle('btn-primary', !!on);
+-    btn.classList.toggle('btn-outline', !on);
+-  }
+ }
+ 
+ function showReturningLogin(fromRegister) {
+diff --git a/frontend/index.html b/frontend/index.html
+index bfe6046..cbf17ce 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -15,7 +15,7 @@
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
+   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
+   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
+-  <link rel="stylesheet" href="styles.css?v=3.9" />
++  <link rel="stylesheet" href="styles.css?v=4.0" />
+   <link rel="stylesheet" href="goals.css?v=1.6" />
+   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
+   <link rel="stylesheet" href="chat-media.css?v=1.0" />
+@@ -143,8 +143,8 @@
+           </button>
+ 
+           <div id="obReturning" class="ob-returning hidden">
+-            <p data-i18n="ob_have_account">Already have an account?</p>
+-            <button id="obLoginBtn" type="button" class="btn btn-outline btn-full" onclick="loginReturning()">
++            <span class="ob-returning-q" data-i18n="ob_have_account">Already have an account?</span>
++            <button id="obLoginBtn" type="button" class="ob-login-link" onclick="loginReturning()">
+               <span data-i18n="ob_login">Log in</span>
+             </button>
+           </div>
+@@ -2583,7 +2583,7 @@
+ 
+   <script src="ethiopian-calendar.js?v=1.0"></script>
+   <script src="locales.js?v=2.2"></script>
+-  <script src="app.js?v=4.5"></script>
++  <script src="app.js?v=4.6"></script>
+   <script src="goals.js?v=1.6"></script>
+   <script src="guest-mode.js?v=1.4"></script>
+   <script src="chat-media.js?v=1.0"></script>
+diff --git a/frontend/styles.css b/frontend/styles.css
+index 0fc6277..94ad6a0 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -14750,7 +14750,46 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+ #onboarding .onboarding-step:first-child .ob-btn-next { margin-top: auto; }
+ #onboarding .ob-returning { text-align: left; }
+ 
+-/* Returning users: same welcome layout, Log in is the main (bottom-pinned) action. */
+-#onboarding.is-returning .onboarding-step:first-child .ob-btn-next { display: none; }
+-#onboarding.is-returning .ob-returning { margin-top: auto; }
+-#onboarding.is-returning .ob-returning p { margin: 0 0 10px; color: var(--text2); }
++/* ═══ Welcome step fits the visible screen (no scrolling to reach the button) ═══
++   The container is capped at the screen height; the illustration is the flexible
++   part and shrinks first, so logo, copy, "Get started" and "Log in" all stay in view. */
++#onboarding.on-welcome .onboarding-container { flex: 1 1 0; min-height: 0; }
++#onboarding.on-welcome .onboarding-topbar { margin-bottom: 12px; }
++#onboarding.on-welcome .onboarding-card { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
++#onboarding.on-welcome .onboarding-logo-img { height: 84px; }
++#onboarding .ob-welcome-art { position: relative; flex: 1 1 0; min-height: 96px; max-height: 340px; margin-bottom: 18px; }
++#onboarding .ob-welcome-art picture { display: block; position: absolute; inset: 0; }
++#onboarding .ob-welcome-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
++#onboarding .ob-welcome-copy { margin-bottom: 18px; }
++#onboarding .ob-welcome-title { font-size: clamp(1.35rem, 6.2vw, 1.75rem); line-height: 1.25; margin-bottom: 8px; }
++#onboarding .ob-welcome-body { font-size: var(--fs-sm); line-height: 1.55; }
++#onboarding .onboarding-step:first-child .ob-btn-next { margin-top: 0; flex: 0 0 auto; }
++
++/* "Already have an account? Log in": plain text line under Get started, high contrast */
++#onboarding .ob-returning { display: flex; flex-direction: row; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 10px; text-align: center; flex: 0 0 auto; }
++#onboarding .ob-returning.hidden { display: none; }
++#onboarding .ob-returning-q { color: var(--text); opacity: .82; font-size: var(--fs-sm); }
++#onboarding .ob-login-link {
++  background: none; border: 0; box-shadow: none; padding: 10px 6px; min-height: 44px;
++  font: inherit; font-size: var(--fs-sm); font-weight: 800; letter-spacing: .01em;
++  color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px;
++  cursor: pointer; -webkit-tap-highlight-color: transparent;
++}
++#onboarding .ob-login-link:active { opacity: .7; }
++#onboarding .ob-login-link:disabled { opacity: .5; }
++[data-theme="light"] #onboarding .ob-login-link { color: #5A3F06; }
++[data-theme="light"] #onboarding .ob-returning-q { color: #2A2620; opacity: .85; }
++
++/* Short phones (e.g. 360×640): tighten the welcome step so nothing needs scrolling */
++@media (max-height: 700px) {
++  #onboarding.on-welcome .onboarding-container { padding-top: calc(var(--safe-top) + 8px); padding-bottom: calc(var(--safe-bottom) + 14px); }
++  #onboarding.on-welcome .onboarding-topbar { margin-bottom: 6px; }
++  #onboarding.on-welcome .onboarding-logo-img { height: 62px; }
++  #onboarding.on-welcome .ob-hero { margin-bottom: 8px; }
++  #onboarding .ob-welcome-art { min-height: 72px; margin-bottom: 12px; border-radius: 22px; }
++  #onboarding .ob-welcome-copy { margin-bottom: 12px; }
++  #onboarding .ob-welcome-title { font-size: clamp(1.25rem, 5.6vw, 1.5rem); margin-bottom: 6px; }
++  #onboarding .ob-welcome-body { font-size: var(--fs-xs); line-height: 1.45; }
++  #onboarding .ob-returning { margin-top: 0; }
++}
++@media (max-height: 560px) { #onboarding .ob-welcome-body { display: none; } }

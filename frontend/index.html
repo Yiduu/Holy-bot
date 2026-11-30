@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
-  <link rel="stylesheet" href="styles.css?v=3.9" />
+  <link rel="stylesheet" href="styles.css?v=4.0" />
   <link rel="stylesheet" href="goals.css?v=1.6" />
   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
   <link rel="stylesheet" href="chat-media.css?v=1.0" />
@@ -143,8 +143,8 @@
           </button>
 
           <div id="obReturning" class="ob-returning hidden">
-            <p data-i18n="ob_have_account">Already have an account?</p>
-            <button id="obLoginBtn" type="button" class="btn btn-outline btn-full" onclick="loginReturning()">
+            <span class="ob-returning-q" data-i18n="ob_have_account">Already have an account?</span>
+            <button id="obLoginBtn" type="button" class="ob-login-link" onclick="loginReturning()">
               <span data-i18n="ob_login">Log in</span>
             </button>
           </div>
@@ -2583,7 +2583,7 @@
 
   <script src="ethiopian-calendar.js?v=1.0"></script>
   <script src="locales.js?v=2.2"></script>
-  <script src="app.js?v=4.5"></script>
+  <script src="app.js?v=4.6"></script>
   <script src="goals.js?v=1.6"></script>
   <script src="guest-mode.js?v=1.4"></script>
   <script src="chat-media.js?v=1.0"></script>
