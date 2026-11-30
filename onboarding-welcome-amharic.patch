@@ -1,0 +1,163 @@
+diff --git a/frontend/index.html b/frontend/index.html
+index 2d6e541..55ec022 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -125,9 +125,6 @@
+             </div>
+           </div>
+ 
+-          <div class="ob-title-rule ob-fade-up" style="--d:0"></div>
+-          <p class="ob-subtitle ob-fade-up" style="--d:0">Your counseling platform</p>
+-
+           <div class="ob-welcome-art ob-fade-up" style="--d:1">
+             <picture>
+               <source srcset="onboarding-counseling.webp?v=4" type="image/webp" />
+@@ -135,13 +132,18 @@
+             </picture>
+           </div>
+ 
++          <div class="ob-welcome-copy ob-fade-up" style="--d:1">
++            <h1 class="ob-welcome-title" data-i18n="ob_welcome_title">Some things are easier to say to someone who listens.</h1>
++            <p class="ob-welcome-body" data-i18n="ob_welcome_body">Holy Counseling matches you with a mentor you can talk to in private. None of your personal information is shared.</p>
++          </div>
++
+           <button class="btn btn-primary btn-full ob-btn-next ob-fade-up" style="--d:1" onclick="showStep(1)">
+-            <span data-i18n="ob_begin_journey">Begin My Journey</span>
++            <span data-i18n="ob_begin_journey">Get started</span>
+             <span class="btn-arrow">→</span>
+           </button>
+ 
+           <div id="obReturning" class="ob-returning hidden">
+-            <p data-i18n="ob_have_account">You already have an account.</p>
++            <p data-i18n="ob_have_account">Already have an account?</p>
+             <button id="obLoginBtn" type="button" class="btn btn-outline btn-full" onclick="loginReturning()">
+               <span data-i18n="ob_login">Log in</span>
+             </button>
+diff --git a/frontend/locales.js b/frontend/locales.js
+index 46f26e5..ae7abff 100644
+--- a/frontend/locales.js
++++ b/frontend/locales.js
+@@ -277,7 +277,9 @@ const I18N = {
+     "btn_submit_application": "Submit Application",
+     // ========== ONBOARDING / REGISTRATION (new user sign-up flow) ==========
+     "ob_tagline": "A safe space for your journey",
+-    "ob_begin_journey": "Begin My Journey",
++    "ob_begin_journey": "Get started",
++    "ob_welcome_title": "Some things are easier to say to someone who listens.",
++    "ob_welcome_body": "Holy Counseling matches you with a mentor you can talk to in private. None of your personal information is shared.",
+     "ob_sex_question": "What's your sex?",
+     "ob_sex_helper": "Helps us match you with the right mentor",
+     "ob_age_question": "What's your age range?",
+@@ -434,7 +436,7 @@ const I18N = {
+     "logout_title": "Are you sure you want to log out?",
+     "logout_yes": "Log out",
+     "menu_logout_failed": "We could not log you out. Please try again.",
+-    "ob_have_account": "You already have an account.",
++    "ob_have_account": "Already have an account?",
+     "ob_login": "Log in",
+     "ob_already_have_account": "You already have an account. Please log in instead.",
+     "ob_welcome_back": "Welcome back!",
+@@ -1106,7 +1108,7 @@ const I18N = {
+     "no_saved_mentors_desc": "የሚፈልጉትን አማካሪ ምልክት በማድረግ በቀላሉ እዚህ ማግኘት ይችላሉ።",
+     "spots_open": "ከ{max} ውስጥ {open} ክፍት ቦታዎች",
+     "fully_booked": "ክፍት ቦታ የለም",
+-    "status_logged_out": "ከመለያ ወጥቷል",
++    "status_logged_out": "ከአካውንት ወጥቷል",
+     "not_accepting": "አይቀበሉም",
+     "not_accepting_requests": "ጥያቄዎችን አይቀበሉም",
+     "not_accepting_tooltip": "ይህ አማካሪ በአሁኑ ወቅት አዳዲስ ተመካሪዎችን አይቀበሉም።",
+@@ -1242,7 +1244,9 @@ const I18N = {
+     "btn_submit_application": "ማመልከቻ ላክ",
+     // ========== ONBOARDING / REGISTRATION (new user sign-up flow) ==========
+     "ob_tagline": "የጉዞዎ ደህንነቱ የተጠበቀ ቦታ",
+-    "ob_begin_journey": "ጉዞዬን ልጀምር",
++    "ob_begin_journey": "እንጀምር",
++    "ob_welcome_title": "አንዳንድ ችግሮች ለሚያዳምጥዎት ሲያካፍሉ ይቀላል",
++    "ob_welcome_body": "ሆሊ ካውንስሊንግ በግል ከምታወሩት አማካሪ ጋር ያገናኝዎታል። ምንም አይነት የግል መረጃዎ አይጋራም",
+     "ob_sex_question": "ጾታዎ ምንድን ነው?",
+     "ob_sex_helper": "ትክክለኛውን አማካሪ ለማገናኘት ይረዳናል",
+     "ob_age_question": "የዕድሜ ክልልዎ ምንድን ነው?",
+@@ -1395,19 +1399,19 @@ const I18N = {
+     "menu_logout": "ውጣ",
+     "menu_delete": "አካውንቱን አጥፋ",
+     "menu_guest_hint": "መተግበሪያውን እንደ እንግዳ ሞክር",
+-    "menu_logout_confirm": "መለያዎና መረጃዎ ይቆያሉ። እንደገና እስኪገቡ ድረስ ከቦቱ መልእክት አይደርስዎትም።",
++    "menu_logout_confirm": "አካውንትዎና መረጃዎ ይቆያሉ። እንደገና እስኪገቡ ድረስ ከቦቱ መልእክት አይደርስዎትም።",
+     "logout_title": "ከዚህ መውጣት ይፈልጋሉ?",
+     "logout_yes": "ውጣ",
+     "menu_logout_failed": "መውጣት አልተቻለም። እባክህ እንደገና ሞክር።",
+-    "ob_have_account": "አስቀድሞ መለያ አለህ።",
+-    "ob_login": "ግባ",
+-    "ob_already_have_account": "አስቀድሞ መለያ አለህ። እባክህ በምትኩ ግባ።",
++    "ob_have_account": "አካውንት አለዎት?",
++    "ob_login": "ግቡ",
++    "ob_already_have_account": "አስቀድሞ አካውንት አለህ። እባክህ በምትኩ ግባ።",
+     "ob_welcome_back": "እንኳን በደህና ተመለስክ!",
+     "ob_login_failed": "መግባት አልተቻለም። እባክህ እንደገና ሞክር።",
+     "menu_delete_confirm": "ይህ ሊመለስ አይችልም።",
+     "delete_title": "ማንኛውም መረጃ ሙሉ ለሙሉ ይጠፋል፣ እርግጠኛ ነዎት?",
+     "delete_yes": "አጥፋ",
+-    "menu_delete_failed": "መለያህን መሰረዝ አልተቻለም። እባክህ እንደገና ሞክር።",
++    "menu_delete_failed": "አካውንትህን መሰረዝ አልተቻለም። እባክህ እንደገና ሞክር።",
+     "Today's Verse": "የዕለቱ ጥቅስ",
+     "Connect with an anonymous mentor.": "ሊያግዝዎ ከሚችል አማካሪ ጋር ይገናኙ።",
+     "All Topics": "ሁሉም ርዕሶች",
+@@ -1428,7 +1432,7 @@ const I18N = {
+     "ticket_reply_placeholder": "ተከታይ መልእክት ይጻፉ...",
+     "support_new_pill": "አዲስ ጥያቄ",
+     "ticket_cat_general": "ጠቅላላ",
+-    "ticket_cat_account": "መለያ",
++    "ticket_cat_account": "አካውንት",
+     "ticket_cat_technical": "ቴክኒካዊ ችግር",
+     "ticket_cat_mentorship": "አማካሪነት",
+     "ticket_cat_other": "ሌላ",
+diff --git a/frontend/styles.css b/frontend/styles.css
+index cd30c73..e83c186 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -14707,3 +14707,45 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+ .call-mini-expand { border-left: 1px solid rgba(255, 255, 255, 0.08); color: var(--gold); }
+ .call-mini-btn.off { color: #F08A8A; background: rgba(224, 92, 92, .14); }
+ .call-mini-btn.off .ico-slash { display: block; }
++
++/* ═══ Onboarding welcome: left-aligned, top-anchored ═══
++   Logo and copy sit on the left edge, the illustration is a rounded cream panel,
++   and the main button is pinned to the bottom, so the page no longer floats in the
++   middle of the screen. Spacing is loose enough for Amharic (Ethiopic) script. */
++#onboarding .onboarding-step:first-child:not(.hidden) { justify-content: flex-start; }
++#onboarding .ob-hero { justify-content: flex-start; margin-bottom: 14px; }
++#onboarding .ob-logo-clean { margin-bottom: 0; }
++#onboarding .ob-welcome-art {
++  flex: 1 1 auto;
++  min-height: 180px;
++  max-height: 340px;
++  margin: 0 0 22px;
++  border-radius: 28px;
++  overflow: hidden;
++  background: #F4E6CB;
++}
++#onboarding .ob-welcome-art img {
++  object-fit: cover;
++  object-position: 50% 30%;
++  mix-blend-mode: multiply;
++}
++#onboarding .ob-welcome-copy { text-align: left; margin-bottom: 22px; }
++#onboarding .ob-welcome-title {
++  margin: 0 0 12px;
++  max-width: 21em;
++  font-size: clamp(1.5rem, 7.4vw, 2rem);
++  font-weight: 900;
++  line-height: 1.3;
++  letter-spacing: 0.015em;
++  color: var(--text);
++  text-wrap: balance;
++}
++#onboarding .ob-welcome-body {
++  margin: 0;
++  max-width: 28em;
++  font-size: var(--fs-base);
++  line-height: 1.7;
++  color: var(--text2);
++}
++#onboarding .onboarding-step:first-child .ob-btn-next { margin-top: auto; }
++#onboarding .ob-returning { text-align: left; }
