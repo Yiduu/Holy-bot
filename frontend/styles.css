@@ -14707,3 +14707,50 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 .call-mini-expand { border-left: 1px solid rgba(255, 255, 255, 0.08); color: var(--gold); }
 .call-mini-btn.off { color: #F08A8A; background: rgba(224, 92, 92, .14); }
 .call-mini-btn.off .ico-slash { display: block; }
+
+/* ═══ Onboarding welcome: left-aligned, top-anchored ═══
+   Logo and copy sit on the left edge, the illustration is a rounded cream panel,
+   and the main button is pinned to the bottom, so the page no longer floats in the
+   middle of the screen. Spacing is loose enough for Amharic (Ethiopic) script. */
+#onboarding .onboarding-step:first-child:not(.hidden) { justify-content: flex-start; }
+#onboarding .ob-hero { justify-content: flex-start; margin-bottom: 14px; }
+#onboarding .ob-logo-clean { margin-bottom: 0; }
+#onboarding .ob-welcome-art {
+  flex: 1 1 auto;
+  min-height: 180px;
+  max-height: 340px;
+  margin: 0 0 22px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #F4E6CB;
+}
+#onboarding .ob-welcome-art img {
+  object-fit: cover;
+  object-position: 50% 30%;
+  mix-blend-mode: multiply;
+}
+#onboarding .ob-welcome-copy { text-align: left; margin-bottom: 22px; }
+#onboarding .ob-welcome-title {
+  margin: 0 0 12px;
+  max-width: 21em;
+  font-size: clamp(1.5rem, 7.4vw, 2rem);
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.015em;
+  color: var(--text);
+  text-wrap: balance;
+}
+#onboarding .ob-welcome-body {
+  margin: 0;
+  max-width: 28em;
+  font-size: var(--fs-base);
+  line-height: 1.7;
+  color: var(--text2);
+}
+#onboarding .onboarding-step:first-child .ob-btn-next { margin-top: auto; }
+#onboarding .ob-returning { text-align: left; }
+
+/* Returning users: same welcome layout, Log in is the main (bottom-pinned) action. */
+#onboarding.is-returning .onboarding-step:first-child .ob-btn-next { display: none; }
+#onboarding.is-returning .ob-returning { margin-top: auto; }
+#onboarding.is-returning .ob-returning p { margin: 0 0 10px; color: var(--text2); }

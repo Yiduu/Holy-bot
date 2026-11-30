@@ -2170,6 +2170,7 @@ const ICON_WARN_SVG = '<svg class="err-icon" viewBox="0 0 24 24" fill="none" str
 async function showOnboarding() {
   hideLoadingScreen();
   $('onboarding').style.display = 'flex';
+  setOnboardingReturningMode(false);
   applyLanguage();
 
   // Reset selection state in case onboarding is re-entered
@@ -2621,8 +2622,21 @@ async function completeRegistration() {
 // ─── Returning user: "I already have an account" ──────────────
 // Shown when the Telegram account is already registered but logged out, or when
 // someone tries to register again with an account that already exists.
+// Returning (logged-out / already-registered) users get the SAME new welcome
+// layout as new users, but "Log in" becomes the main action and "Get started"
+// (which would only lead to an "already registered" error) is hidden.
+function setOnboardingReturningMode(on) {
+  $('onboarding')?.classList.toggle('is-returning', !!on);
+  $('obReturning')?.classList.toggle('hidden', !on);
+  const btn = $('obLoginBtn');
+  if (btn) {
+    btn.classList.toggle('btn-primary', !!on);
+    btn.classList.toggle('btn-outline', !on);
+  }
+}
+
 function showReturningLogin(fromRegister) {
-  $('obReturning')?.classList.remove('hidden');
+  setOnboardingReturningMode(true);
   showStep(0);
   if (fromRegister) showToast(t('ob_already_have_account'), 'error');
 }

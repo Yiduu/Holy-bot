@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
-  <link rel="stylesheet" href="styles.css?v=3.8" />
+  <link rel="stylesheet" href="styles.css?v=3.9" />
   <link rel="stylesheet" href="goals.css?v=1.6" />
   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
   <link rel="stylesheet" href="chat-media.css?v=1.0" />
@@ -125,9 +125,6 @@
             </div>
           </div>
 
-          <div class="ob-title-rule ob-fade-up" style="--d:0"></div>
-          <p class="ob-subtitle ob-fade-up" style="--d:0">Your counseling platform</p>
-
           <div class="ob-welcome-art ob-fade-up" style="--d:1">
             <picture>
               <source srcset="onboarding-counseling.webp?v=4" type="image/webp" />
@@ -135,13 +132,18 @@
             </picture>
           </div>
 
+          <div class="ob-welcome-copy ob-fade-up" style="--d:1">
+            <h1 class="ob-welcome-title" data-i18n="ob_welcome_title">Some things are easier to say to someone who listens.</h1>
+            <p class="ob-welcome-body" data-i18n="ob_welcome_body">Holy Counseling matches you with a mentor you can talk to in private. None of your personal information is shared.</p>
+          </div>
+
           <button class="btn btn-primary btn-full ob-btn-next ob-fade-up" style="--d:1" onclick="showStep(1)">
-            <span data-i18n="ob_begin_journey">Begin My Journey</span>
+            <span data-i18n="ob_begin_journey">Get started</span>
             <span class="btn-arrow">→</span>
           </button>
 
           <div id="obReturning" class="ob-returning hidden">
-            <p data-i18n="ob_have_account">You already have an account.</p>
+            <p data-i18n="ob_have_account">Already have an account?</p>
             <button id="obLoginBtn" type="button" class="btn btn-outline btn-full" onclick="loginReturning()">
               <span data-i18n="ob_login">Log in</span>
             </button>
@@ -2580,8 +2582,8 @@
   </div>
 
   <script src="ethiopian-calendar.js?v=1.0"></script>
-  <script src="locales.js?v=2.1"></script>
-  <script src="app.js?v=4.4"></script>
+  <script src="locales.js?v=2.2"></script>
+  <script src="app.js?v=4.5"></script>
   <script src="goals.js?v=1.6"></script>
   <script src="guest-mode.js?v=1.4"></script>
   <script src="chat-media.js?v=1.0"></script>
