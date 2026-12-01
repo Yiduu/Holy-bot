@@ -14894,3 +14894,25 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 #onboarding.on-welcome .onboarding-container { flex: 1 1 auto; min-height: 100%; }
 #onboarding .ob-welcome-art { flex: 1 1 0; min-height: 120px; max-height: 460px; }
 #onboarding .ob-welcome-copy { margin-top: auto; }
+
+/* ═══ Onboarding welcome: compact art + copy, breathing room above the buttons ═══
+   Logo = the home header logo. The picture and text keep their own (smaller) size, so the
+   leftover height becomes free space between the copy and the bottom buttons. */
+#onboarding.on-welcome .onboarding-logo-img { height: 34px; max-width: 112px; }
+#onboarding.on-welcome .ob-hero { min-height: 44px; margin-bottom: 12px; }
+#onboarding .ob-welcome-art {
+  flex: 0 1 auto;
+  height: clamp(190px, 33vh, 290px);
+  min-height: 96px;
+  max-height: none;
+  margin-bottom: 20px;
+}
+#onboarding .ob-welcome-copy { margin-top: 0; margin-bottom: 0; }
+#onboarding .ob-welcome-title { font-size: clamp(1.35rem, 6.6vw, 1.75rem); line-height: 1.25; margin-bottom: 10px; }
+#onboarding .ob-welcome-body { font-size: var(--fs-md); line-height: 1.55; }
+#onboarding .onboarding-step:first-child .ob-btn-next { margin-top: auto; }
+#onboarding .onboarding-step:first-child .ob-returning { margin-bottom: 4px; }
+@media (min-height: 760px) {
+  #onboarding .ob-welcome-title { font-size: clamp(1.45rem, 7vw, 1.85rem); }
+  #onboarding .ob-welcome-body { font-size: var(--fs-md); line-height: 1.6; }
+}

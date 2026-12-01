@@ -1,0 +1,43 @@
+diff --git a/frontend/index.html b/frontend/index.html
+index 2f6c1b9..9a63f74 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -15,7 +15,7 @@
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
+   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
+   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
+-  <link rel="stylesheet" href="styles.css?v=4.3" />
++  <link rel="stylesheet" href="styles.css?v=4.4" />
+   <link rel="stylesheet" href="goals.css?v=1.6" />
+   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
+   <link rel="stylesheet" href="chat-media.css?v=1.0" />
+diff --git a/frontend/styles.css b/frontend/styles.css
+index 728d4f5..b62cec5 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -14894,3 +14894,25 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+ #onboarding.on-welcome .onboarding-container { flex: 1 1 auto; min-height: 100%; }
+ #onboarding .ob-welcome-art { flex: 1 1 0; min-height: 120px; max-height: 460px; }
+ #onboarding .ob-welcome-copy { margin-top: auto; }
++
++/* ═══ Onboarding welcome: compact art + copy, breathing room above the buttons ═══
++   Logo = the home header logo. The picture and text keep their own (smaller) size, so the
++   leftover height becomes free space between the copy and the bottom buttons. */
++#onboarding.on-welcome .onboarding-logo-img { height: 34px; max-width: 112px; }
++#onboarding.on-welcome .ob-hero { min-height: 44px; margin-bottom: 12px; }
++#onboarding .ob-welcome-art {
++  flex: 0 1 auto;
++  height: clamp(190px, 33vh, 290px);
++  min-height: 96px;
++  max-height: none;
++  margin-bottom: 20px;
++}
++#onboarding .ob-welcome-copy { margin-top: 0; margin-bottom: 0; }
++#onboarding .ob-welcome-title { font-size: clamp(1.35rem, 6.6vw, 1.75rem); line-height: 1.25; margin-bottom: 10px; }
++#onboarding .ob-welcome-body { font-size: var(--fs-md); line-height: 1.55; }
++#onboarding .onboarding-step:first-child .ob-btn-next { margin-top: auto; }
++#onboarding .onboarding-step:first-child .ob-returning { margin-bottom: 4px; }
++@media (min-height: 760px) {
++  #onboarding .ob-welcome-title { font-size: clamp(1.45rem, 7vw, 1.85rem); }
++  #onboarding .ob-welcome-body { font-size: var(--fs-md); line-height: 1.6; }
++}
