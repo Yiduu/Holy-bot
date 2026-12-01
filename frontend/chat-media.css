@@ -91,7 +91,7 @@
   place-items: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--dur-fast), background var(--dur-fast);
 }
 
 .chat-input-wrapper .composer-icon-btn svg {
@@ -131,7 +131,7 @@
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-  transition: transform 0.15s var(--ease-spring), box-shadow 0.08s linear;
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow 0.08s linear;
 }
 
 .chat-send-btn svg {
@@ -282,7 +282,7 @@
   place-items: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.12s, background 0.12s;
+  transition: transform var(--dur-instant), background var(--dur-instant);
 }
 
 .cm-rec-stop:active {
@@ -787,7 +787,7 @@
 
 .cm-ring-arc {
   stroke-linecap: round;
-  transition: stroke-dashoffset 0.2s linear;
+  transition: stroke-dashoffset var(--dur-base) linear;
 }
 
 .cm-ring-glyph {
@@ -834,7 +834,7 @@
   color: var(--cm-btn-fg);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.12s;
+  transition: transform var(--dur-instant);
 }
 
 .cm-voice-btn:active,
@@ -1118,7 +1118,7 @@
   pointer-events: none;
   z-index: 30;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dur-base) var(--ease-std);
   will-change: opacity, transform;
 }
 .chat-float-date.show { opacity: 1; }

@@ -58,7 +58,7 @@ body.guest-mode #app {
   display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; cursor: pointer;
   font: inherit; font-size: var(--fs-xs, 12px); font-weight: 700; letter-spacing: .01em; white-space: nowrap;
   color: var(--gold); background: var(--gold-dim); border: 1px solid var(--gold);
-  transition: background .15s ease, transform .1s ease;
+  transition: background var(--dur-fast) var(--ease-std), transform .1s var(--ease-std);
 }
 .guest-header-btn:active { transform: scale(.97); }
 .guest-header-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

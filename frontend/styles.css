@@ -1,3 +1,25 @@
+/* ─── Motion tokens ───────────────────────────────────────────
+   One set of curves and durations so every transition feels the same.
+   --ease-std     state changes (hover, press, colour, size)
+   --ease-out     things entering: sheets, cards, fades (fast start, soft landing)
+   --ease-spring  small "pop" with a slight overshoot (chips, ticks, badges)
+   --dur-*        instant .12 · fast .15 · base .2 · medium .25 · slow .4
+   Under reduced motion the durations collapse, so every transition that uses
+   them becomes instant without having to be listed one by one. */
+:root {
+  --ease-std: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-instant: 0.12s;
+  --dur-fast: 0.15s;
+  --dur-base: 0.2s;
+  --dur-medium: 0.25s;
+  --dur-slow: 0.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-instant: 0.01ms; --dur-fast: 0.01ms; --dur-base: 0.01ms; --dur-medium: 0.01ms; --dur-slow: 0.01ms; }
+}
+
 /* ============================================================
    Recovery App – Premium Styles
    Dark/Light mode · Glassmorphism · Gold accents · Smooth animations
@@ -76,8 +98,8 @@
   --fs-xl: 1.35rem;    /* page titles */
   --fs-2xl: 1.6rem;    /* large headings */
 
-  --transition: 0.2s ease;
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --transition: var(--dur-base) var(--ease-std);
+  --ease-spring: var(--ease-spring);
   --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Derived elevation + glass tokens — same palette, more depth */
@@ -305,7 +327,7 @@ h3 {
   flex-direction: column;
   flex: 1;
   overflow: hidden;
-  animation: pageEnter 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: pageEnter 0.16s var(--ease-out);
   will-change: opacity, transform;
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
@@ -525,7 +547,7 @@ h3 {
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
-  transition: .15s ease;
+  transition: var(--dur-fast) var(--ease-std);
   border: 1px solid var(--border-dim);
   box-shadow: var(--shadow-sm);
 }
@@ -553,7 +575,7 @@ h3 {
   opacity: 0;
   visibility: hidden;
   transform: translateY(-6px) scale(0.97);
-  transition: 0.22s var(--ease-premium);
+  transition: var(--dur-base) var(--ease-premium);
   z-index: 200;
 }
 
@@ -577,7 +599,7 @@ h3 {
   font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: .15s ease;
+  transition: var(--dur-fast) var(--ease-std);
   text-align: left;
 }
 
@@ -776,7 +798,7 @@ h3 {
   border-radius: var(--radius);
   box-shadow: var(--inset-hi);
   padding: 16px;
-  transition: transform 0.2s var(--ease-premium), box-shadow 0.2s ease, border-color 0.2s ease, opacity .2s ease;
+  transition: transform var(--dur-base) var(--ease-premium), box-shadow var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std), opacity var(--dur-base) var(--ease-std);
   position: relative;
   overflow: hidden;
   transform: translateZ(0);
@@ -792,7 +814,7 @@ h3 {
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--gold), transparent);
   opacity: 0;
-  transition: opacity 0.4s ease;
+  transition: opacity var(--dur-slow) var(--ease-std);
 }
 
 .card:active {
@@ -886,7 +908,7 @@ h3 {
   box-shadow: var(--inset-hi);
   padding: 12px;
   text-align: center;
-  transition: transform 0.25s var(--ease-premium), border-color 0.25s ease;
+  transition: transform var(--dur-medium) var(--ease-premium), border-color var(--dur-medium) var(--ease-std);
 }
 
 @media (hover: hover) {
@@ -921,7 +943,7 @@ h3 {
   font-size: var(--fs-sm);
   font-weight: 700;
   letter-spacing: 0.01em;
-  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  transition: transform var(--dur-instant) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
   white-space: nowrap;
   position: relative;
   overflow: hidden;
@@ -1091,7 +1113,7 @@ textarea.form-control {
   border: 1px solid var(--border-dim);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: border-color var(--transition), box-shadow var(--transition), transform 0.2s var(--ease-premium);
+  transition: border-color var(--transition), box-shadow var(--transition), transform var(--dur-base) var(--ease-premium);
 }
 
 .bio-box:hover {
@@ -1178,7 +1200,7 @@ textarea.form-control {
   position: absolute;
   top: 2px;
   left: 2px;
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow var(--transition);
+  transition: transform var(--dur-medium) var(--ease-spring), box-shadow var(--transition);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
@@ -1198,7 +1220,7 @@ textarea.form-control {
   --toggle-bg: var(--bg2);
   --toggle-off-color: var(--text3);
   --toggle-on-color: var(--gold);
-  --toggle-transition: 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  --toggle-transition: var(--dur-slow) cubic-bezier(0.25, 1, 0.5, 1);
 
   position: relative;
   display: inline-flex;
@@ -1381,7 +1403,7 @@ textarea.form-control {
       transparent 70%);
   transform: translate(-50%, -50%);
   opacity: 0;
-  transition: all 0.4s ease-out;
+  transition: all var(--dur-slow) ease-out;
 }
 
 .neo-progress-arc {
@@ -1396,8 +1418,8 @@ textarea.form-control {
   transform: translate(-50%, -50%) scale(0) rotate(0deg);
   opacity: 0;
   transition:
-    opacity 0.3s ease,
-    transform 0.5s ease;
+    opacity var(--dur-medium) var(--ease-std),
+    transform 0.5s var(--ease-std);
 }
 
 .neo-status {
@@ -1577,8 +1599,8 @@ textarea.form-control {
   opacity: 0.8;
   transform: translate(-50%, -50%) scale(1) rotate(270deg);
   transition:
-    opacity 0.3s ease,
-    transform 1s ease;
+    opacity var(--dur-medium) var(--ease-std),
+    transform 1s var(--ease-std);
 }
 
 .neo-toggle-input:checked+.neo-toggle .neo-status-text::before {
@@ -1724,7 +1746,7 @@ textarea.form-control {
   font-weight: 600;
   font-size: var(--fs-sm);
   cursor: pointer;
-  transition: all 0.25s ease;
+  transition: all var(--dur-medium) var(--ease-std);
 }
 
 .segmented-btn.active {
@@ -2098,7 +2120,7 @@ textarea.form-control {
 
 .faq-chevron {
   color: var(--text3);
-  transition: transform 0.25s ease;
+  transition: transform var(--dur-medium) var(--ease-std);
   flex-shrink: 0;
 }
 
@@ -2276,7 +2298,7 @@ textarea.form-control {
   border: 1px solid var(--border-dim);
   border-radius: 12px;
   padding: 10px 14px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  transition: border-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std), background var(--dur-base) var(--ease-std);
 }
 
 .mentor-search-wrap:focus-within {
@@ -2319,7 +2341,7 @@ textarea.form-control {
   justify-content: center;
   color: var(--text2);
   flex-shrink: 0;
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
 }
 
 .search-clear-btn:hover {
@@ -2340,7 +2362,7 @@ textarea.form-control {
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: all var(--dur-base) var(--ease-spring);
 }
 
 .btn-filter-trigger:hover,
@@ -2408,7 +2430,7 @@ textarea.form-control {
   padding: 3px 8px;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
 }
 
 .active-filter-tag-pill:hover {
@@ -2431,7 +2453,7 @@ textarea.form-control {
   cursor: pointer;
   padding: 2px 4px;
   text-decoration: underline;
-  transition: color 0.2s ease;
+  transition: color var(--dur-base) var(--ease-std);
 }
 
 .btn-clear-all-filters:hover {
@@ -2455,7 +2477,7 @@ textarea.form-control {
   color: var(--text2);
   cursor: pointer;
   text-align: center;
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
 }
 
 .filter-pill-btn:hover {
@@ -2500,7 +2522,7 @@ textarea.form-control {
   color: var(--text3);
   font-size: var(--fs-sm);
   font-weight: 500;
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
 }
 
 .mentor-tab-btn.active {
@@ -2659,7 +2681,7 @@ textarea.form-control {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  transition: transform 0.2s var(--ease-premium), box-shadow 0.2s ease, border-color 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-premium), box-shadow var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std);
   transform: translateZ(0);
   -webkit-transform: translateZ(0);
 }
@@ -2682,7 +2704,7 @@ textarea.form-control {
   height: 2px;
   background: linear-gradient(90deg, transparent 0%, rgba(201, 168, 76, 0.35) 25%, rgba(240, 217, 166, 0.9) 50%, rgba(201, 168, 76, 0.35) 75%, transparent 100%);
   opacity: 0.55;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.35s var(--ease-std);
 }
 
 .mentor-card:hover {
@@ -2758,7 +2780,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   color: var(--text3);
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: all var(--dur-base) var(--ease-spring);
   flex-shrink: 0;
 }
 
@@ -2888,7 +2910,7 @@ textarea.form-control {
   line-height: 1.3;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
 }
 
 [data-theme="light"] .mentor-tag-chip {
@@ -2933,7 +2955,7 @@ textarea.form-control {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
 }
 
 .btn-topics-more:hover {
@@ -2969,7 +2991,7 @@ textarea.form-control {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
 }
 
 .mentor-bio-text.expanded {
@@ -2991,7 +3013,7 @@ textarea.form-control {
   display: inline-block;
   text-decoration: none;
   letter-spacing: 0.01em;
-  transition: color 0.2s ease;
+  transition: color var(--dur-base) var(--ease-std);
 }
 
 .btn-bio-toggle:hover {
@@ -3008,7 +3030,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   color: var(--gold);
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-std), opacity var(--dur-base) var(--ease-std);
 }
 
 .btn-search-filter:hover {
@@ -3090,7 +3112,7 @@ textarea.form-control {
   justify-content: center;
   cursor: pointer;
   color: var(--gold-light);
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: all var(--dur-base) var(--ease-spring);
 }
 
 [data-theme="light"] .btn-mentor-msg {
@@ -3121,7 +3143,7 @@ textarea.form-control {
   color: #1A1204;
   border: none;
   box-shadow: 0 4px 14px rgba(201, 168, 76, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: all var(--dur-base) var(--ease-spring);
 }
 
 .btn-mentor-request:hover:not(:disabled) {
@@ -3308,7 +3330,7 @@ textarea.form-control {
 }
 
 .big-stars svg {
-  transition: transform 0.1s ease;
+  transition: transform 0.1s var(--ease-std);
 }
 
 .big-stars svg:hover {
@@ -3389,7 +3411,7 @@ textarea.form-control {
    It used to be on every bubble, so each full re-render replayed it for the
    whole conversation at once — the chat "blinked". */
 .msg-enter .message-bubble {
-  animation: msgPop 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: msgPop 0.18s var(--ease-spring);
 }
 
 .message-bubble.sent {
@@ -3459,7 +3481,7 @@ textarea.form-control {
   align-items: center;
   gap: 0;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--dur-fast) var(--ease-std);
   position: relative;
 }
 
@@ -3485,7 +3507,7 @@ textarea.form-control {
   justify-content: center;
   border-radius: 6px;
   color: var(--text3);
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--dur-fast), background var(--dur-fast);
 }
 
 .message-bubble.sent .msg-action-btn {
@@ -3526,7 +3548,7 @@ textarea.form-control {
   opacity: 0;
   transform: scale(0.9) translateY(4px);
   pointer-events: none;
-  transition: opacity 0.2s var(--ease-premium), transform 0.2s var(--ease-premium);
+  transition: opacity var(--dur-base) var(--ease-premium), transform var(--dur-base) var(--ease-premium);
   transform-origin: bottom right;
 }
 
@@ -3554,7 +3576,7 @@ textarea.form-control {
   font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.12s;
+  transition: background var(--dur-instant);
   text-align: left;
   width: 100%;
 }
@@ -3624,7 +3646,7 @@ textarea.form-control {
   visibility: hidden;
   transform: scale(0.96) translateY(-4px);
   pointer-events: none;
-  transition: opacity 0.2s var(--ease-premium), transform 0.2s var(--ease-premium), visibility 0.2s;
+  transition: opacity var(--dur-base) var(--ease-premium), transform var(--dur-base) var(--ease-premium), visibility var(--dur-base);
   transform-origin: top right;
 }
 
@@ -3646,7 +3668,7 @@ textarea.form-control {
   z-index: 1140;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.2s var(--ease-premium), visibility 0.2s;
+  transition: opacity var(--dur-base) var(--ease-premium), visibility var(--dur-base);
 }
 
 .chat-partner-backdrop.open {
@@ -3709,7 +3731,7 @@ textarea.form-control {
   max-height: 320px;
   object-fit: cover;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition: transform var(--dur-fast) var(--ease-std);
 }
 
 .msg-photo-img:active {
@@ -3892,7 +3914,7 @@ textarea.form-control {
 /* Brief highlight when jumping to the original from a quote. A transition
    (not an animation) so it can't retrigger the bubble's entrance animation. */
 .message-bubble {
-  transition: box-shadow 0.35s ease;
+  transition: box-shadow 0.35s var(--ease-std);
 }
 
 .message-bubble.msg-flash {
@@ -4117,7 +4139,7 @@ textarea.form-control {
   cursor: pointer;
   box-shadow: 0 3px 12px rgba(201, 168, 76, 0.35);
   box-sizing: border-box;
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s;
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast);
 }
 
 .chat-send-btn:hover {
@@ -4161,7 +4183,7 @@ textarea.form-control {
   align-self: flex-end;
   margin-bottom: 1px;
   box-sizing: border-box;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
 }
 
 .emoji-btn:hover {
@@ -4219,7 +4241,7 @@ textarea.form-control {
   font-size: var(--fs-lg);
   cursor: pointer;
   color: var(--text3);
-  transition: background 0.12s, transform 0.12s, color 0.12s;
+  transition: background var(--dur-instant), transform var(--dur-instant), color var(--dur-instant);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -4278,7 +4300,7 @@ textarea.form-control {
   cursor: pointer;
   padding: 0;
   line-height: 1;
-  transition: background 0.1s, transform 0.12s;
+  transition: background 0.1s, transform var(--dur-instant);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
@@ -4354,7 +4376,7 @@ textarea.form-control {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.42s ease;
+  transition: opacity 0.42s var(--ease-std);
 }
 .loading-screen.is-leaving { opacity: 0; pointer-events: none; }
 /* Phones: give the moving parts their own GPU layers so the motion (and the exit fade)
@@ -4369,7 +4391,7 @@ textarea.form-control {
   flex-direction: column;
   align-items: center;
   margin-top: -3vh;
-  transition: transform 0.42s var(--ease-premium), opacity 0.36s ease;
+  transition: transform 0.42s var(--ease-premium), opacity 0.36s var(--ease-std);
 }
 .loading-screen.is-leaving .ld-stage { transform: translateY(-6px) scale(1.04); opacity: 0; }
 
@@ -4712,7 +4734,7 @@ textarea.form-control {
   /* visible (not hidden) so the per-card Actions dropdown menu can pop
      outside the card bounds instead of being clipped */
   overflow: visible;
-  transition: transform 0.25s var(--ease-premium), box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: transform var(--dur-medium) var(--ease-premium), box-shadow var(--dur-medium) var(--ease-std), border-color var(--dur-medium) var(--ease-std);
 }
 
 .mentee-card::before {
@@ -4726,7 +4748,7 @@ textarea.form-control {
   background: linear-gradient(90deg, transparent, var(--gold), transparent);
   /* subtle brand-gold hairline always on; brightens further on hover */
   opacity: 0.55;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.35s var(--ease-std);
 }
 
 /* Lift/glow on hover only where a real hover exists. On touch screens
@@ -5043,7 +5065,7 @@ textarea.form-control {
   background: var(--surface);
   color: var(--text2);
   cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+  transition: border-color var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std), background var(--dur-base) var(--ease-std);
 }
 
 .mentee-actions-btn:hover,
@@ -5515,7 +5537,7 @@ textarea.form-control {
   border-radius: var(--radius-sm);
   background: var(--surface);
   border: 1px solid var(--border-dim);
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
   cursor: pointer;
 }
 
@@ -5590,7 +5612,7 @@ textarea.form-control {
   font-size: var(--fs-sm);
   line-height: 1.4;
   padding-top: 2px;
-  transition: color 0.2s ease;
+  transition: color var(--dur-base) var(--ease-std);
 }
 
 .my-goal-item.done .my-goal-item-title {
@@ -5639,7 +5661,7 @@ textarea.form-control {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s var(--ease-spring);
+  transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std), transform var(--dur-fast) var(--ease-spring);
 }
 
 .premium-checkbox input:active~.premium-checkbox-box {
@@ -5652,7 +5674,7 @@ textarea.form-control {
   color: #20180a;
   stroke-dasharray: 22;
   stroke-dashoffset: 22;
-  transition: stroke-dashoffset 0.3s var(--ease-premium) 0.05s;
+  transition: stroke-dashoffset var(--dur-medium) var(--ease-premium) 0.05s;
 }
 
 .premium-checkbox input:checked~.premium-checkbox-box {
@@ -5844,7 +5866,7 @@ textarea.form-control {
   overflow-y: auto;
   transform: translateY(100%) translateZ(0);
   -webkit-transform: translateY(100%) translateZ(0);
-  transition: transform 0.25s var(--ease-premium);
+  transition: transform var(--dur-medium) var(--ease-premium);
   will-change: transform;
 }
 
@@ -5947,7 +5969,7 @@ textarea.form-control {
   text-align: center;
   transform: scale(0.85) translateY(12px);
   opacity: 0;
-  transition: transform 0.4s var(--ease-spring), opacity 0.3s ease;
+  transition: transform var(--dur-slow) var(--ease-spring), opacity var(--dur-medium) var(--ease-std);
 }
 
 .engagement-popup-overlay.open .engagement-popup {
@@ -5967,7 +5989,7 @@ textarea.form-control {
   border-radius: 50%;
   color: var(--text3);
   background: transparent;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
 
 .engagement-popup-close:hover {
@@ -6327,7 +6349,7 @@ textarea.form-control {
   border: 1px solid var(--border-dim);
   box-shadow: var(--inset-hi);
   margin-bottom: 8px;
-  transition: transform 0.25s var(--ease-premium), border-color 0.25s ease;
+  transition: transform var(--dur-medium) var(--ease-premium), border-color var(--dur-medium) var(--ease-std);
   position: relative;
 }
 
@@ -6340,7 +6362,7 @@ textarea.form-control {
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--gold), transparent);
   opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: opacity var(--dur-medium) var(--ease-std);
 }
 
 @media (hover: hover) {
@@ -6400,7 +6422,7 @@ textarea.form-control {
   background: linear-gradient(135deg, rgba(255, 165, 0, 0.1) 0%, rgba(255, 69, 0, 0.05) 100%);
   border: 1px solid rgba(255, 165, 0, 0.2);
   cursor: pointer;
-  transition: transform 0.25s var(--ease-premium), box-shadow 0.25s ease;
+  transition: transform var(--dur-medium) var(--ease-premium), box-shadow var(--dur-medium) var(--ease-std);
 }
 
 .streak-card:hover {
@@ -6437,7 +6459,7 @@ textarea.form-control {
   flex-direction: column;
   align-items: center;
   backdrop-filter: blur(12px);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: transform var(--dur-medium) var(--ease-std), box-shadow var(--dur-medium) var(--ease-std), border-color var(--dur-medium) var(--ease-std);
 }
 
 .streak-card-hero::before {
@@ -6450,7 +6472,7 @@ textarea.form-control {
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
   transform: skewX(-20deg);
   pointer-events: none;
-  transition: left 0.8s ease;
+  transition: left 0.8s var(--ease-std);
 }
 
 .streak-card-hero:hover::before {
@@ -6558,7 +6580,7 @@ textarea.form-control {
   border: 1px solid rgba(201, 168, 76, 0.16);
   border-radius: 16px;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all var(--dur-medium) var(--ease-std);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
   margin-bottom: 0;
   position: relative;
@@ -6574,7 +6596,7 @@ textarea.form-control {
   height: 100%;
   background: var(--gold);
   opacity: 0.7;
-  transition: opacity 0.25s ease;
+  transition: opacity var(--dur-medium) var(--ease-std);
 }
 
 .journal-item:active {
@@ -6658,7 +6680,7 @@ textarea.form-control {
   border-radius: 8px;
   background: var(--surface);
   cursor: pointer;
-  transition: background 0.25s var(--ease-premium), color 0.25s ease, transform 0.25s var(--ease-premium);
+  transition: background var(--dur-medium) var(--ease-premium), color var(--dur-medium) var(--ease-std), transform var(--dur-medium) var(--ease-premium);
 }
 
 .calendar-day.has-entry {
@@ -7031,7 +7053,7 @@ textarea.form-control {
   height: 100%;
   background: linear-gradient(90deg, var(--gold), var(--gold-light));
   width: 0%;
-  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width var(--dur-slow) var(--ease-std);
   border-radius: 2px;
 }
 
@@ -7062,7 +7084,7 @@ textarea.form-control {
   justify-content: center;
   font-weight: 700;
   font-size: var(--fs-md);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all var(--dur-medium) var(--ease-std);
   margin-bottom: 8px;
 }
 
@@ -7072,7 +7094,7 @@ textarea.form-control {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text3);
-  transition: color 0.3s ease;
+  transition: color var(--dur-medium) var(--ease-std);
   text-align: center;
 }
 
@@ -7107,7 +7129,7 @@ textarea.form-control {
   box-shadow: var(--shadow);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  animation: obCardEntrance 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: obCardEntrance 0.5s var(--ease-out) both;
   position: relative;
   z-index: 1;
 }
@@ -7407,7 +7429,7 @@ textarea.form-control {
   border-radius: 24px;
   font-size: var(--fs-sm);
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all var(--dur-medium) var(--ease-std);
   user-select: none;
   color: var(--text2);
 }
@@ -7434,7 +7456,7 @@ textarea.form-control {
   height: 14px;
   font-size: var(--fs-sm);
   line-height: 1;
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-std);
 }
 
 .chip-icon svg {
@@ -7442,7 +7464,7 @@ textarea.form-control {
   height: 100%;
   opacity: 0;
   transform: scale(0.4);
-  transition: opacity 0.18s ease, transform 0.18s var(--ease-spring);
+  transition: opacity var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-spring);
 }
 
 .topic-chip.active .chip-icon {
@@ -7482,7 +7504,7 @@ textarea.form-control {
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--fs-sm);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
 }
 
 .topic-search-input:focus {
@@ -7527,7 +7549,7 @@ textarea.form-control {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.15s ease, transform 0.15s var(--ease-spring);
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-spring);
 }
 
 .topic-tag-remove:hover {
@@ -7608,7 +7630,7 @@ textarea.form-control {
   border-radius: 18px;
   font-size: var(--fs-sm);
   cursor: pointer;
-  transition: transform 0.22s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.22s ease, background 0.22s ease;
+  transition: transform var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std), background var(--dur-base) var(--ease-std);
   user-select: none;
   color: var(--text2);
 }
@@ -7639,7 +7661,7 @@ textarea.form-control {
   border-radius: 50%;
   background: var(--bg2);
   color: var(--text2);
-  transition: background 0.22s ease, box-shadow 0.22s ease, color 0.22s ease;
+  transition: background var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std);
 }
 
 .chip-icon svg {
@@ -7679,7 +7701,7 @@ textarea.form-control {
   justify-content: center;
   opacity: 0;
   transform: scale(0);
-  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity var(--dur-base) var(--ease-std), transform var(--dur-base) var(--ease-spring);
 }
 
 .chip-check-badge svg {
@@ -7780,7 +7802,7 @@ textarea.form-control {
 .ob-btn-next {
   position: relative;
   overflow: hidden;
-  transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s ease;
+  transition: transform var(--dur-medium) cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow var(--dur-base) var(--ease-std);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7797,7 +7819,7 @@ textarea.form-control {
 }
 
 .btn-arrow {
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-std);
 }
 
 .ob-btn-next:hover .btn-arrow {
@@ -7960,7 +7982,7 @@ textarea.form-control {
   background: transparent;
   color: var(--danger);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
 }
 
 .retry-btn:hover {
@@ -7984,7 +8006,7 @@ textarea.form-control {
   border-radius: 16px;
   padding: 18px;
   margin-bottom: 12px;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all var(--dur-medium) var(--ease-std);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 10px 26px rgba(0, 0, 0, 0.28);
   cursor: pointer;
   position: relative;
@@ -8001,7 +8023,7 @@ textarea.form-control {
   border-radius: 3px;
   background: linear-gradient(180deg, var(--gold-light), var(--gold));
   opacity: 0.7;
-  transition: opacity 0.25s ease;
+  transition: opacity var(--dur-medium) var(--ease-std);
 }
 
 .ticket-card-top {
@@ -8246,7 +8268,7 @@ textarea.form-control {
   padding: 10px 12px;
   font-size: var(--fs-md);
   resize: none;
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
 }
 
 .ticket-reply-textarea:focus {
@@ -8269,7 +8291,7 @@ textarea.form-control {
   padding: 10px 16px;
   border-radius: 10px;
   box-shadow: 0 4px 15px rgba(201, 168, 76, 0.3);
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
   margin-top: 8px;
   cursor: pointer;
   border: none;
@@ -8416,7 +8438,7 @@ textarea.form-control {
 /* ─── Page crossfade + subtle translate ───────────────────────
    Fast 0.16s GPU-accelerated page entry. */
 .page {
-  animation: pageEnter 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: pageEnter 0.16s var(--ease-out);
 }
 
 @keyframes pageEnter {
@@ -8499,7 +8521,7 @@ textarea.form-control {
   background: var(--surface);
   font-size: var(--fs-2xl);
   cursor: pointer;
-  transition: transform 0.2s var(--ease-spring), border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-spring), border-color var(--dur-base) var(--ease-std), background var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
 }
 
 .mood-option .mood-label {
@@ -8619,7 +8641,7 @@ textarea.form-control {
 /* ─── Mood faces (journal picker + journal list) ────────────── */
 .mood-option .mood-svg {
   color: var(--text2);
-  transition: color 0.2s ease, transform 0.2s var(--ease-spring);
+  transition: color var(--dur-base) var(--ease-std), transform var(--dur-base) var(--ease-spring);
 }
 
 .mood-option.selected .mood-svg {
@@ -8849,7 +8871,7 @@ textarea.form-control {
   border: 1.5px solid rgba(32, 24, 10, 0.2);
   background: rgba(32, 24, 10, 0.08);
   color: transparent;
-  transition: all 0.25s var(--ease-spring);
+  transition: all var(--dur-medium) var(--ease-spring);
   position: relative;
 }
 
@@ -8898,7 +8920,7 @@ textarea.form-control {
   background: linear-gradient(135deg, var(--espresso-2), var(--espresso));
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  transition: transform var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std), opacity var(--dur-fast) var(--ease-std);
 }
 
 .streak-hero-btn:active {
@@ -8912,7 +8934,7 @@ textarea.form-control {
 
 /* ─── Streak Celebration Animation ──────────────────────────── */
 .streak-card.streak-celebrate {
-  animation: streakCelebrateCard 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: streakCelebrateCard 0.9s var(--ease-spring);
 }
 
 @keyframes streakCelebrateCard {
@@ -8923,7 +8945,7 @@ textarea.form-control {
 }
 
 .streak-card.streak-celebrate .streak-flame {
-  animation: flameCelebrate 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: flameCelebrate 1s var(--ease-spring);
 }
 
 @keyframes flameCelebrate {
@@ -8933,7 +8955,7 @@ textarea.form-control {
 }
 
 .streak-card.streak-celebrate .streak-hero-number {
-  animation: numberPop 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: numberPop 0.8s var(--ease-spring);
 }
 
 @keyframes numberPop {
@@ -8991,7 +9013,7 @@ textarea.form-control {
   padding: 5px 10px;
   border-radius: 999px;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: background var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-std);
 }
 
 .streak-reminder-btn:hover {
@@ -9193,7 +9215,7 @@ textarea.form-control {
   height: 100%;
   background: linear-gradient(90deg, var(--gold), var(--gold-light));
   border-radius: 2px;
-  transition: width 0.4s var(--ease-premium);
+  transition: width var(--dur-slow) var(--ease-premium);
 }
 
 .stepper-dots {
@@ -9211,7 +9233,7 @@ textarea.form-control {
   background: transparent;
   border: 1px solid rgba(201, 168, 76, 0.3);
   cursor: pointer;
-  transition: width 0.4s var(--ease-premium), background 0.4s var(--ease-premium), border-color 0.4s var(--ease-premium), box-shadow 0.4s var(--ease-premium);
+  transition: width var(--dur-slow) var(--ease-premium), background var(--dur-slow) var(--ease-premium), border-color var(--dur-slow) var(--ease-premium), box-shadow var(--dur-slow) var(--ease-premium);
   padding: 0;
 }
 
@@ -9302,7 +9324,7 @@ textarea.form-control {
   align-items: center;
   gap: 12px;
   cursor: pointer;
-  transition: all 0.2s var(--ease-premium);
+  transition: all var(--dur-base) var(--ease-premium);
   color: var(--text);
   font-weight: 600;
   -webkit-tap-highlight-color: transparent;
@@ -9317,7 +9339,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   color: var(--text3);
-  transition: all 0.2s;
+  transition: all var(--dur-base);
 }
 
 .sex-icon-wrap svg {
@@ -9359,7 +9381,7 @@ textarea.form-control {
   border-radius: 18px;
   padding: 16px 20px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all var(--dur-base);
   color: var(--text);
   font-weight: 500;
   -webkit-tap-highlight-color: transparent;
@@ -9384,7 +9406,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   color: transparent;
-  transition: all 0.2s;
+  transition: all var(--dur-base);
 }
 
 .segmented-check svg {
@@ -9417,7 +9439,7 @@ textarea.form-control {
   font-size: var(--fs-md);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s var(--ease-premium);
+  transition: all var(--dur-base) var(--ease-premium);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -9431,7 +9453,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   color: transparent;
-  transition: all 0.2s;
+  transition: all var(--dur-base);
 }
 
 .chip-check-icon svg {
@@ -9498,7 +9520,7 @@ textarea.form-control {
   overflow: hidden;
   cursor: pointer;
   border: 1px solid var(--border-dim);
-  transition: transform 0.3s var(--ease-premium), border-color 0.3s ease;
+  transition: transform var(--dur-medium) var(--ease-premium), border-color var(--dur-medium) var(--ease-std);
 }
 
 .topic-photo-card:hover {
@@ -9832,7 +9854,7 @@ textarea.form-control {
   width: 14px;
   height: 14px;
   flex-shrink: 0;
-  transition: transform 0.25s var(--ease-premium);
+  transition: transform var(--dur-medium) var(--ease-premium);
 }
 
 .premium-dropdown[data-open] .dropdown-arrow {
@@ -9854,7 +9876,7 @@ textarea.form-control {
   opacity: 0;
   visibility: hidden;
   transform: translateY(-8px) scale(0.96);
-  transition: opacity 0.2s ease, transform 0.25s var(--ease-premium), visibility 0.2s;
+  transition: opacity var(--dur-base) var(--ease-std), transform var(--dur-medium) var(--ease-premium), visibility var(--dur-base);
   transform-origin: top left;
   z-index: 1100;
   max-height: 260px;
@@ -9889,7 +9911,7 @@ textarea.form-control {
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all var(--dur-fast) var(--ease-std);
   text-align: left;
 }
 
@@ -10006,9 +10028,9 @@ textarea.form-control {
   z-index: 850;
   cursor: pointer;
   padding: 0;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
-              opacity 0.2s ease,
-              box-shadow 0.2s ease;
+  transition: transform var(--dur-medium) var(--ease-spring),
+              opacity var(--dur-base) var(--ease-std),
+              box-shadow var(--dur-base) var(--ease-std);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -10029,7 +10051,7 @@ textarea.form-control {
   align-items: center;
   justify-content: center;
   color: #0D0F14;
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-std);
 }
 
 /* ============================================================
@@ -10065,7 +10087,7 @@ textarea.form-control {
 
 .progress-ring-circle-fill {
   stroke: var(--gold);
-  transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: stroke-dashoffset 0.6s var(--ease-std);
 }
 
 .progress-ring-text {
@@ -10106,7 +10128,7 @@ textarea.form-control {
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--dur-base) var(--ease-std);
   box-shadow: var(--shadow-sm);
 }
 
@@ -10155,7 +10177,7 @@ textarea.form-control {
   padding: 12px 8px; border-radius: 14px; font-size: var(--fs-sm); font-weight: 600;
   color: var(--text, #e8e6df); background: var(--bg3, #1d212c);
   border: 1.5px solid transparent; cursor: pointer; min-height: 64px;
-  -webkit-tap-highlight-color: transparent; transition: border-color .15s, background .15s;
+  -webkit-tap-highlight-color: transparent; transition: border-color var(--dur-fast), background var(--dur-fast);
 }
 .sr-toggle .sr-ico { font-size: var(--fs-xl); line-height: 1; }
 .sr-toggle.on { border-color: var(--gold); background: var(--gold-dim); }
@@ -10356,7 +10378,7 @@ body.in-call .fab-menu { display: none !important; }
   color: #F0EDE4; background: rgba(255, 255, 255, .05);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
   -webkit-tap-highlight-color: transparent;
-  transition: background .15s, border-color .15s, color .15s, transform .08s;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast), transform .08s;
 }
 .ctl:active { transform: scale(.94); }
 .ctl:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -10409,7 +10431,7 @@ body.in-call .fab-menu { display: none !important; }
 .mc-chip.active { background: var(--gold); border-color: var(--gold); color: var(--espresso, #20180a); font-weight: 700; }
 .mc-count { font-size: var(--fs-xs); color: var(--text3); margin: 0 0 10px; }
 
-.mc-card, .mc-mine { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; transition: transform .12s; }
+.mc-card, .mc-mine { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; transition: transform var(--dur-instant); }
 .mc-card:active, .mc-mine:active { transform: scale(.99); }
 .mc-card.muted { opacity: .55; }
 .mc-mine { background: linear-gradient(135deg, rgba(201,168,76,.16), var(--bg2)); border-color: var(--gold); }
@@ -10525,7 +10547,7 @@ body.in-call .fab-menu { display: none !important; }
   font-weight: 600;
   letter-spacing: 0.01em;
   text-transform: none;
-  transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: color var(--dur-base) var(--ease-std), background-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
 }
 
 /* active tab = glowing gold blob (the "Profile" bubble in the reference) */
@@ -10742,7 +10764,7 @@ input:focus, textarea:focus, select:focus {
   white-space: nowrap;
   cursor: pointer;
   margin: 0;
-  transition: transform 0.15s ease, background 0.2s ease;
+  transition: transform var(--dur-fast) var(--ease-std), background var(--dur-base) var(--ease-std);
 }
 .profile-pills .chip { color: var(--gold-light); cursor: default; }
 .profile-pill:active { transform: scale(0.96); }
@@ -10797,7 +10819,7 @@ input:focus, textarea:focus, select:focus {
   font-size: var(--fs-base);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+  transition: background var(--dur-medium) var(--ease-std), color var(--dur-medium) var(--ease-std), box-shadow var(--dur-medium) var(--ease-std);
 }
 .profile-tab.active {
   color: #1a1300;
@@ -10837,7 +10859,7 @@ input:focus, textarea:focus, select:focus {
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   font-size: var(--fs-base);
   font-weight: 600;
-  transition: transform 0.15s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: transform var(--dur-fast) var(--ease-std), box-shadow var(--dur-medium) var(--ease-std), border-color var(--dur-medium) var(--ease-std);
 }
 .profile-menu-item:last-child { border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
 .profile-menu-item:hover { background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)), #14161d; }
@@ -11322,7 +11344,7 @@ input:focus, textarea:focus, select:focus {
   height: 24px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.22);
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std);
 }
 .rt-topic.selected .rt-radio {
   border-color: var(--gold-light);
@@ -11362,7 +11384,7 @@ input:focus, textarea:focus, select:focus {
   border: 1px solid rgba(255, 255, 255, 0.07);
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015)), #111319;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: transform 0.15s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: transform var(--dur-fast) var(--ease-std), box-shadow var(--dur-medium) var(--ease-std), border-color var(--dur-medium) var(--ease-std);
 }
 .mc-card:active, .mc-mine:active { transform: scale(0.985); }
 .mc-mine {   /* your own mentor = the golden card */
@@ -11394,7 +11416,7 @@ input:focus, textarea:focus, select:focus {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: transform 0.15s ease, background 0.2s ease;
+  transition: transform var(--dur-fast) var(--ease-std), background var(--dur-base) var(--ease-std);
 }
 .mc-icon-btn:active { transform: scale(0.92); }
 .mc-icon-btn.saved { background: rgba(201, 168, 76, 0.2); border-color: rgba(201, 168, 76, 0.5); color: var(--gold-light); }
@@ -11554,7 +11576,7 @@ input:focus, textarea:focus, select:focus {
   text-align: left;
   cursor: pointer;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), 0 0 20px rgba(201, 168, 76, 0.1), inset 0 1px 0 rgba(255, 233, 160, 0.16);
-  transition: transform 0.15s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  transition: transform var(--dur-fast) var(--ease-std), box-shadow var(--dur-medium) var(--ease-std), border-color var(--dur-medium) var(--ease-std);
 }
 .mc-view:active { transform: scale(0.97); }
 @media (hover: hover) {
@@ -11732,7 +11754,7 @@ input:focus, textarea:focus, select:focus {
   border: 1px solid rgba(255, 255, 255, 0.07);
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015)), #111319;
   cursor: pointer;
-  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+  transition: border-color var(--dur-base) var(--ease-std), background var(--dur-base) var(--ease-std), transform var(--dur-fast) var(--ease-std);
 }
 .sch-person:active { transform: scale(0.985); }
 .sch-person input { position: absolute; opacity: 0; pointer-events: none; }
@@ -11814,7 +11836,7 @@ input:focus, textarea:focus, select:focus {
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 233, 160, 0.16);
-  transition: transform 0.15s ease, border-color 0.2s ease;
+  transition: transform var(--dur-fast) var(--ease-std), border-color var(--dur-base) var(--ease-std);
 }
 .chat-partner-btn:active { transform: scale(0.97); }
 .chat-partner-btn svg { flex: none; }
@@ -11880,7 +11902,7 @@ input:focus, textarea:focus, select:focus {
   background: rgba(255, 255, 255, 0.08);
   color: var(--text2);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
 .reply-cancel svg, .edit-cancel svg { width: 16px; height: 16px; }
 .reply-cancel:hover, .edit-cancel:hover,
@@ -12288,7 +12310,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   padding-bottom: 22px;
 }
 @keyframes obChipPop { 0% { transform: scale(0.96); } 55% { transform: scale(1.03); } 100% { transform: scale(1); } }
-#onboarding .topic-chip.active { animation: obChipPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
+#onboarding .topic-chip.active { animation: obChipPop 0.32s var(--ease-spring); }
 .ob-count-pill {
   min-width: 22px; height: 22px; padding: 0 6px; margin-left: 8px;
   border-radius: 11px; background: rgba(26, 18, 0, 0.82); color: var(--gold-light);
@@ -12401,7 +12423,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
 #transferModal .tf-chip:active { transform: scale(0.97); }
 #transferModal .tf-chip.active {
@@ -12674,7 +12696,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
 }
 #page-my-mentees .card:active,
 #page-my-mentees .mentee-card:active { transform: none; }
-#page-my-mentees .mentee-card { transition: box-shadow 0.2s ease, border-color 0.2s ease; }
+#page-my-mentees .mentee-card { transition: box-shadow var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std); }
 @media (hover: hover) {
   #page-my-mentees .card:hover,
   #page-my-mentees .mentee-card:hover,
@@ -12771,8 +12793,8 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 26px;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  transition: height 0.32s ease, opacity 0.22s ease, margin-top 0.32s ease,
-              padding 0.32s ease, border-color 0.2s ease, filter 0.2s ease;
+  transition: height 0.32s var(--ease-std), opacity var(--dur-base) var(--ease-std), margin-top 0.32s var(--ease-std),
+              padding 0.32s var(--ease-std), border-color var(--dur-base) var(--ease-std), filter var(--dur-base) var(--ease-std);
 }
 .req-card::before {           /* thin gold sheen on the top edge, like the mentee cards */
   content: '';
@@ -12918,7 +12940,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  transition: opacity var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std), background-color var(--dur-base) var(--ease-std);
 }
 .req-btn svg { width: 18px; height: 18px; flex: none; }
 .req-btn-accept {
@@ -13103,7 +13125,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   border: 1px solid var(--border-dim);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28), var(--inset-hi);
   overflow: visible;
-  transition: transform 0.25s var(--ease-premium), border-color 0.25s ease;
+  transition: transform var(--dur-medium) var(--ease-premium), border-color var(--dur-medium) var(--ease-std);
 }
 .journal-item::before {
   top: 0;
@@ -13181,7 +13203,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   font-weight: 700;
   letter-spacing: 0.04em;
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition: background var(--dur-base) var(--ease-std), transform var(--dur-base) var(--ease-std);
 }
 .journal-more:active { transform: scale(0.96); background: rgba(201, 168, 76, 0.2); }
 [data-theme="light"] .journal-more { color: #7A5812; background: rgba(201, 168, 76, 0.16); border-color: rgba(150, 120, 40, 0.3); }
@@ -13257,7 +13279,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25);
   overflow: hidden;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
 }
 .journal-editor:focus-within {
   border-color: var(--gold);
@@ -13283,7 +13305,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   font-family: var(--font-body);
   font-size: var(--fs-sm);
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.15s ease;
+  transition: background var(--dur-base) var(--ease-std), transform var(--dur-fast) var(--ease-std);
 }
 .journal-fmt-btn:active { transform: scale(0.94); background: rgba(201, 168, 76, 0.2); }
 .journal-editor .form-control,
@@ -13337,7 +13359,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   background: rgba(255, 255, 255, 0.05);
   color: var(--text2);
   cursor: pointer;
-  transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
+  transition: transform var(--dur-fast) var(--ease-std), background var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std);
 }
 .journal-icon-btn.danger { color: var(--danger); border-color: rgba(224, 92, 92, 0.3); background: rgba(224, 92, 92, 0.08); }
 .journal-icon-btn:active { transform: scale(0.92); }
@@ -13504,7 +13526,7 @@ body.kb-open .ps-foot { padding-bottom: calc(12px + var(--safe-bottom)); }
   background: rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color var(--dur-base), box-shadow var(--dur-base);
 }
 .ps-card .bio-box { padding-right: 44px; }
 .ps-card .input:focus, .ps-card .form-control:focus { transform: none; background: rgba(0, 0, 0, 0.28); border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim), inset 0 2px 6px rgba(0, 0, 0, 0.2); }
@@ -13520,14 +13542,14 @@ body.kb-open .ps-foot { padding-bottom: calc(12px + var(--safe-bottom)); }
 
 /* pill segmented control: three separate pills, inactive ones clearly visible (same as profile pills) */
 .ps-seg { display: flex; gap: 8px; }
-.ps-seg-btn { flex: 1; min-width: 0; height: 44px; padding: 0 8px; border-radius: 999px; font-size: var(--fs-md); font-weight: 600; color: var(--text); white-space: nowrap; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06); transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.ps-seg-btn { flex: 1; min-width: 0; height: 44px; padding: 0 8px; border-radius: 999px; font-size: var(--fs-md); font-weight: 600; color: var(--text); white-space: nowrap; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06); transition: background var(--dur-base), color var(--dur-base), border-color var(--dur-base); }
 .ps-seg-btn.active { color: #1a1300; border-color: transparent; background: linear-gradient(180deg, #EBCD72, #C9A84C); box-shadow: 0 8px 20px rgba(201, 168, 76, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
 [data-theme="light"] .ps-seg-btn { background: rgba(255, 255, 255, 0.85); border-color: rgba(150, 120, 40, 0.28); box-shadow: 0 6px 16px rgba(30, 25, 15, 0.10); }
 [data-theme="light"] .ps-seg-btn.active { border-color: transparent; background: linear-gradient(180deg, #EBCD72, #C9A84C); }
 
 /* stepper: one inset pill, gold round − / + inside, value in the middle */
 .ps-stepper { display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25); }
-.ps-step { width: 40px; height: 40px; flex: none; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 0; color: var(--gold-light); background: rgba(201, 168, 76, 0.13); box-shadow: inset 0 0 0 1px rgba(201, 168, 76, 0.22); transition: opacity 0.2s, transform 0.15s; }
+.ps-step { width: 40px; height: 40px; flex: none; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 0; color: var(--gold-light); background: rgba(201, 168, 76, 0.13); box-shadow: inset 0 0 0 1px rgba(201, 168, 76, 0.22); transition: opacity var(--dur-base), transform var(--dur-fast); }
 .ps-step:active:not(:disabled) { transform: scale(0.92); }
 .ps-step:disabled { opacity: 0.35; cursor: default; }
 .ps-card .ps-num { width: 40px; padding: 0; text-align: center; font-size: 20px; font-weight: 900; color: var(--gold-light); background: transparent; border: 0; box-shadow: none; min-height: 0; -moz-appearance: textfield; appearance: textfield; }
@@ -13540,9 +13562,9 @@ body.kb-open .ps-foot { padding-bottom: calc(12px + var(--safe-bottom)); }
 /* switch: transform/background only */
 .ps-switch { position: relative; flex: none; }
 .ps-switch-input { position: absolute; opacity: 0; width: 0; height: 0; }
-.ps-switch-track { position: relative; display: block; width: 52px; height: 30px; box-sizing: border-box; border-radius: 999px; background: var(--bg3); border: 1px solid var(--border-dim); transition: background 0.2s; cursor: pointer; }
+.ps-switch-track { position: relative; display: block; width: 52px; height: 30px; box-sizing: border-box; border-radius: 999px; background: var(--bg3); border: 1px solid var(--border-dim); transition: background var(--dur-base); cursor: pointer; }
 .ps-switch-track::before { content: ''; position: absolute; inset: -9px -4px; }      /* 48px touch target */
-.ps-switch-knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); transition: transform 0.2s var(--ease-premium); will-change: transform; }
+.ps-switch-knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); transition: transform var(--dur-base) var(--ease-premium); will-change: transform; }
 .ps-switch-input:checked + .ps-switch-track { background: var(--gold); border-color: var(--gold); }
 .ps-switch-input:checked + .ps-switch-track .ps-switch-knob { transform: translateX(22px); }
 .ps-switch-input:focus-visible + .ps-switch-track { outline: 2px solid var(--gold-light); outline-offset: 2px; }
@@ -13568,7 +13590,7 @@ body.kb-open .ps-foot { padding-bottom: calc(12px + var(--safe-bottom)); }
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color var(--dur-base), box-shadow var(--dur-base);
 }
 .ps-search:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
 .ps-search-ico { flex: none; color: var(--gold-light); }
@@ -13599,7 +13621,7 @@ body.kb-open .sch-sheet { padding-bottom: calc(20px + var(--safe-bottom)); }
    which the browser cannot animate and shows as a flash. Now: same shadow layers in
    both states, only border-color + box-shadow animate (like .chat-input). ═══ */
 .modal-overlay { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(0, 0, 0, 0.66); }
-.input, .form-control { transition: border-color 0.15s ease, box-shadow 0.15s ease; transform: none; }
+.input, .form-control { transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std); transform: none; }
 .input { border: 1px solid var(--border-dim); background-color: var(--bg3); box-shadow: 0 0 0 0 transparent; }
 .form-control { box-shadow: 0 0 0 0 transparent; }
 .input:focus, .form-control:focus { transform: none; background-color: var(--bg3); border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
@@ -13694,7 +13716,7 @@ textarea.form-control { resize: none; }
 /* page chrome: search + filter + chips step back so the cards lead */
 .mc-sticky { padding-bottom: 6px; }
 .mentor-search-wrap { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.08); }
-.btn-filter-trigger { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.08); color: var(--gold-light); box-shadow: none; transition: background 0.2s, border-color 0.2s; }
+.btn-filter-trigger { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.08); color: var(--gold-light); box-shadow: none; transition: background var(--dur-base), border-color var(--dur-base); }
 .btn-filter-trigger:hover, .btn-filter-trigger.active { transform: none; }
 .mc-chip { height: 34px; padding: 0 14px; font-size: var(--fs-xs); font-weight: 600; color: var(--text2); background: transparent; border-color: rgba(255, 255, 255, 0.12); box-shadow: none; }
 .mc-chip.active { color: #1a1300; background: linear-gradient(180deg, #EBCD72, #C9A84C); border-color: transparent; font-weight: 700; box-shadow: 0 6px 16px rgba(201, 168, 76, 0.32); }
@@ -13812,7 +13834,7 @@ textarea.form-control { resize: none; }
   min-height: 76px; padding: 12px 16px; border-radius: 16px; resize: none; font-size: 16px; line-height: 1.5;
   background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: 0 0 0 0 transparent, inset 0 2px 6px rgba(0, 0, 0, 0.35);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
 }
 .mentee-note textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim), inset 0 2px 6px rgba(0, 0, 0, 0.35); }
 
@@ -13910,7 +13932,7 @@ body.kb-open #page-end-mentorship.active { flex: 0 0 auto; height: calc(var(--ap
 
 #page-end-mentorship .er-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-xs); color: var(--text3); }
 #page-end-mentorship .er-hint { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-#page-end-mentorship .er-hint-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--text3); opacity: .6; transition: background .2s ease, box-shadow .2s ease, opacity .2s ease; }
+#page-end-mentorship .er-hint-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--text3); opacity: .6; transition: background var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std), opacity var(--dur-base) var(--ease-std); }
 #page-end-mentorship .er-hint.is-ok { color: var(--text2); }
 #page-end-mentorship .er-hint.is-ok .er-hint-dot { background: var(--success); opacity: 1; box-shadow: 0 0 10px rgba(91, 173, 122, 0.7); }
 #page-end-mentorship .er-count { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; }
@@ -14000,7 +14022,7 @@ body.kb-open #page-new-ticket.active { flex: 0 0 auto; height: calc(var(--app-he
   min-height: 38px; padding: 0 15px; border-radius: 999px; cursor: pointer;
   font: 700 var(--fs-sm) var(--font-body); color: var(--text2);
   background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.10);
-  transition: transform .12s ease, background .15s ease, border-color .15s ease, color .15s ease;
+  transition: transform var(--dur-instant) var(--ease-std), background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
 #page-new-ticket .nt-chip:active { transform: scale(0.96); }
 #page-new-ticket .nt-chip.active {
@@ -14099,7 +14121,7 @@ body.kb-open #page-apply-mentor.active { flex: 0 0 auto; height: calc(var(--app-
   min-height: 38px; padding: 0 15px; border-radius: 999px; cursor: pointer;
   font: 700 var(--fs-sm) var(--font-body); color: var(--text2);
   background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.10);
-  transition: transform .12s ease, background .15s ease, border-color .15s ease, color .15s ease;
+  transition: transform var(--dur-instant) var(--ease-std), background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
 #page-apply-mentor .ma-chip { flex: 1 1 0; min-width: 0; }
 #page-apply-mentor .ma-chip:active { transform: scale(0.96); }
@@ -14233,7 +14255,7 @@ body.kb-open #page-apply-mentor textarea.ma-input { min-height: 104px; }
   transform: translate3d(-50%, calc(var(--ptr-y, 0px) - 64px), 0);
   will-change: transform, opacity;
 }
-.ptr.is-animating { transition: transform 0.28s var(--ease-premium), opacity 0.2s ease; }
+.ptr.is-animating { transition: transform 0.28s var(--ease-premium), opacity var(--dur-base) var(--ease-std); }
 .ptr-badge {
   width: 44px; height: 44px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
@@ -14241,7 +14263,7 @@ body.kb-open #page-apply-mentor textarea.ma-input { min-height: 104px; }
   background: var(--bg2);
   border: 1px solid rgba(201, 168, 76, 0.45);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
 }
 .ptr-ring { transform: rotate(var(--ptr-r, 0deg)); }
 .ptr.is-armed .ptr-badge {
@@ -14293,7 +14315,7 @@ body.kb-open #page-apply-mentor textarea.ma-input { min-height: 104px; }
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  transition: transform 0.15s ease, border-color 0.2s ease;
+  transition: transform var(--dur-fast) var(--ease-std), border-color var(--dur-base) var(--ease-std);
 }
 .ticket-card-premium::before { display: none; }
 .ticket-card-premium:hover { transform: none; border-color: rgba(201, 168, 76, 0.3); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
@@ -14471,7 +14493,7 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
   border: 0; border-radius: 50%; cursor: pointer;
   background: linear-gradient(145deg, var(--gold), #a07020);
   box-shadow: 0 3px 12px rgba(201, 168, 76, 0.35);
-  transition: transform 0.15s var(--ease-spring), box-shadow 0.15s, opacity 0.15s;
+  transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast), opacity var(--dur-fast);
 }
 .ticket-send-btn svg { width: 19px; height: 19px; stroke: #1a1200; transform: translateX(1px); }
 .ticket-send-btn:active { transform: scale(0.93); }
@@ -14494,7 +14516,7 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 #requestDeclineModal .req-reason textarea { resize: none; min-height: 88px; border-radius: 18px; }
 #requestDeclineModal .req-reason-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-xs); color: var(--text3); }
 #requestDeclineModal .req-reason-hint { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-#requestDeclineModal .req-reason-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--text3); opacity: .6; transition: background .2s ease, box-shadow .2s ease, opacity .2s ease; }
+#requestDeclineModal .req-reason-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--text3); opacity: .6; transition: background var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std), opacity var(--dur-base) var(--ease-std); }
 #requestDeclineModal .req-reason-hint.is-ok { color: var(--text2); }
 #requestDeclineModal .req-reason-hint.is-ok .req-reason-dot { background: var(--success); opacity: 1; box-shadow: 0 0 10px rgba(91, 173, 122, 0.7); }
 #requestDeclineModal .req-reason-count { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; }
@@ -14552,7 +14574,7 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 .ch-head .ps-title { margin: 0; overflow-wrap: anywhere; }
 .ch-sub { margin: 6px 0 2px; }
 .ch-body { display: flex; flex-direction: column; gap: 12px; }
-.ch-row { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; gap: 14px; transition: transform 0.15s ease, border-color 0.2s ease; }
+.ch-row { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; gap: 14px; transition: transform var(--dur-fast) var(--ease-std), border-color var(--dur-base) var(--ease-std); }
 .ch-row:active { transform: scale(0.985); }
 .ch-row:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
 .ch-row .ps-row-title { overflow-wrap: anywhere; }
@@ -14569,13 +14591,13 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 .keep-copy {
   display: flex; align-items: center; gap: 12px; margin: 8px 0 2px; padding: 10px 12px; text-align: left; cursor: pointer;
   border-radius: 18px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08);
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std);
 }
 .keep-copy:has(input:checked) { background: linear-gradient(160deg, rgba(201, 168, 76, 0.1), rgba(201, 168, 76, 0.03)); border-color: rgba(201, 168, 76, 0.35); }
 .keep-copy:has(input:focus-visible) { outline: 2px solid var(--gold-light); outline-offset: 2px; }
 .keep-copy-ico {
   flex: none; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: rgba(255, 255, 255, 0.06); color: var(--text3); transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  background: rgba(255, 255, 255, 0.06); color: var(--text3); transition: background var(--dur-base) var(--ease-std), color var(--dur-base) var(--ease-std), box-shadow var(--dur-base) var(--ease-std);
 }
 .keep-copy:has(input:checked) .keep-copy-ico { background: rgba(201, 168, 76, 0.18); color: var(--gold-light); box-shadow: inset 0 0 0 1px rgba(201, 168, 76, 0.3); }
 .keep-copy-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -14604,12 +14626,12 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 .ac-panel { --ac-remote: 0; --ac-local: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 24px; text-align: center; color: var(--text, #f0ede4); }
 .ac-ring { border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(201,168,76,.2); }
 .ac-ring--out { width: 220px; height: 220px; }
-.ac-ring--mid { width: 168px; height: 168px; border-color: rgba(201,168,76,.4); background: rgba(201,168,76,.05); transition: transform .12s linear; transform: scale(calc(1 + var(--ac-remote) * .08)); }
+.ac-ring--mid { width: 168px; height: 168px; border-color: rgba(201,168,76,.4); background: rgba(201,168,76,.05); transition: transform var(--dur-instant) linear; transform: scale(calc(1 + var(--ac-remote) * .08)); }
 .ac-avatar { width: 116px; height: 116px; border-radius: 50%; border: 1px solid rgba(201,168,76,.7); background: rgba(201,168,76,.12); color: #e8c96b; display: flex; align-items: center; justify-content: center; }
 .ac-who { font-size: 22px; font-weight: 900; }
 .ac-line { min-height: 20px; font-size: 13px; line-height: 1.5; color: #b5b0a3; max-width: 32ch; text-wrap: pretty; }
-.ac-meter { display: flex; align-items: flex-end; gap: 3px; height: 18px; opacity: 0; transition: opacity .2s; color: #7fd39f; }
-.ac-meter i { width: 4px; border-radius: 2px; background: currentColor; height: 6px; transition: height .12s; }
+.ac-meter { display: flex; align-items: flex-end; gap: 3px; height: 18px; opacity: 0; transition: opacity var(--dur-base); color: #7fd39f; }
+.ac-meter i { width: 4px; border-radius: 2px; background: currentColor; height: 6px; transition: height var(--dur-instant); }
 .ac-panel.is-speaking .ac-meter { opacity: 1; }
 .ac-panel.is-speaking .ac-meter i:nth-child(1) { height: 8px; } .ac-panel.is-speaking .ac-meter i:nth-child(2) { height: 16px; }
 .ac-panel.is-speaking .ac-meter i:nth-child(3) { height: 18px; } .ac-panel.is-speaking .ac-meter i:nth-child(4) { height: 11px; }
@@ -15063,14 +15085,14 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 .streak-card-hero:not(.is-streak-active):not(.streak-celebrate) .streak-flame { animation: none; }
 
 /* 8. Topic chips pop when picked. */
-.chip-pop { animation: chipPop .32s cubic-bezier(.34, 1.56, .64, 1); }
+.chip-pop { animation: chipPop .32s var(--ease-spring); }
 @keyframes chipPop { 0% { transform: scale(.94); } 55% { transform: scale(1.05); } 100% { transform: scale(1); } }
 
 /* 7. Success check (mentor application, end mentorship): replaces the plain toast. */
 .ok-pop { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: okFade .2s ease both; }
 .ok-pop.is-out { animation: okFadeOut .4s ease both; }
 .ok-pop-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 28px; max-width: min(300px, 82vw); text-align: center;
-  background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-gold, 0 10px 40px rgba(0,0,0,.45)); animation: okCard .4s cubic-bezier(.34, 1.56, .64, 1) both; }
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-gold, 0 10px 40px rgba(0,0,0,.45)); animation: okCard .4s var(--ease-spring) both; }
 .ok-pop-svg { width: 56px; height: 56px; stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .ok-pop-ring, .ok-pop-tick { stroke-dasharray: 1; stroke-dashoffset: 1; animation: okDraw .5s ease-out .1s forwards; }
 .ok-pop-tick { animation-duration: .35s; animation-delay: .45s; }
@@ -15105,3 +15127,6 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
   .ac-panel.is-speaking .ac-avatar::after { animation: none; opacity: .6; }
   .ac-panel.is-connecting:not(.is-speaking) .ac-meter i { animation: none; height: 10px; }
 }
+
+/* Telegram MainButton is showing: hide the in-page copy of the same action. */
+.tg-main-hidden { display: none !important; }

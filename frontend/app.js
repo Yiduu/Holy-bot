@@ -1045,10 +1045,19 @@ const THEME_ICON_MOON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" heig
 // its own header/bottom bars change with the theme instead of staying dark.
 const THEME_BG = { dark: '#0D0F14', light: '#F4F1EA' };
 
-function setTheme(theme) {
+// A theme counts as the user's own choice once they have used the toggle (or had
+// picked light before auto-follow existed). Until then the app follows Telegram.
+function isThemeManual() {
+  try { return localStorage.getItem('theme_user') === '1' || localStorage.getItem('theme') === 'light'; } catch { return false; }
+}
+function telegramScheme() {
+  const tg = window.Telegram?.WebApp;
+  return tg && tg.initData ? tg.colorScheme : null;
+}
+function setTheme(theme, persist = false) {
   const root = document.documentElement;
   root.setAttribute('data-theme', theme);
-  try { localStorage.setItem('theme', theme); } catch { }
+  if (persist) { try { localStorage.setItem('theme', theme); localStorage.setItem('theme_user', '1'); } catch { } }
   const icon = theme === 'light' ? THEME_ICON_MOON : THEME_ICON_SUN;
   document.querySelectorAll('.theme-btn .theme-icon-svg').forEach(el => el.innerHTML = icon);
   const tg = window.Telegram?.WebApp;
@@ -1056,6 +1065,7 @@ function setTheme(theme) {
     const c = THEME_BG[theme] || THEME_BG.dark;
     try { tg.setHeaderColor?.(c); tg.setBackgroundColor?.(c); tg.setBottomBarColor?.(c); } catch { }
   }
+  window.TgNative?.refresh?.();
   if (typeof rebuildChart === 'function') {
     requestAnimationFrame(rebuildChart);
   }
@@ -1077,7 +1087,7 @@ function toggleTheme() {
 
   const flip = () => {
     root.classList.add('theme-switching');
-    setTheme(next);
+    setTheme(next, true);
     void root.offsetWidth; // apply new values with transitions disabled
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
   };
@@ -1099,7 +1109,7 @@ function toggleTheme() {
     setTimeout(() => { veil.remove(); _themeBusy = false; }, 220);
   }, 130);
 }
-setTheme(localStorage.getItem('theme') || 'dark');
+setTheme(isThemeManual() ? (localStorage.getItem('theme') || 'dark') : (telegramScheme() || localStorage.getItem('theme') || 'dark'));
 
 // ─── Telegram chrome: fullscreen + native Back button ────────────
 // Close / minimise / ⋮ are drawn by Telegram, not by us. Fullscreen (Bot API 8.0+,
@@ -1122,6 +1132,17 @@ function setupTelegramChrome(tg) {
   };
   ['fullscreenChanged', 'safeAreaChanged', 'contentSafeAreaChanged'].forEach(ev => tg.onEvent?.(ev, sync));
   sync();
+
+  // Follow Telegram's light/dark switch while the user has not picked a theme themselves
+  tg.onEvent?.('themeChanged', () => {
+    const next = tg.colorScheme;
+    if (isThemeManual() || !next || next === document.documentElement.getAttribute('data-theme')) return;
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+    setTheme(next);
+    void root.offsetWidth;
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
+  });
 
   if (tg.BackButton && tg.isVersionAtLeast?.('6.1')) {
     tg.BackButton.onClick(handleTelegramBack);
@@ -1945,6 +1966,7 @@ function navigate(page) {
 
   updateSessionsBadge();
   syncTelegramBack();
+  window.TgNative?.onPage?.(page);
 }
 
 // ─── Floating Action Button (FAB) ────────────────────────────
@@ -4176,6 +4198,7 @@ function showAppPageQuiet(page, navId) {
   $(navId)?.classList.add('active');
   updateFab();
   syncTelegramBack();
+  window.TgNative?.onPage?.(page);
 }
 
 function openMentorSheet(id) {   // name kept: every "open this mentor" caller still works
