@@ -1,0 +1,147 @@
+diff --git a/frontend/app.js b/frontend/app.js
+index e8f9b01..aa46c49 100644
+--- a/frontend/app.js
++++ b/frontend/app.js
+@@ -2366,7 +2366,7 @@ function showStep(step) {
+   });
+ 
+   const count = $('obStepCount');
+-  if (count) count.textContent = `${step + 1}/${ONBOARDING_TOTAL_STEPS}`;
++  if (count) count.textContent = t('ob_step_of').replace('{n}', step + 1).replace('{total}', ONBOARDING_TOTAL_STEPS);
+ 
+   const backBtn = $('obBackBtn');
+   if (backBtn) backBtn.classList.toggle('hidden', step === 0);
+diff --git a/frontend/index.html b/frontend/index.html
+index cbf17ce..3683ba8 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -15,7 +15,7 @@
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
+   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
+   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
+-  <link rel="stylesheet" href="styles.css?v=4.0" />
++  <link rel="stylesheet" href="styles.css?v=4.1" />
+   <link rel="stylesheet" href="goals.css?v=1.6" />
+   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
+   <link rel="stylesheet" href="chat-media.css?v=1.0" />
+@@ -2582,7 +2582,7 @@
+   </div>
+ 
+   <script src="ethiopian-calendar.js?v=1.0"></script>
+-  <script src="locales.js?v=2.2"></script>
++  <script src="locales.js?v=2.3"></script>
+   <script src="app.js?v=4.6"></script>
+   <script src="goals.js?v=1.6"></script>
+   <script src="guest-mode.js?v=1.4"></script>
+diff --git a/frontend/locales.js b/frontend/locales.js
+index ae7abff..692a374 100644
+--- a/frontend/locales.js
++++ b/frontend/locales.js
+@@ -278,6 +278,7 @@ const I18N = {
+     // ========== ONBOARDING / REGISTRATION (new user sign-up flow) ==========
+     "ob_tagline": "A safe space for your journey",
+     "ob_begin_journey": "Get started",
++    "ob_step_of": "{n} of {total}",
+     "ob_welcome_title": "Some things are easier to say to someone who listens.",
+     "ob_welcome_body": "Holy Counseling matches you with a mentor you can talk to in private. None of your personal information is shared.",
+     "ob_sex_question": "What's your sex?",
+@@ -1245,6 +1246,7 @@ const I18N = {
+     // ========== ONBOARDING / REGISTRATION (new user sign-up flow) ==========
+     "ob_tagline": "የጉዞዎ ደህንነቱ የተጠበቀ ቦታ",
+     "ob_begin_journey": "እንጀምር",
++    "ob_step_of": "{n} ከ {total}",
+     "ob_welcome_title": "አንዳንድ ችግሮች ለሚያዳምጥዎት ሲያካፍሉ ይቀላል",
+     "ob_welcome_body": "ሆሊ ካውንስሊንግ በግል ከምታወሩት አማካሪ ጋር ያገናኝዎታል። ምንም አይነት የግል መረጃዎ አይጋራም",
+     "ob_sex_question": "ጾታዎ ምንድን ነው?",
+diff --git a/frontend/styles.css b/frontend/styles.css
+index 94ad6a0..fbfcbb4 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -14793,3 +14793,87 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+   #onboarding .ob-returning { margin-top: 0; }
+ }
+ @media (max-height: 560px) { #onboarding .ob-welcome-body { display: none; } }
++
++/* ═══ Onboarding: Holy Helper design pass ═══
++   Welcome: logo and EN/አማ + theme share the top row (no progress bar yet), gold art panel,
++   left-aligned copy. Steps 2-7: back arrow + 7-segment progress bar + "2 of 7", plain
++   left-aligned headings (no icon tile), nickname field with a gold border, pill topic chips.
++   Logic is untouched; this only restyles the existing elements. */
++
++/* Welcome: controls move up beside the logo; stepper and count are hidden */
++#onboarding.on-welcome .onboarding-topbar {
++  position: absolute; top: calc(var(--safe-top) + 14px); right: 16px; margin: 0; z-index: 2;
++}
++#onboarding.on-welcome .onboarding-stepper,
++#onboarding.on-welcome .ob-step-count,
++#onboarding.on-welcome .ob-back-btn { display: none; }
++#onboarding.on-welcome .onboarding-card { padding-top: 0; }
++#onboarding.on-welcome .ob-hero { min-height: 44px; align-items: center; }
++#onboarding .ob-welcome-art { background: #E8C96B; }
++#onboarding .ob-welcome-art img { opacity: .58; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
++#onboarding .ob-returning { justify-content: flex-start; text-align: left; }
++@media (min-height: 760px) {
++  #onboarding .ob-welcome-title { font-size: clamp(1.6rem, 8.2vw, 2rem); }
++  #onboarding .ob-welcome-body { font-size: var(--fs-base); line-height: 1.6; }
++}
++
++/* Later steps: language/theme live on the welcome page only */
++#onboarding:not(.on-welcome) .ob-quick-controls { display: none; }
++#onboarding .ob-back-btn { background: transparent; border: 0; box-shadow: none; width: 44px; height: 44px; flex: 0 0 44px; }
++
++/* 7-segment progress bar (same dots, same click handlers) */
++#onboarding .onboarding-stepper { flex: 1; }
++#onboarding .stepper-track { display: none; }
++#onboarding .stepper-dots { display: flex; gap: 5px; justify-content: stretch; }
++#onboarding .stepper-dot,
++#onboarding .stepper-dot.active,
++#onboarding .stepper-dot.done {
++  flex: 1; width: auto; height: 4px; border: 0; border-radius: 2px; box-shadow: none;
++  background: rgba(240, 237, 228, 0.16);
++}
++[data-theme="light"] #onboarding .stepper-dot { background: rgba(26, 23, 20, 0.14); }
++#onboarding .stepper-dot.active,
++#onboarding .stepper-dot.done { background: var(--gold); }
++#onboarding .ob-step-count { color: var(--text2); font-size: 13px; letter-spacing: 0; min-width: 0; white-space: nowrap; }
++
++/* Headings: big, left-aligned, no icon tile */
++#onboarding .step-intro-icon { display: none; }
++#onboarding .step-intro-header { display: block; margin: 14px 0 22px; }
++#onboarding .step-intro-title {
++  margin: 0 0 12px; font-size: clamp(1.6rem, 8.2vw, 2rem); font-weight: 900;
++  line-height: 1.25; letter-spacing: 0.015em; text-wrap: balance;
++}
++#onboarding .step-intro-desc { font-size: var(--fs-base); line-height: 1.6; color: var(--text2); }
++
++/* Nickname field */
++#onboarding .form-control-ob {
++  height: 58px; border-radius: 14px; font-size: 19px; font-weight: 700;
++  background: var(--bg2); border: 2px solid var(--gold); box-shadow: none;
++}
++#onboarding .form-control-ob:focus { box-shadow: var(--shadow-gold); }
++
++/* Topic search + pill chips */
++#onboarding .topic-search-input { height: 48px; border-radius: 14px; background: var(--bg2); }
++#onboarding .topics-chips-list { display: flex; flex-wrap: wrap; gap: 10px; }
++#onboarding .topic-chip {
++  flex: 0 0 auto; width: auto; flex-direction: row; justify-content: center; align-items: center;
++  min-height: 40px; padding: 0 14px; gap: 8px; border-radius: 24px;
++  background: var(--bg2); border: 1px solid var(--border-dim); color: var(--text2); box-shadow: none;
++}
++#onboarding .topic-chip .chip-icon { display: none; }
++#onboarding .topic-chip .chip-name { font-size: var(--fs-sm); font-weight: 400; color: inherit; }
++#onboarding .topic-chip .chip-check-badge {
++  position: static; display: none; width: 16px; height: 16px; background: none; border: 0; box-shadow: none; color: #1A1200;
++}
++#onboarding .topic-chip .chip-check-badge svg { width: 16px; height: 16px; }
++#onboarding .topic-chip.active {
++  background: linear-gradient(135deg, var(--gold), #A87C2A); border-color: var(--gold); color: #1A1200;
++  box-shadow: var(--shadow-gold), 0 4px 12px rgba(201, 168, 76, 0.2);
++}
++#onboarding .topic-chip.active .chip-name { font-weight: 700; color: #1A1200; }
++#onboarding .topic-chip.active .chip-check-badge { display: inline-flex; }
++
++/* Topbar Back button is the way back; Continue takes the full width */
++#onboarding .button-group-ob > .btn-ob-ghost { display: none; }
++#onboarding .button-group-ob > .ob-btn-next { width: 100%; flex: 1 1 100%; min-height: 52px; }
++#onboarding.on-welcome .onboarding-logo-img { height: 56px; }

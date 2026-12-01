@@ -14793,3 +14793,87 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
   #onboarding .ob-returning { margin-top: 0; }
 }
 @media (max-height: 560px) { #onboarding .ob-welcome-body { display: none; } }
+
+/* ═══ Onboarding: Holy Helper design pass ═══
+   Welcome: logo and EN/አማ + theme share the top row (no progress bar yet), gold art panel,
+   left-aligned copy. Steps 2-7: back arrow + 7-segment progress bar + "2 of 7", plain
+   left-aligned headings (no icon tile), nickname field with a gold border, pill topic chips.
+   Logic is untouched; this only restyles the existing elements. */
+
+/* Welcome: controls move up beside the logo; stepper and count are hidden */
+#onboarding.on-welcome .onboarding-topbar {
+  position: absolute; top: calc(var(--safe-top) + 14px); right: 16px; margin: 0; z-index: 2;
+}
+#onboarding.on-welcome .onboarding-stepper,
+#onboarding.on-welcome .ob-step-count,
+#onboarding.on-welcome .ob-back-btn { display: none; }
+#onboarding.on-welcome .onboarding-card { padding-top: 0; }
+#onboarding.on-welcome .ob-hero { min-height: 44px; align-items: center; }
+#onboarding .ob-welcome-art { background: #E8C96B; }
+#onboarding .ob-welcome-art img { opacity: .58; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
+#onboarding .ob-returning { justify-content: flex-start; text-align: left; }
+@media (min-height: 760px) {
+  #onboarding .ob-welcome-title { font-size: clamp(1.6rem, 8.2vw, 2rem); }
+  #onboarding .ob-welcome-body { font-size: var(--fs-base); line-height: 1.6; }
+}
+
+/* Later steps: language/theme live on the welcome page only */
+#onboarding:not(.on-welcome) .ob-quick-controls { display: none; }
+#onboarding .ob-back-btn { background: transparent; border: 0; box-shadow: none; width: 44px; height: 44px; flex: 0 0 44px; }
+
+/* 7-segment progress bar (same dots, same click handlers) */
+#onboarding .onboarding-stepper { flex: 1; }
+#onboarding .stepper-track { display: none; }
+#onboarding .stepper-dots { display: flex; gap: 5px; justify-content: stretch; }
+#onboarding .stepper-dot,
+#onboarding .stepper-dot.active,
+#onboarding .stepper-dot.done {
+  flex: 1; width: auto; height: 4px; border: 0; border-radius: 2px; box-shadow: none;
+  background: rgba(240, 237, 228, 0.16);
+}
+[data-theme="light"] #onboarding .stepper-dot { background: rgba(26, 23, 20, 0.14); }
+#onboarding .stepper-dot.active,
+#onboarding .stepper-dot.done { background: var(--gold); }
+#onboarding .ob-step-count { color: var(--text2); font-size: 13px; letter-spacing: 0; min-width: 0; white-space: nowrap; }
+
+/* Headings: big, left-aligned, no icon tile */
+#onboarding .step-intro-icon { display: none; }
+#onboarding .step-intro-header { display: block; margin: 14px 0 22px; }
+#onboarding .step-intro-title {
+  margin: 0 0 12px; font-size: clamp(1.6rem, 8.2vw, 2rem); font-weight: 900;
+  line-height: 1.25; letter-spacing: 0.015em; text-wrap: balance;
+}
+#onboarding .step-intro-desc { font-size: var(--fs-base); line-height: 1.6; color: var(--text2); }
+
+/* Nickname field */
+#onboarding .form-control-ob {
+  height: 58px; border-radius: 14px; font-size: 19px; font-weight: 700;
+  background: var(--bg2); border: 2px solid var(--gold); box-shadow: none;
+}
+#onboarding .form-control-ob:focus { box-shadow: var(--shadow-gold); }
+
+/* Topic search + pill chips */
+#onboarding .topic-search-input { height: 48px; border-radius: 14px; background: var(--bg2); }
+#onboarding .topics-chips-list { display: flex; flex-wrap: wrap; gap: 10px; }
+#onboarding .topic-chip {
+  flex: 0 0 auto; width: auto; flex-direction: row; justify-content: center; align-items: center;
+  min-height: 40px; padding: 0 14px; gap: 8px; border-radius: 24px;
+  background: var(--bg2); border: 1px solid var(--border-dim); color: var(--text2); box-shadow: none;
+}
+#onboarding .topic-chip .chip-icon { display: none; }
+#onboarding .topic-chip .chip-name { font-size: var(--fs-sm); font-weight: 400; color: inherit; }
+#onboarding .topic-chip .chip-check-badge {
+  position: static; display: none; width: 16px; height: 16px; background: none; border: 0; box-shadow: none; color: #1A1200;
+}
+#onboarding .topic-chip .chip-check-badge svg { width: 16px; height: 16px; }
+#onboarding .topic-chip.active {
+  background: linear-gradient(135deg, var(--gold), #A87C2A); border-color: var(--gold); color: #1A1200;
+  box-shadow: var(--shadow-gold), 0 4px 12px rgba(201, 168, 76, 0.2);
+}
+#onboarding .topic-chip.active .chip-name { font-weight: 700; color: #1A1200; }
+#onboarding .topic-chip.active .chip-check-badge { display: inline-flex; }
+
+/* Topbar Back button is the way back; Continue takes the full width */
+#onboarding .button-group-ob > .btn-ob-ghost { display: none; }
+#onboarding .button-group-ob > .ob-btn-next { width: 100%; flex: 1 1 100%; min-height: 52px; }
+#onboarding.on-welcome .onboarding-logo-img { height: 56px; }

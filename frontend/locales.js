@@ -278,6 +278,7 @@ const I18N = {
     // ========== ONBOARDING / REGISTRATION (new user sign-up flow) ==========
     "ob_tagline": "A safe space for your journey",
     "ob_begin_journey": "Get started",
+    "ob_step_of": "{n} of {total}",
     "ob_welcome_title": "Some things are easier to say to someone who listens.",
     "ob_welcome_body": "Holy Counseling matches you with a mentor you can talk to in private. None of your personal information is shared.",
     "ob_sex_question": "What's your sex?",
@@ -1245,6 +1246,7 @@ const I18N = {
     // ========== ONBOARDING / REGISTRATION (new user sign-up flow) ==========
     "ob_tagline": "የጉዞዎ ደህንነቱ የተጠበቀ ቦታ",
     "ob_begin_journey": "እንጀምር",
+    "ob_step_of": "{n} ከ {total}",
     "ob_welcome_title": "አንዳንድ ችግሮች ለሚያዳምጥዎት ሲያካፍሉ ይቀላል",
     "ob_welcome_body": "ሆሊ ካውንስሊንግ በግል ከምታወሩት አማካሪ ጋር ያገናኝዎታል። ምንም አይነት የግል መረጃዎ አይጋራም",
     "ob_sex_question": "ጾታዎ ምንድን ነው?",

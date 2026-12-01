@@ -2366,7 +2366,7 @@ function showStep(step) {
   });
 
   const count = $('obStepCount');
-  if (count) count.textContent = `${step + 1}/${ONBOARDING_TOTAL_STEPS}`;
+  if (count) count.textContent = t('ob_step_of').replace('{n}', step + 1).replace('{total}', ONBOARDING_TOTAL_STEPS);
 
   const backBtn = $('obBackBtn');
   if (backBtn) backBtn.classList.toggle('hidden', step === 0);
