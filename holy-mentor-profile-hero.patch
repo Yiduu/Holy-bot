@@ -1,0 +1,272 @@
+diff --git a/frontend/app.js b/frontend/app.js
+index b528fec..dfa3535 100644
+--- a/frontend/app.js
++++ b/frontend/app.js
+@@ -4109,7 +4109,6 @@ function renderMentorProfilePage(id) {
+   const photoAttr = m.photo_file_id
+     ? `data-avatar-tid="${m.telegram_id}" data-avatar-v="${m.photo_updated_at || ''}" onclick="viewAvatar(this)"`
+     : '';
+-  const tab = (mentorProfileTab === 'topics' && topics.length) ? 'topics' : 'about';
+ 
+   // Age + sex: the first facts a mentee wants, so they sit directly under the name.
+   const ageTxt = (m.age_range || '').trim();
+@@ -4135,63 +4134,68 @@ function renderMentorProfilePage(id) {
+     : `<button class="btn btn-outline" onclick="openChat('${id}')">${MC_ICON_MSG} ${t('btn_message')}</button>
+        ${mentorActionHtml(m, true)}`;
+ 
+-  // Gold = the one thing to read first: specialization when there is one, otherwise the bio.
+-  const aboutCards = mpInfoCard({ icon: MP_ICONS.user, label: t('sheet_about'), text: bio, gold: !spec, para: true });
++  // Hero photo, full width. With no photo the monogram stays (gold on a dark gradient).
++  const initial = escapeHtml(name.charAt(0).toUpperCase());
++  const photo = m.photo_file_id
++    ? `<button type="button" class="mpx-photo" aria-label="${escapeHtml(name)}" ${photoAttr}>${initial}</button>`
++    : `<div class="mpx-photo" role="img" aria-label="${escapeHtml(name)}">${initial}</div>`;
++
++  // Three quick facts in one card: rating, availability, shared topics.
++  const hasRating = ratingNum > 0 && ratingCount > 0;
++  const starSvg = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>';
++  const statCells = [
++    `<div class="mpx-st"><b class="gold">${hasRating ? `${starSvg}${ratingNum.toFixed(1)} <small>(${ratingCount})</small>` : '—'}</b><span>${escapeHtml(hasRating ? t('mp_stat_rating') : t('no_ratings_yet'))}</span></div>`,
++    `<div class="mpx-st"><b class="mp-avail ${isMine ? '' : st.cls}">${escapeHtml(isMine ? t('active_mentorship_label') : st.text)}</b><span>${escapeHtml(t('mp_label_availability'))}</span></div>`,
++    n ? `<div class="mpx-st"><b class="gold">${n}</b><span>${escapeHtml(t('mp_stat_match'))}</span></div>` : '',
++  ].join('');
+ 
+-  const topicCards = topics.map(tp => {
+-    const mine = tp.id != null && myMentorTopicIds.has(Number(tp.id));
+-    return `
+-      <div class="profile-menu-item mp-info mp-topic${mine ? ' pm-gold' : ''}">
+-        <span class="profile-menu-icon">${mine ? MP_ICONS.check : MP_ICONS.tag}</span>
+-        <span class="profile-menu-label">${escapeHtml(topicLabel(tp))}</span>
+-        ${mine ? `<span class="mp-mine-chip">${t('mp_matches_you')}</span>` : ''}
+-      </div>`;
+-  }).join('');
++  const topicCard = topics.length ? `
++    <div class="profile-menu-item mp-info mp-para mpx-topics">
++      <span class="mp-para-head">
++        <span class="profile-menu-icon">${MP_ICONS.tag}</span>
++        <span class="mp-info-label">${escapeHtml(t('sheet_topics'))}</span>
++      </span>
++      <div class="mpx-chips">${topics.map(tp => {
++        const mine = tp.id != null && myMentorTopicIds.has(Number(tp.id));
++        return `<span class="mpx-chip${mine ? ' m' : ''}">${mine ? smallIco(MP_ICONS.check) : ''}${escapeHtml(topicLabel(tp))}</span>`;
++      }).join('')}</div>
++    </div>` : '';
+ 
+   body.innerHTML = `
+-    <div class="profile-hero mp-hero">
+-      <div class="avatar-preview-wrap">
+-        <div class="avatar-preview avatar-preview-xl" ${photoAttr}>${escapeHtml(name.charAt(0).toUpperCase())}</div>
+-        ${m.is_online ? '<span class="mp-online-dot"></span>' : ''}
+-      </div>
+-      <div class="profile-hero-name">${escapeHtml(name)}</div>
+-      <div class="profile-hero-rating" style="display:flex">${renderProfileRating(ratingNum, ratingCount)}</div>
+-      ${facts}
+-    </div>
+-
+-    ${spec ? `<nav class="profile-menu-list mp-panel" aria-label="${escapeHtml(t('sheet_specialization'))}">
+-      ${mpInfoCard({ icon: MP_ICONS.book, label: t('sheet_specialization'), text: spec, gold: true, para: true })}
+-    </nav>` : ''}
+-
+-    <div class="mp-meta">
+-      <span class="mp-avail ${isMine ? '' : st.cls}">${escapeHtml(isMine ? t('active_mentorship_label') : st.text)}</span>
+-      ${n ? `<span class="mp-match">${smallIco(MP_ICONS.spark)}${escapeHtml(t('match_topics', { n }))}</span>` : ''}
++    <div class="mpx-hero">
++      ${photo}
++      <div class="mpx-scrim" aria-hidden="true"></div>
++      ${m.is_online ? `<span class="mpx-live"><i></i>${escapeHtml(t('status_online'))}</span>` : ''}
+     </div>
+-
+-    <div class="mp-actions">${actions}</div>
+-
+-    ${topics.length ? `
+-    <div class="profile-tabs" role="tablist">
+-      <button type="button" id="mpTabAbout" class="profile-tab${tab === 'about' ? ' active' : ''}" role="tab" aria-selected="${tab === 'about'}" onclick="switchMentorProfileTab('about')">
+-        ${MP_ICONS.user.replace('<svg ', '<svg width="18" height="18" ')}<span>${t('sheet_about')}</span>
+-      </button>
+-      <button type="button" id="mpTabTopics" class="profile-tab${tab === 'topics' ? ' active' : ''}" role="tab" aria-selected="${tab === 'topics'}" onclick="switchMentorProfileTab('topics')">
+-        ${MP_ICONS.tag.replace('<svg ', '<svg width="18" height="18" ')}<span>${t('sheet_topics')}</span>
+-      </button>
+-    </div>` : ''}
+-
+-    <div id="mpPaneAbout" class="profile-pane${tab === 'about' ? ' active' : ''}">
+-      <nav class="profile-menu-list" aria-label="${escapeHtml(t('sheet_about'))}">
+-        ${aboutCards}
++    <div class="mpx-sheet">
++      <h1 class="mpx-name">${escapeHtml(name)}</h1>
++      ${facts}
++      <nav class="profile-menu-list mpx-cards" aria-label="${escapeHtml(name)}">
++        ${spec ? mpInfoCard({ icon: MP_ICONS.book, label: t('sheet_specialization'), text: spec, gold: true, para: true }) : ''}
++        <div class="profile-menu-item mp-info mpx-stats">${statCells}</div>
++        ${mpInfoCard({ icon: MP_ICONS.user, label: t('sheet_about'), text: bio, gold: !spec, para: true })}
++        ${topicCard}
+       </nav>
++      <div class="mp-actions mpx-actions${isMine ? ' mine' : ''}">${actions}</div>
+     </div>
+-
+-    ${topics.length ? `
+-    <div id="mpPaneTopics" class="profile-pane${tab === 'topics' ? ' active' : ''}">
+-      <nav class="profile-menu-list" aria-label="${escapeHtml(t('sheet_topics'))}">${topicCards}</nav>
+-    </div>` : ''}
+   `;
+   hydrateAvatars(body);
++  syncMpHeader();
++}
++
++// The Back / Save buttons float over the photo; once the photo has scrolled away the
++// header gets a solid background so the buttons never sit on top of text.
++function syncMpHeader() {
++  const page = $('page-mentor-profile');
++  const sc = page?.querySelector('.page-content');
++  if (!page || !sc) return;
++  if (!sc.dataset.mpxScroll) {
++    sc.dataset.mpxScroll = '1';
++    sc.addEventListener('scroll', syncMpHeader, { passive: true });
++  }
++  const hero = sc.querySelector('.mpx-hero');
++  const limit = Math.max(120, (hero?.offsetHeight || 320) - 110);
++  page.classList.toggle('mpx-scrolled', sc.scrollTop > limit);
+ }
+ 
+ function switchMentorProfileTab(tab) {
+diff --git a/frontend/index.html b/frontend/index.html
+index ed26ee9..2e24752 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -15,7 +15,7 @@
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
+   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
+   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
+-  <link rel="stylesheet" href="styles.css?v=4.6" />
++  <link rel="stylesheet" href="styles.css?v=4.7" />
+   <link rel="stylesheet" href="goals.css?v=1.7" />
+   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
+   <link rel="stylesheet" href="chat-media.css?v=1.0" />
+@@ -2651,8 +2651,8 @@
+   </div>
+ 
+   <script src="ethiopian-calendar.js?v=1.0"></script>
+-  <script src="locales.js?v=2.3"></script>
+-  <script src="app.js?v=4.7"></script>
++  <script src="locales.js?v=2.4"></script>
++  <script src="app.js?v=4.8"></script>
+   <script src="telegram-native.js?v=1.0"></script>
+   <script src="goals.js?v=1.6"></script>
+   <script src="guest-mode.js?v=1.4"></script>
+diff --git a/frontend/locales.js b/frontend/locales.js
+index 692a374..b231cc4 100644
+--- a/frontend/locales.js
++++ b/frontend/locales.js
+@@ -124,6 +124,7 @@ const I18N = {
+     "mp_stat_reviews": "Reviews",
+     "mp_stat_spots": "Spots open",
+     "mp_matches_you": "Matches you",
++    "mp_stat_match": "Shared topics",
+     "your_mentor_label": "Your mentor",
+     "status_online": "Online now",
+     "status_offline": "Offline",
+@@ -1096,6 +1097,7 @@ const I18N = {
+     "mp_stat_reviews": "ግምገማዎች",
+     "mp_stat_spots": "ክፍት ቦታ",
+     "mp_matches_you": "ከእርስዎ ጋር ይስማማል",
++    "mp_stat_match": "የጋራ ርዕሶች",
+     "your_mentor_label": "አማካሪዎ",
+     "status_online": "አሁን መስመር ላይ",
+     "status_offline": "መስመር ላይ አይደለም",
+diff --git a/frontend/styles.css b/frontend/styles.css
+index cbb45b9..fc3b6d5 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -15210,3 +15210,93 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+   position: absolute; inset: 0; width: 100%; height: 100%;
+   pointer-events: none; z-index: 0;
+ }
++
++/* ═══ Mentor profile: full-width photo hero ═════════════════════════════════
++   Photo across the top, Back / Save floating on it, a rounded sheet that overlaps it, the
++   same gold + glass cards as before, and Message / Request pinned above the nav. ═══ */
++#page-mentor-profile { position: relative; }
++#page-mentor-profile .page-content { padding: 0 0 calc(16px + var(--nav-h) + var(--safe-bottom)); }
++
++#page-mentor-profile .mp-header {
++  position: absolute; top: 0; left: 0; right: 0; z-index: 30; min-height: 0;
++  background: none; border-bottom: 1px solid transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
++  pointer-events: none;
++  transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std);
++}
++#page-mentor-profile .mp-header::before {
++  content: ''; position: absolute; inset: 0 0 -28px; pointer-events: none;
++  background: linear-gradient(180deg, rgba(13, 15, 20, 0.6), rgba(13, 15, 20, 0));
++  transition: opacity var(--dur-base) var(--ease-std);
++}
++#page-mentor-profile .mp-header > * { position: relative; pointer-events: auto; }
++#page-mentor-profile .mp-header .profile-pill {
++  width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%;
++  background: rgba(13, 15, 20, 0.5); border: 1px solid rgba(255, 255, 255, 0.2); color: #F0EDE4;
++  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
++}
++#page-mentor-profile .mp-back span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
++#page-mentor-profile .mp-header .mp-save.saved { background: rgba(201, 168, 76, 0.28); border-color: rgba(201, 168, 76, 0.6); }
++#page-mentor-profile.mpx-scrolled .mp-header { background: var(--bg); border-bottom-color: var(--border-dim); }
++#page-mentor-profile.mpx-scrolled .mp-header::before { opacity: 0; }
++[data-theme="light"] #page-mentor-profile.mpx-scrolled .mp-header .profile-pill { background: #fff; color: #2B2417; border-color: rgba(150, 120, 40, 0.3); }
++
++.mpx-hero {
++  position: relative; width: 100%; aspect-ratio: 1 / 0.96; min-height: 280px; max-height: 46vh; overflow: hidden;
++  background: linear-gradient(180deg, #3a3126, #17140f);
++}
++.mpx-photo {
++  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden;
++  display: flex; align-items: center; justify-content: center;
++  background: radial-gradient(70% 60% at 50% 38%, rgba(201, 168, 76, 0.35), transparent 70%), linear-gradient(180deg, #2a2217, #14110b);
++  color: var(--gold-light); font-size: 120px; font-weight: 700; line-height: 1; cursor: default;
++}
++button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
++.mpx-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
++.mpx-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(13, 15, 20, 0) 55%, rgba(13, 15, 20, 0.55)); }
++.mpx-live {
++  position: absolute; left: 16px; bottom: 46px; height: 30px; padding: 0 12px; border-radius: 15px;
++  display: flex; align-items: center; gap: 7px; font-size: var(--fs-xs); font-weight: 700; color: #F0EDE4;
++  background: rgba(13, 15, 20, 0.6); border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
++}
++.mpx-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px rgba(91, 173, 122, 0.8); }
++
++.mpx-sheet {
++  position: relative; margin-top: -32px; padding: 24px 16px 0; border-radius: 28px 28px 0 0;
++  background: var(--bg); border-top: 1px solid rgba(201, 168, 76, 0.3);
++}
++.mpx-name { margin: 0; font-size: 1.55rem; line-height: 1.2; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
++.mpx-sheet .mp-facts { justify-content: flex-start; margin-top: 12px; }
++.mpx-cards { margin-top: 12px; }
++
++.mpx-stats { padding: 0; min-height: 0; gap: 0; align-items: stretch; }
++.mpx-st { flex: 1; min-width: 0; padding: 14px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; }
++.mpx-st + .mpx-st { border-left: 1px solid rgba(255, 255, 255, 0.07); }
++.mpx-st b { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: var(--fs-md); font-weight: 700; line-height: 1.25; color: var(--text); text-wrap: balance; }
++.mpx-st b.gold { color: var(--gold-light); }
++.mpx-st b svg { fill: currentColor; flex: none; }
++.mpx-st b small { font-size: var(--fs-xs); font-weight: 600; color: var(--text2); }
++.mpx-st > span { font-size: var(--fs-2xs); font-weight: 600; color: var(--text2); }
++
++.mpx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
++.mpx-chip {
++  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px;
++  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08);
++  color: var(--text); font-size: var(--fs-sm); font-weight: 700;
++}
++.mpx-chip.m { color: var(--gold-light); background: rgba(201, 168, 76, 0.14); border-color: rgba(201, 168, 76, 0.6); }
++.mpx-chip svg { width: 14px; height: 14px; }
++
++/* Message + Request stay pinned above the nav while the page scrolls */
++.mpx-actions {
++  position: sticky; bottom: calc(var(--nav-h) + var(--safe-bottom)); z-index: 6;
++  width: auto; max-width: none; margin: 12px -16px 0; padding: 28px 16px 12px;
++  background: linear-gradient(180deg, transparent, var(--bg) 42%);
++}
++.mpx-actions .btn { border-radius: 18px; }
++.mpx-actions:not(.mine) .btn:first-child { flex: 0 0 52px; padding: 0; gap: 0; font-size: 0; }   /* icon only; the label stays for screen readers */
++.mpx-actions:not(.mine) .btn:first-child svg { width: 22px; height: 22px; }
++
++[data-theme="light"] .mpx-st b.gold { color: #7A5812; }
++[data-theme="light"] .mpx-st + .mpx-st { border-left-color: rgba(150, 120, 40, 0.2); }
++[data-theme="light"] .mpx-chip { background: #fff; border-color: rgba(150, 120, 40, 0.25); color: #2B2417; }
++[data-theme="light"] .mpx-chip.m { color: #7A5812; background: rgba(201, 168, 76, 0.2); border-color: rgba(150, 120, 40, 0.5); }

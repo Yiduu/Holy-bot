@@ -15210,3 +15210,93 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
   position: absolute; inset: 0; width: 100%; height: 100%;
   pointer-events: none; z-index: 0;
 }
+
+/* ═══ Mentor profile: full-width photo hero ═════════════════════════════════
+   Photo across the top, Back / Save floating on it, a rounded sheet that overlaps it, the
+   same gold + glass cards as before, and Message / Request pinned above the nav. ═══ */
+#page-mentor-profile { position: relative; }
+#page-mentor-profile .page-content { padding: 0 0 calc(16px + var(--nav-h) + var(--safe-bottom)); }
+
+#page-mentor-profile .mp-header {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 30; min-height: 0;
+  background: none; border-bottom: 1px solid transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+  pointer-events: none;
+  transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std);
+}
+#page-mentor-profile .mp-header::before {
+  content: ''; position: absolute; inset: 0 0 -28px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(13, 15, 20, 0.6), rgba(13, 15, 20, 0));
+  transition: opacity var(--dur-base) var(--ease-std);
+}
+#page-mentor-profile .mp-header > * { position: relative; pointer-events: auto; }
+#page-mentor-profile .mp-header .profile-pill {
+  width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%;
+  background: rgba(13, 15, 20, 0.5); border: 1px solid rgba(255, 255, 255, 0.2); color: #F0EDE4;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+#page-mentor-profile .mp-back span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#page-mentor-profile .mp-header .mp-save.saved { background: rgba(201, 168, 76, 0.28); border-color: rgba(201, 168, 76, 0.6); }
+#page-mentor-profile.mpx-scrolled .mp-header { background: var(--bg); border-bottom-color: var(--border-dim); }
+#page-mentor-profile.mpx-scrolled .mp-header::before { opacity: 0; }
+[data-theme="light"] #page-mentor-profile.mpx-scrolled .mp-header .profile-pill { background: #fff; color: #2B2417; border-color: rgba(150, 120, 40, 0.3); }
+
+.mpx-hero {
+  position: relative; width: 100%; aspect-ratio: 1 / 0.96; min-height: 280px; max-height: 46vh; overflow: hidden;
+  background: linear-gradient(180deg, #3a3126, #17140f);
+}
+.mpx-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(70% 60% at 50% 38%, rgba(201, 168, 76, 0.35), transparent 70%), linear-gradient(180deg, #2a2217, #14110b);
+  color: var(--gold-light); font-size: 120px; font-weight: 700; line-height: 1; cursor: default;
+}
+button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.mpx-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
+.mpx-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(13, 15, 20, 0) 55%, rgba(13, 15, 20, 0.55)); }
+.mpx-live {
+  position: absolute; left: 16px; bottom: 46px; height: 30px; padding: 0 12px; border-radius: 15px;
+  display: flex; align-items: center; gap: 7px; font-size: var(--fs-xs); font-weight: 700; color: #F0EDE4;
+  background: rgba(13, 15, 20, 0.6); border: 1px solid rgba(255, 255, 255, 0.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.mpx-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 8px rgba(91, 173, 122, 0.8); }
+
+.mpx-sheet {
+  position: relative; margin-top: -32px; padding: 24px 16px 0; border-radius: 28px 28px 0 0;
+  background: var(--bg); border-top: 1px solid rgba(201, 168, 76, 0.3);
+}
+.mpx-name { margin: 0; font-size: 1.55rem; line-height: 1.2; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.mpx-sheet .mp-facts { justify-content: flex-start; margin-top: 12px; }
+.mpx-cards { margin-top: 12px; }
+
+.mpx-stats { padding: 0; min-height: 0; gap: 0; align-items: stretch; }
+.mpx-st { flex: 1; min-width: 0; padding: 14px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; }
+.mpx-st + .mpx-st { border-left: 1px solid rgba(255, 255, 255, 0.07); }
+.mpx-st b { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: var(--fs-md); font-weight: 700; line-height: 1.25; color: var(--text); text-wrap: balance; }
+.mpx-st b.gold { color: var(--gold-light); }
+.mpx-st b svg { fill: currentColor; flex: none; }
+.mpx-st b small { font-size: var(--fs-xs); font-weight: 600; color: var(--text2); }
+.mpx-st > span { font-size: var(--fs-2xs); font-weight: 600; color: var(--text2); }
+
+.mpx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.mpx-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--text); font-size: var(--fs-sm); font-weight: 700;
+}
+.mpx-chip.m { color: var(--gold-light); background: rgba(201, 168, 76, 0.14); border-color: rgba(201, 168, 76, 0.6); }
+.mpx-chip svg { width: 14px; height: 14px; }
+
+/* Message + Request stay pinned above the nav while the page scrolls */
+.mpx-actions {
+  position: sticky; bottom: calc(var(--nav-h) + var(--safe-bottom)); z-index: 6;
+  width: auto; max-width: none; margin: 12px -16px 0; padding: 28px 16px 12px;
+  background: linear-gradient(180deg, transparent, var(--bg) 42%);
+}
+.mpx-actions .btn { border-radius: 18px; }
+.mpx-actions:not(.mine) .btn:first-child { flex: 0 0 52px; padding: 0; gap: 0; font-size: 0; }   /* icon only; the label stays for screen readers */
+.mpx-actions:not(.mine) .btn:first-child svg { width: 22px; height: 22px; }
+
+[data-theme="light"] .mpx-st b.gold { color: #7A5812; }
+[data-theme="light"] .mpx-st + .mpx-st { border-left-color: rgba(150, 120, 40, 0.2); }
+[data-theme="light"] .mpx-chip { background: #fff; border-color: rgba(150, 120, 40, 0.25); color: #2B2417; }
+[data-theme="light"] .mpx-chip.m { color: #7A5812; background: rgba(201, 168, 76, 0.2); border-color: rgba(150, 120, 40, 0.5); }

@@ -4109,7 +4109,6 @@ function renderMentorProfilePage(id) {
   const photoAttr = m.photo_file_id
     ? `data-avatar-tid="${m.telegram_id}" data-avatar-v="${m.photo_updated_at || ''}" onclick="viewAvatar(this)"`
     : '';
-  const tab = (mentorProfileTab === 'topics' && topics.length) ? 'topics' : 'about';
 
   // Age + sex: the first facts a mentee wants, so they sit directly under the name.
   const ageTxt = (m.age_range || '').trim();
@@ -4135,63 +4134,68 @@ function renderMentorProfilePage(id) {
     : `<button class="btn btn-outline" onclick="openChat('${id}')">${MC_ICON_MSG} ${t('btn_message')}</button>
        ${mentorActionHtml(m, true)}`;
 
-  // Gold = the one thing to read first: specialization when there is one, otherwise the bio.
-  const aboutCards = mpInfoCard({ icon: MP_ICONS.user, label: t('sheet_about'), text: bio, gold: !spec, para: true });
+  // Hero photo, full width. With no photo the monogram stays (gold on a dark gradient).
+  const initial = escapeHtml(name.charAt(0).toUpperCase());
+  const photo = m.photo_file_id
+    ? `<button type="button" class="mpx-photo" aria-label="${escapeHtml(name)}" ${photoAttr}>${initial}</button>`
+    : `<div class="mpx-photo" role="img" aria-label="${escapeHtml(name)}">${initial}</div>`;
 
-  const topicCards = topics.map(tp => {
-    const mine = tp.id != null && myMentorTopicIds.has(Number(tp.id));
-    return `
-      <div class="profile-menu-item mp-info mp-topic${mine ? ' pm-gold' : ''}">
-        <span class="profile-menu-icon">${mine ? MP_ICONS.check : MP_ICONS.tag}</span>
-        <span class="profile-menu-label">${escapeHtml(topicLabel(tp))}</span>
-        ${mine ? `<span class="mp-mine-chip">${t('mp_matches_you')}</span>` : ''}
-      </div>`;
-  }).join('');
+  // Three quick facts in one card: rating, availability, shared topics.
+  const hasRating = ratingNum > 0 && ratingCount > 0;
+  const starSvg = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>';
+  const statCells = [
+    `<div class="mpx-st"><b class="gold">${hasRating ? `${starSvg}${ratingNum.toFixed(1)} <small>(${ratingCount})</small>` : '—'}</b><span>${escapeHtml(hasRating ? t('mp_stat_rating') : t('no_ratings_yet'))}</span></div>`,
+    `<div class="mpx-st"><b class="mp-avail ${isMine ? '' : st.cls}">${escapeHtml(isMine ? t('active_mentorship_label') : st.text)}</b><span>${escapeHtml(t('mp_label_availability'))}</span></div>`,
+    n ? `<div class="mpx-st"><b class="gold">${n}</b><span>${escapeHtml(t('mp_stat_match'))}</span></div>` : '',
+  ].join('');
+
+  const topicCard = topics.length ? `
+    <div class="profile-menu-item mp-info mp-para mpx-topics">
+      <span class="mp-para-head">
+        <span class="profile-menu-icon">${MP_ICONS.tag}</span>
+        <span class="mp-info-label">${escapeHtml(t('sheet_topics'))}</span>
+      </span>
+      <div class="mpx-chips">${topics.map(tp => {
+        const mine = tp.id != null && myMentorTopicIds.has(Number(tp.id));
+        return `<span class="mpx-chip${mine ? ' m' : ''}">${mine ? smallIco(MP_ICONS.check) : ''}${escapeHtml(topicLabel(tp))}</span>`;
+      }).join('')}</div>
+    </div>` : '';
 
   body.innerHTML = `
-    <div class="profile-hero mp-hero">
-      <div class="avatar-preview-wrap">
-        <div class="avatar-preview avatar-preview-xl" ${photoAttr}>${escapeHtml(name.charAt(0).toUpperCase())}</div>
-        ${m.is_online ? '<span class="mp-online-dot"></span>' : ''}
-      </div>
-      <div class="profile-hero-name">${escapeHtml(name)}</div>
-      <div class="profile-hero-rating" style="display:flex">${renderProfileRating(ratingNum, ratingCount)}</div>
+    <div class="mpx-hero">
+      ${photo}
+      <div class="mpx-scrim" aria-hidden="true"></div>
+      ${m.is_online ? `<span class="mpx-live"><i></i>${escapeHtml(t('status_online'))}</span>` : ''}
+    </div>
+    <div class="mpx-sheet">
+      <h1 class="mpx-name">${escapeHtml(name)}</h1>
       ${facts}
-    </div>
-
-    ${spec ? `<nav class="profile-menu-list mp-panel" aria-label="${escapeHtml(t('sheet_specialization'))}">
-      ${mpInfoCard({ icon: MP_ICONS.book, label: t('sheet_specialization'), text: spec, gold: true, para: true })}
-    </nav>` : ''}
-
-    <div class="mp-meta">
-      <span class="mp-avail ${isMine ? '' : st.cls}">${escapeHtml(isMine ? t('active_mentorship_label') : st.text)}</span>
-      ${n ? `<span class="mp-match">${smallIco(MP_ICONS.spark)}${escapeHtml(t('match_topics', { n }))}</span>` : ''}
-    </div>
-
-    <div class="mp-actions">${actions}</div>
-
-    ${topics.length ? `
-    <div class="profile-tabs" role="tablist">
-      <button type="button" id="mpTabAbout" class="profile-tab${tab === 'about' ? ' active' : ''}" role="tab" aria-selected="${tab === 'about'}" onclick="switchMentorProfileTab('about')">
-        ${MP_ICONS.user.replace('<svg ', '<svg width="18" height="18" ')}<span>${t('sheet_about')}</span>
-      </button>
-      <button type="button" id="mpTabTopics" class="profile-tab${tab === 'topics' ? ' active' : ''}" role="tab" aria-selected="${tab === 'topics'}" onclick="switchMentorProfileTab('topics')">
-        ${MP_ICONS.tag.replace('<svg ', '<svg width="18" height="18" ')}<span>${t('sheet_topics')}</span>
-      </button>
-    </div>` : ''}
-
-    <div id="mpPaneAbout" class="profile-pane${tab === 'about' ? ' active' : ''}">
-      <nav class="profile-menu-list" aria-label="${escapeHtml(t('sheet_about'))}">
-        ${aboutCards}
+      <nav class="profile-menu-list mpx-cards" aria-label="${escapeHtml(name)}">
+        ${spec ? mpInfoCard({ icon: MP_ICONS.book, label: t('sheet_specialization'), text: spec, gold: true, para: true }) : ''}
+        <div class="profile-menu-item mp-info mpx-stats">${statCells}</div>
+        ${mpInfoCard({ icon: MP_ICONS.user, label: t('sheet_about'), text: bio, gold: !spec, para: true })}
+        ${topicCard}
       </nav>
+      <div class="mp-actions mpx-actions${isMine ? ' mine' : ''}">${actions}</div>
     </div>
-
-    ${topics.length ? `
-    <div id="mpPaneTopics" class="profile-pane${tab === 'topics' ? ' active' : ''}">
-      <nav class="profile-menu-list" aria-label="${escapeHtml(t('sheet_topics'))}">${topicCards}</nav>
-    </div>` : ''}
   `;
   hydrateAvatars(body);
+  syncMpHeader();
+}
+
+// The Back / Save buttons float over the photo; once the photo has scrolled away the
+// header gets a solid background so the buttons never sit on top of text.
+function syncMpHeader() {
+  const page = $('page-mentor-profile');
+  const sc = page?.querySelector('.page-content');
+  if (!page || !sc) return;
+  if (!sc.dataset.mpxScroll) {
+    sc.dataset.mpxScroll = '1';
+    sc.addEventListener('scroll', syncMpHeader, { passive: true });
+  }
+  const hero = sc.querySelector('.mpx-hero');
+  const limit = Math.max(120, (hero?.offsetHeight || 320) - 110);
+  page.classList.toggle('mpx-scrolled', sc.scrollTop > limit);
 }
 
 function switchMentorProfileTab(tab) {
