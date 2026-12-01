@@ -1,0 +1,395 @@
+diff --git a/frontend/admin.css b/frontend/admin.css
+index 027c7bb..105bf6f 100644
+--- a/frontend/admin.css
++++ b/frontend/admin.css
+@@ -1051,3 +1051,12 @@ code.slug, .audit-action { border-radius: 6px; }
+   .call-card { padding: 14px; }
+   .call-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+ }
++
++/* Paper plane that flies off the "Send to my Telegram" button after a send. */
++.tg-plane { position: fixed; z-index: 10000; width: 20px; height: 20px; color: var(--gold, #c9a84c); pointer-events: none; animation: tgFly .9s ease-in forwards; }
++@keyframes tgFly {
++  0%   { opacity: 0; transform: translate(0, 0) rotate(0) scale(.7); }
++  15%  { opacity: 1; }
++  100% { opacity: 0; transform: translate(90px, -60px) rotate(8deg) scale(.9); }
++}
++@media (prefers-reduced-motion: reduce) { .tg-plane { display: none; } }
+diff --git a/frontend/admin.html b/frontend/admin.html
+index 7a8cf0b..e2d8f72 100644
+--- a/frontend/admin.html
++++ b/frontend/admin.html
+@@ -2518,7 +2518,7 @@
+                                 <option value="json">Full report (JSON)</option>
+                             </select>
+                             <button class="btn btn-primary btn-sm" onclick="exportReport()">↓ Download</button>
+-                            <button class="btn btn-ghost btn-sm" onclick="exportReport('telegram')" title="Sends the file to your chat with the bot. Use this if the download does nothing.">Send to my Telegram</button>
++                            <button class="btn btn-ghost btn-sm" id="rpTgBtn" onclick="exportReport('telegram')" title="Sends the file to your chat with the bot. Use this if the download does nothing.">Send to my Telegram</button>
+                             <button class="btn btn-ghost btn-sm" onclick="window.print()">Print / Save as PDF</button>
+                         </div>
+                     </div>
+@@ -3897,6 +3897,21 @@
+ 
+         // Telegram's in-app browser often ignores downloads from a page, so there
+         // the file is sent to the admin's own chat with the bot instead.
++        // Short paper-plane flight from the button after a successful send.
++        function sentPlane(btn) {
++            try {
++                if (!btn || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
++                const r = btn.getBoundingClientRect();
++                const p = document.createElement('div');
++                p.className = 'tg-plane';
++                p.setAttribute('aria-hidden', 'true');
++                p.style.left = (r.left + r.width / 2 - 10) + 'px';
++                p.style.top = (r.top + r.height / 2 - 10) + 'px';
++                p.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>';
++                document.body.appendChild(p);
++                setTimeout(() => p.remove(), 1000);
++            } catch (_) { }
++        }
+         async function exportReport(via) {
+             const kind = document.getElementById('rpExport').value;
+             const days = document.getElementById('rpDays').value || '30';
+@@ -3904,6 +3919,7 @@
+             if (via === 'telegram' || inTelegram) {
+                 try {
+                     await api('/api/admin/reports/export/telegram', { method: 'POST', body: { section: kind === 'json' ? 'full' : kind, days, tz: rpTz() } });
++                    sentPlane(document.getElementById('rpTgBtn'));
+                     toast('Sent to your Telegram chat with the bot', 'success');
+                 } catch (e) { toast(e.message, 'error'); }
+                 return;
+diff --git a/frontend/app.js b/frontend/app.js
+index aa46c49..4d6658a 100644
+--- a/frontend/app.js
++++ b/frontend/app.js
+@@ -663,8 +663,17 @@ function chatEmptyStateHtml() {
+     : t('chat_empty_sub_plain');
+   return `
+     <div class="chat-empty" id="chatEmpty">
+-      <div class="chat-empty-icon">
+-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
++      <div class="chat-empty-icon" aria-hidden="true">
++        <svg class="ce-art" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
++          <g class="ce-bubble ce-bubble-a">
++            <path d="M5 10a4 4 0 0 1 4-4h15a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H14l-5 4v-4a4 4 0 0 1-4-4z"/>
++            <g class="ce-dots" fill="currentColor" stroke="none"><circle cx="11" cy="14" r="1.3"/><circle cx="16.5" cy="14" r="1.3"/><circle cx="22" cy="14" r="1.3"/></g>
++          </g>
++          <g transform="translate(0 2)"><g class="ce-bubble ce-bubble-b">
++            <path d="M43 26a4 4 0 0 0-4-4H24a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h10l5 4v-4a4 4 0 0 0 4-4z"/>
++            <path class="ce-line" d="M26 30h12"/>
++          </g></g>
++        </svg>
+       </div>
+       <div class="chat-empty-title">${t('chat_empty_title')}</div>
+       <p class="chat-empty-sub">${sub}</p>
+@@ -996,6 +1005,23 @@ async function deleteMessage() {
+     showToast(e.message, 'error');
+   }
+ }
++// Animated check that replaces the plain toast on big "it worked" moments.
++// Overlay is click-through, announced politely, and removes itself.
++function showSuccessCheck(msg) {
++  try {
++    document.querySelectorAll('.ok-pop').forEach(n => n.remove());
++    const el = document.createElement('div');
++    el.className = 'ok-pop';
++    el.setAttribute('role', 'status');
++    el.setAttribute('aria-live', 'polite');
++    el.innerHTML = '<div class="ok-pop-card"><svg class="ok-pop-svg" viewBox="0 0 52 52" fill="none" aria-hidden="true" focusable="false"><circle class="ok-pop-ring" pathLength="1" cx="26" cy="26" r="23"/><path class="ok-pop-tick" pathLength="1" d="M15 27l7.5 7.5L37 19"/></svg><div class="ok-pop-msg"></div></div>';
++    el.querySelector('.ok-pop-msg').textContent = msg || '';
++    document.body.appendChild(el);
++    setTimeout(() => el.classList.add('is-out'), 1900);
++    setTimeout(() => el.remove(), 2300);
++  } catch (_) { showToast(msg, 'success'); }
++}
++
+ function showToast(msg, type = 'info', opts = {}) {
+   const t = document.createElement('div');
+   t.className = `toast toast-${type}`;
+@@ -2819,6 +2845,7 @@ async function loadStreak() {
+   try {
+     const s = await apiFetch('/api/streaks');
+     $('streakCount').textContent = s.current_streak;
++    $('streakCard')?.classList.toggle('is-streak-active', s.current_streak > 0);
+ 
+     const longestEl = $('streakLongest');
+     if (longestEl) {
+@@ -4679,10 +4706,10 @@ let _reqRenderedSig = '';
+ const _reqBusy = new Set();
+ let _declineTarget = null;
+ 
+-const REQ_ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
++const REQ_ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M20 6 9 17l-5-5"/></svg>';
+ const REQ_ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+ const REQ_ICON_NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+-const REQ_ICON_SWAP ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v14"/><path d="m3 7 4-4 4 4"/><path d="M17 21V7"/><path d="m21 17-4 4-4-4"/></svg>';
++const REQ_ICON_SWAP ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sw-a"><path d="M7 3v14"/><path d="m3 7 4-4 4 4"/></g><g class="sw-b"><path d="M17 21V7"/><path d="m21 17-4 4-4-4"/></g></svg>';
+ 
+ function reqPersonName(u) {
+   return u?.user_settings?.display_name || u?.anonymous_id || 'Anonymous';
+@@ -7244,7 +7271,7 @@ async function submitApplication() {
+     });
+     _applyBusy = false;
+     haptic('success');
+-    showToast(t('apply_submitted') || 'Application submitted! 🙏', 'success');
++    showSuccessCheck(t('apply_submitted') || 'Application submitted! 🙏');
+     closeApplyModal();
+   } catch (e) {
+     _applyBusy = false;
+@@ -9129,7 +9156,7 @@ async function confirmEndReason() {
+     _endReasonBusy = false;
+     closeEndReason();
+     haptic('success');
+-    showToast(t('mentorship_ended'), 'success');
++    showSuccessCheck(t('mentorship_ended'));
+     // Refresh the badge — messages from this ended pairing no longer count.
+     updateMessageBadge();
+     loadMyMentees();
+@@ -9155,7 +9182,7 @@ async function endMentorship(assignId, skipConfirm = false) {
+     try {
+       const result = await apiFetch('/api/users/end-mentorship', { method: 'POST', body: keepEl ? { history_allowed: !!keepEl.checked } : undefined });
+       haptic('success');
+-      showToast(t('mentorship_ended'), 'success');
++      showSuccessCheck(t('mentorship_ended'));
+       // Refresh the badge — messages from this ended pairing no longer count.
+       updateMessageBadge();
+       navigate('dashboard');
+@@ -9411,6 +9438,8 @@ function toggleTopic(id) {
+   if (chip) {
+     chip.classList.toggle('pm-gold', on);
+     chip.classList.toggle('selected', on);
++    chip.classList.remove('chip-pop');
++    if (on) { void chip.offsetWidth; chip.classList.add('chip-pop'); }
+     chip.setAttribute('aria-checked', on ? 'true' : 'false');
+   }
+   updateTopicCount();
+@@ -9527,7 +9556,7 @@ async function loadJournalEntries() {
+   try {
+     const entries = await apiFetch('/api/journal');
+     if (!entries.length) {
+-      container.innerHTML = `<div class="empty-state"><span>${t('journal_empty')}</span></div>`;
++      container.innerHTML = `<div class="empty-state journal-empty"><svg class="je-art" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="je-line" pathLength="1" d="M8 40c5-4 8 2 13-1s6-3 9-1"/><g class="je-pen"><path d="M31 7l6 6-17 17-8 2 2-8z"/><path d="M27 11l6 6"/></g></svg><span>${t('journal_empty')}</span></div>`;
+       return;
+     }
+     container.innerHTML = entries.map(journalItemHtml).join('');
+diff --git a/frontend/goals.css b/frontend/goals.css
+index 7023b13..e08b9a0 100644
+--- a/frontend/goals.css
++++ b/frontend/goals.css
+@@ -474,3 +474,8 @@ body.hg-typing .hg-root { padding-bottom: 140px; }
+ .hg-ed select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim), inset 0 2px 6px rgba(0, 0, 0, 0.35); }
+ /* "= ጠዋት 3 ሰዓት" under a time field: the same time on the Ethiopian clock */
+ .hg-etime { min-height: 1em; font-size: var(--fs-xs); font-weight: 600; letter-spacing: normal; text-transform: none; color: var(--gold-light); }
++
++/* Motion: a freshly ticked task draws its check mark (only the tick just made). */
++.hg-ck.draw svg path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: hgDraw .3s ease-out .08s forwards; }
++@keyframes hgDraw { to { stroke-dashoffset: 0; } }
++@media (prefers-reduced-motion: reduce) { .hg-ck.draw svg path { animation: none; stroke-dashoffset: 0; } }
+diff --git a/frontend/goals.js b/frontend/goals.js
+index b1a99d8..114d77c 100644
+--- a/frontend/goals.js
++++ b/frontend/goals.js
+@@ -210,7 +210,7 @@
+     }
+     return `<div class="hg-trow">
+       <button type="button" class="hg-task${on ? ' dn' : ''}${t.status === 'missed' ? ' ms' : ''}" data-act="tick" data-task="${t.id}" aria-pressed="${on}"${lk ? ' disabled' : ''}>
+-        <span class="hg-ck${on ? ' on' : ''}">${on ? CHK : ''}</span>
++        <span class="hg-ck${on ? ' on' : ''}${on && ui.just === t.id ? ' draw' : ''}">${on ? CHK : ''}</span>
+         <span class="hg-tcol"><span class="hg-tt">${label}</span><span class="hg-sub">${sub}</span></span>
+       </button>${tools}</div>${remindRow(g, t, role)}${note}`;
+   }
+@@ -640,7 +640,9 @@
+     t.status = want ? 'done' : (t.due_date && d10(t.due_date) < today() ? 'missed' : 'pending'); // optimistic
+     if (want && role === 'mentee') ui.note[t.id] = true;
+     haptic('light');
++    if (want) ui.just = t.id;          // only this tick draws itself; later repaints stay still
+     paint(root, true);
++    ui.just = null;
+     try {
+       const goal = await apiFetch(`/api/goals/tasks/${taskId}`, { method: 'PATCH', body: { done: want } });
+       applyGoal(goal);
+diff --git a/frontend/session-room.js b/frontend/session-room.js
+index b8c4f97..aae7b17 100644
+--- a/frontend/session-room.js
++++ b/frontend/session-room.js
+@@ -694,7 +694,7 @@
+   function audioPanel() {
+     const who = A.isHost ? sr('audio_mentee', 'Your mentee') : sr('audio_mentor', 'Your mentor');
+     $('jitsiContainer').innerHTML = `
+-      <div class="ac-panel" id="acPanel">
++      <div class="ac-panel is-connecting" id="acPanel">
+         <div class="ac-rings"><div class="ac-ring ac-ring--out"><div class="ac-ring ac-ring--mid"><div class="ac-avatar" id="acAvatar">
+           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+         </div></div></div></div>
+@@ -724,6 +724,7 @@
+         if (!A || A.call !== call) return;
+         if (k === 'closed') return;
+         const live = k === 'live' || k === 'weak';
++        $('acPanel')?.classList.toggle('is-connecting', !live);
+         if (live && !A.connected) { A.connected = true; A.startedAt = Date.now(); window.activeSession.connected = true; startTick(); haptic('success'); }
+         if (live) A.peerLeft = false;
+         if (A.peerLeft && !live) { setStatus('connecting'); return acLine(A.isHost ? sr('peer_left_mentee', 'Your mentee left the call. You can wait here in case they come back.') : sr('peer_left_mentor', 'Your mentor left the call. Stay here in case they come back.')); }
+@@ -742,6 +743,7 @@
+       onPeerLeft: () => {
+         if (!A || A.call !== call) return;
+         A.peerLeft = true; haptic('warning');
++        $('acPanel')?.classList.add('is-connecting');
+         setStatus('connecting');
+         acLine(A.isHost ? sr('peer_left_mentee', 'Your mentee left the call. You can wait here in case they come back.') : sr('peer_left_mentor', 'Your mentor left the call. Stay here in case they come back.'));
+         showToast(A.isHost ? sr('peer_left_mentee_t', 'Your mentee left the call.') : sr('peer_left_mentor_t', 'Your mentor left the call.'), 'info');
+diff --git a/frontend/styles.css b/frontend/styles.css
+index dc2215e..91949a0 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -14957,3 +14957,151 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+   #onboarding .ob-dots { display: none; }
+   #onboarding .ob-bubble-a .ob-lines { animation: none; opacity: 1; }
+ }
++
++/* ─── Motion: chat empty state + "waiting for a mentor" ─────────
++   CSS/SVG only, transform/opacity/clip-path only (compositor friendly),
++   and a still version under prefers-reduced-motion. */
++
++/* 1. Chat empty state: two bubbles pop in turn. The first one "types"
++      (bouncing dots), the second one answers with a line that draws itself.
++      One 5s loop, fades out at the end so the restart is not abrupt. */
++.chat-empty-icon .ce-art { width: 40px; height: 40px; display: block; overflow: visible; }
++.ce-bubble { transform-box: fill-box; opacity: 0; animation: ceBubble 5s ease-in-out infinite; }
++.ce-bubble-a { transform-origin: 18% 100%; }
++.ce-bubble-b { transform-origin: 82% 100%; animation-name: ceBubbleB; }
++.ce-dots circle { transform-box: fill-box; transform-origin: center; animation: ceDot .9s ease-in-out infinite; }
++.ce-dots circle:nth-child(2) { animation-delay: .15s; }
++.ce-dots circle:nth-child(3) { animation-delay: .3s; }
++.ce-line { stroke-dasharray: 12; stroke-dashoffset: 12; animation: ceLine 5s ease-in-out infinite; }
++@keyframes ceBubble {
++  0%        { opacity: 0; transform: scale(.6); }
++  8%        { opacity: 1; transform: scale(1.06); }
++  12%, 86%  { opacity: 1; transform: scale(1); }
++  94%, 100% { opacity: 0; transform: scale(.92); }
++}
++@keyframes ceBubbleB {
++  0%, 28%   { opacity: 0; transform: scale(.6); }
++  36%       { opacity: 1; transform: scale(1.06); }
++  40%, 86%  { opacity: 1; transform: scale(1); }
++  94%, 100% { opacity: 0; transform: scale(.92); }
++}
++@keyframes ceDot  { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
++@keyframes ceLine { 0%, 40% { stroke-dashoffset: 12; } 55%, 100% { stroke-dashoffset: 0; } }
++
++/* 2. Waiting for a mentor to accept: the pending button breathes softly
++      and shows "typing" dots after the label, so it never looks stuck.
++      Used by every .btn-pending (mentor cards, request sent). The dots
++      reserve their width, so the label does not shift as they cycle. */
++.btn.btn-pending::before {
++  content: "";
++  position: absolute;
++  inset: 0;
++  border-radius: inherit;
++  background: var(--gold);
++  opacity: 0;
++  pointer-events: none;
++  animation: pendBreath 2.4s ease-in-out infinite;
++}
++.btn.btn-pending::after {
++  content: "";
++  flex: 0 0 15px;
++  width: 15px;
++  height: 4px;
++  margin-left: -3px;
++  background: radial-gradient(circle, currentColor 1.4px, transparent 1.9px) 0 50% / 5px 4px repeat-x;
++  clip-path: inset(0 100% 0 0);
++  animation: pendDots 1.4s steps(1, end) infinite;
++}
++@keyframes pendBreath { 0%, 100% { opacity: 0; } 50% { opacity: .16; } }
++@keyframes pendDots {
++  0%   { clip-path: inset(0 100% 0 0); }
++  25%  { clip-path: inset(0 66.6% 0 0); }
++  50%  { clip-path: inset(0 33.3% 0 0); }
++  75%  { clip-path: inset(0 0 0 0); }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .ce-bubble, .ce-dots circle { animation: none; opacity: 1; transform: none; }
++  .ce-line { animation: none; stroke-dashoffset: 0; }
++  .btn.btn-pending::before { animation: none; }
++  .btn.btn-pending::after { animation: none; clip-path: none; }
++}
++
++/* ─── Motion pack 2: requests, journal, streak, chips, success check, session room ─── */
++
++/* 3. Requests empty states: the check draws itself; the referral arrows trade places. */
++.req-empty-icon path[pathLength] { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: reqDraw 3.4s ease-in-out infinite; }
++@keyframes reqDraw {
++  0%   { stroke-dashoffset: 1; opacity: 0; }
++  4%   { stroke-dashoffset: 1; opacity: 1; }
++  34%  { stroke-dashoffset: 0; opacity: 1; }
++  86%  { stroke-dashoffset: 0; opacity: 1; }
++  97%  { stroke-dashoffset: 0; opacity: 0; }
++  100% { stroke-dashoffset: 1; opacity: 0; }
++}
++.req-empty-icon .sw-a { animation: reqSwapA 2.6s ease-in-out infinite; }
++.req-empty-icon .sw-b { animation: reqSwapB 2.6s ease-in-out infinite; }
++@keyframes reqSwapA { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
++@keyframes reqSwapB { 0%, 100% { transform: translateY(-1.5px); } 50% { transform: translateY(1.5px); } }
++
++/* 5. Journal empty state: a pen writes a line, then it starts over. */
++.journal-empty .je-art { width: 56px; height: 56px; overflow: visible; }
++.je-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: jeLine 4s ease-in-out infinite; }
++.je-pen  { animation: jePen 4s ease-in-out infinite; }
++@keyframes jeLine {
++  0%, 6%   { stroke-dashoffset: 1; opacity: 1; }
++  62%, 88% { stroke-dashoffset: 0; opacity: 1; }
++  98%, 100% { stroke-dashoffset: 0; opacity: 0; }
++}
++@keyframes jePen {
++  0%, 6%    { transform: translate(-4px, 8px); }
++  62%       { transform: translate(18px, 6px); }
++  80%, 100% { transform: translate(18px, 2px); }
++}
++
++/* 6. Streak flame only flickers while a streak is active (the celebrate pop is unchanged). */
++.streak-card-hero:not(.is-streak-active):not(.streak-celebrate) .streak-flame { animation: none; }
++
++/* 8. Topic chips pop when picked. */
++.chip-pop { animation: chipPop .32s cubic-bezier(.34, 1.56, .64, 1); }
++@keyframes chipPop { 0% { transform: scale(.94); } 55% { transform: scale(1.05); } 100% { transform: scale(1); } }
++
++/* 7. Success check (mentor application, end mentorship): replaces the plain toast. */
++.ok-pop { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: okFade .2s ease both; }
++.ok-pop.is-out { animation: okFadeOut .4s ease both; }
++.ok-pop-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 28px; max-width: min(300px, 82vw); text-align: center;
++  background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-gold, 0 10px 40px rgba(0,0,0,.45)); animation: okCard .4s cubic-bezier(.34, 1.56, .64, 1) both; }
++.ok-pop-svg { width: 56px; height: 56px; stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
++.ok-pop-ring, .ok-pop-tick { stroke-dasharray: 1; stroke-dashoffset: 1; animation: okDraw .5s ease-out .1s forwards; }
++.ok-pop-tick { animation-duration: .35s; animation-delay: .45s; }
++.ok-pop-msg { font-size: .95rem; font-weight: 700; line-height: 1.35; color: var(--text); text-wrap: balance; }
++@keyframes okDraw { to { stroke-dashoffset: 0; } }
++@keyframes okCard { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
++@keyframes okFade { from { opacity: 0; } to { opacity: 1; } }
++@keyframes okFadeOut { to { opacity: 0; } }
++
++/* 4. Live session room (audio call): sound-wave bars while connecting, a ripple
++      around the avatar of whoever is speaking. */
++.ac-avatar { position: relative; }
++.ac-avatar::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid rgba(127, 211, 159, .7); opacity: 0; pointer-events: none; }
++.ac-panel.is-speaking .ac-avatar::after { animation: acRipple 1.3s ease-out infinite; }
++@keyframes acRipple { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
++.ac-panel.is-connecting:not(.is-speaking) .ac-meter { opacity: 1; color: var(--gold-light, #e8c96b); }
++.ac-panel.is-connecting:not(.is-speaking) .ac-meter i { animation: acWave 1s ease-in-out infinite; transition: none; }
++.ac-panel.is-connecting:not(.is-speaking) .ac-meter i:nth-child(2) { animation-delay: .15s; }
++.ac-panel.is-connecting:not(.is-speaking) .ac-meter i:nth-child(3) { animation-delay: .3s; }
++.ac-panel.is-connecting:not(.is-speaking) .ac-meter i:nth-child(4) { animation-delay: .45s; }
++@keyframes acWave { 0%, 100% { height: 5px; } 50% { height: 18px; } }
++
++@media (prefers-reduced-motion: reduce) {
++  .req-empty-icon path[pathLength] { animation: none; stroke-dashoffset: 0; opacity: 1; }
++  .req-empty-icon .sw-a, .req-empty-icon .sw-b { animation: none; }
++  .je-line { animation: none; stroke-dashoffset: 0; }
++  .je-pen { animation: none; transform: translate(18px, 2px); }
++  .chip-pop { animation: none; }
++  .ok-pop, .ok-pop.is-out, .ok-pop-card { animation: none; }
++  .ok-pop.is-out { opacity: 0; }
++  .ok-pop-ring, .ok-pop-tick { animation: none; stroke-dashoffset: 0; }
++  .ac-panel.is-speaking .ac-avatar::after { animation: none; opacity: .6; }
++  .ac-panel.is-connecting:not(.is-speaking) .ac-meter i { animation: none; height: 10px; }
++}

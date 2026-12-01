@@ -2518,7 +2518,7 @@
                                 <option value="json">Full report (JSON)</option>
                             </select>
                             <button class="btn btn-primary btn-sm" onclick="exportReport()">↓ Download</button>
-                            <button class="btn btn-ghost btn-sm" onclick="exportReport('telegram')" title="Sends the file to your chat with the bot. Use this if the download does nothing.">Send to my Telegram</button>
+                            <button class="btn btn-ghost btn-sm" id="rpTgBtn" onclick="exportReport('telegram')" title="Sends the file to your chat with the bot. Use this if the download does nothing.">Send to my Telegram</button>
                             <button class="btn btn-ghost btn-sm" onclick="window.print()">Print / Save as PDF</button>
                         </div>
                     </div>
@@ -3897,6 +3897,21 @@
 
         // Telegram's in-app browser often ignores downloads from a page, so there
         // the file is sent to the admin's own chat with the bot instead.
+        // Short paper-plane flight from the button after a successful send.
+        function sentPlane(btn) {
+            try {
+                if (!btn || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                const r = btn.getBoundingClientRect();
+                const p = document.createElement('div');
+                p.className = 'tg-plane';
+                p.setAttribute('aria-hidden', 'true');
+                p.style.left = (r.left + r.width / 2 - 10) + 'px';
+                p.style.top = (r.top + r.height / 2 - 10) + 'px';
+                p.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>';
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 1000);
+            } catch (_) { }
+        }
         async function exportReport(via) {
             const kind = document.getElementById('rpExport').value;
             const days = document.getElementById('rpDays').value || '30';
@@ -3904,6 +3919,7 @@
             if (via === 'telegram' || inTelegram) {
                 try {
                     await api('/api/admin/reports/export/telegram', { method: 'POST', body: { section: kind === 'json' ? 'full' : kind, days, tz: rpTz() } });
+                    sentPlane(document.getElementById('rpTgBtn'));
                     toast('Sent to your Telegram chat with the bot', 'success');
                 } catch (e) { toast(e.message, 'error'); }
                 return;

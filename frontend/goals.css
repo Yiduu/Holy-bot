@@ -474,3 +474,8 @@ body.hg-typing .hg-root { padding-bottom: 140px; }
 .hg-ed select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim), inset 0 2px 6px rgba(0, 0, 0, 0.35); }
 /* "= ጠዋት 3 ሰዓት" under a time field: the same time on the Ethiopian clock */
 .hg-etime { min-height: 1em; font-size: var(--fs-xs); font-weight: 600; letter-spacing: normal; text-transform: none; color: var(--gold-light); }
+
+/* Motion: a freshly ticked task draws its check mark (only the tick just made). */
+.hg-ck.draw svg path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: hgDraw .3s ease-out .08s forwards; }
+@keyframes hgDraw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .hg-ck.draw svg path { animation: none; stroke-dashoffset: 0; } }

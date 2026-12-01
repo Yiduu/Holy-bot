@@ -210,7 +210,7 @@
     }
     return `<div class="hg-trow">
       <button type="button" class="hg-task${on ? ' dn' : ''}${t.status === 'missed' ? ' ms' : ''}" data-act="tick" data-task="${t.id}" aria-pressed="${on}"${lk ? ' disabled' : ''}>
-        <span class="hg-ck${on ? ' on' : ''}">${on ? CHK : ''}</span>
+        <span class="hg-ck${on ? ' on' : ''}${on && ui.just === t.id ? ' draw' : ''}">${on ? CHK : ''}</span>
         <span class="hg-tcol"><span class="hg-tt">${label}</span><span class="hg-sub">${sub}</span></span>
       </button>${tools}</div>${remindRow(g, t, role)}${note}`;
   }
@@ -640,7 +640,9 @@
     t.status = want ? 'done' : (t.due_date && d10(t.due_date) < today() ? 'missed' : 'pending'); // optimistic
     if (want && role === 'mentee') ui.note[t.id] = true;
     haptic('light');
+    if (want) ui.just = t.id;          // only this tick draws itself; later repaints stay still
     paint(root, true);
+    ui.just = null;
     try {
       const goal = await apiFetch(`/api/goals/tasks/${taskId}`, { method: 'PATCH', body: { done: want } });
       applyGoal(goal);

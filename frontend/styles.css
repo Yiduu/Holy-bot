@@ -15026,3 +15026,82 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
   .btn.btn-pending::before { animation: none; }
   .btn.btn-pending::after { animation: none; clip-path: none; }
 }
+
+/* ─── Motion pack 2: requests, journal, streak, chips, success check, session room ─── */
+
+/* 3. Requests empty states: the check draws itself; the referral arrows trade places. */
+.req-empty-icon path[pathLength] { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: reqDraw 3.4s ease-in-out infinite; }
+@keyframes reqDraw {
+  0%   { stroke-dashoffset: 1; opacity: 0; }
+  4%   { stroke-dashoffset: 1; opacity: 1; }
+  34%  { stroke-dashoffset: 0; opacity: 1; }
+  86%  { stroke-dashoffset: 0; opacity: 1; }
+  97%  { stroke-dashoffset: 0; opacity: 0; }
+  100% { stroke-dashoffset: 1; opacity: 0; }
+}
+.req-empty-icon .sw-a { animation: reqSwapA 2.6s ease-in-out infinite; }
+.req-empty-icon .sw-b { animation: reqSwapB 2.6s ease-in-out infinite; }
+@keyframes reqSwapA { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
+@keyframes reqSwapB { 0%, 100% { transform: translateY(-1.5px); } 50% { transform: translateY(1.5px); } }
+
+/* 5. Journal empty state: a pen writes a line, then it starts over. */
+.journal-empty .je-art { width: 56px; height: 56px; overflow: visible; }
+.je-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: jeLine 4s ease-in-out infinite; }
+.je-pen  { animation: jePen 4s ease-in-out infinite; }
+@keyframes jeLine {
+  0%, 6%   { stroke-dashoffset: 1; opacity: 1; }
+  62%, 88% { stroke-dashoffset: 0; opacity: 1; }
+  98%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes jePen {
+  0%, 6%    { transform: translate(-4px, 8px); }
+  62%       { transform: translate(18px, 6px); }
+  80%, 100% { transform: translate(18px, 2px); }
+}
+
+/* 6. Streak flame only flickers while a streak is active (the celebrate pop is unchanged). */
+.streak-card-hero:not(.is-streak-active):not(.streak-celebrate) .streak-flame { animation: none; }
+
+/* 8. Topic chips pop when picked. */
+.chip-pop { animation: chipPop .32s cubic-bezier(.34, 1.56, .64, 1); }
+@keyframes chipPop { 0% { transform: scale(.94); } 55% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+/* 7. Success check (mentor application, end mentorship): replaces the plain toast. */
+.ok-pop { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: okFade .2s ease both; }
+.ok-pop.is-out { animation: okFadeOut .4s ease both; }
+.ok-pop-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 28px; max-width: min(300px, 82vw); text-align: center;
+  background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-gold, 0 10px 40px rgba(0,0,0,.45)); animation: okCard .4s cubic-bezier(.34, 1.56, .64, 1) both; }
+.ok-pop-svg { width: 56px; height: 56px; stroke: var(--gold); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ok-pop-ring, .ok-pop-tick { stroke-dasharray: 1; stroke-dashoffset: 1; animation: okDraw .5s ease-out .1s forwards; }
+.ok-pop-tick { animation-duration: .35s; animation-delay: .45s; }
+.ok-pop-msg { font-size: .95rem; font-weight: 700; line-height: 1.35; color: var(--text); text-wrap: balance; }
+@keyframes okDraw { to { stroke-dashoffset: 0; } }
+@keyframes okCard { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes okFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes okFadeOut { to { opacity: 0; } }
+
+/* 4. Live session room (audio call): sound-wave bars while connecting, a ripple
+      around the avatar of whoever is speaking. */
+.ac-avatar { position: relative; }
+.ac-avatar::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid rgba(127, 211, 159, .7); opacity: 0; pointer-events: none; }
+.ac-panel.is-speaking .ac-avatar::after { animation: acRipple 1.3s ease-out infinite; }
+@keyframes acRipple { 0% { opacity: .8; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+.ac-panel.is-connecting:not(.is-speaking) .ac-meter { opacity: 1; color: var(--gold-light, #e8c96b); }
+.ac-panel.is-connecting:not(.is-speaking) .ac-meter i { animation: acWave 1s ease-in-out infinite; transition: none; }
+.ac-panel.is-connecting:not(.is-speaking) .ac-meter i:nth-child(2) { animation-delay: .15s; }
+.ac-panel.is-connecting:not(.is-speaking) .ac-meter i:nth-child(3) { animation-delay: .3s; }
+.ac-panel.is-connecting:not(.is-speaking) .ac-meter i:nth-child(4) { animation-delay: .45s; }
+@keyframes acWave { 0%, 100% { height: 5px; } 50% { height: 18px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .req-empty-icon path[pathLength] { animation: none; stroke-dashoffset: 0; opacity: 1; }
+  .req-empty-icon .sw-a, .req-empty-icon .sw-b { animation: none; }
+  .je-line { animation: none; stroke-dashoffset: 0; }
+  .je-pen { animation: none; transform: translate(18px, 2px); }
+  .chip-pop { animation: none; }
+  .ok-pop, .ok-pop.is-out, .ok-pop-card { animation: none; }
+  .ok-pop.is-out { opacity: 0; }
+  .ok-pop-ring, .ok-pop-tick { animation: none; stroke-dashoffset: 0; }
+  .ac-panel.is-speaking .ac-avatar::after { animation: none; opacity: .6; }
+  .ac-panel.is-connecting:not(.is-speaking) .ac-meter i { animation: none; height: 10px; }
+}

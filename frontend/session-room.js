@@ -694,7 +694,7 @@
   function audioPanel() {
     const who = A.isHost ? sr('audio_mentee', 'Your mentee') : sr('audio_mentor', 'Your mentor');
     $('jitsiContainer').innerHTML = `
-      <div class="ac-panel" id="acPanel">
+      <div class="ac-panel is-connecting" id="acPanel">
         <div class="ac-rings"><div class="ac-ring ac-ring--out"><div class="ac-ring ac-ring--mid"><div class="ac-avatar" id="acAvatar">
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </div></div></div></div>
@@ -724,6 +724,7 @@
         if (!A || A.call !== call) return;
         if (k === 'closed') return;
         const live = k === 'live' || k === 'weak';
+        $('acPanel')?.classList.toggle('is-connecting', !live);
         if (live && !A.connected) { A.connected = true; A.startedAt = Date.now(); window.activeSession.connected = true; startTick(); haptic('success'); }
         if (live) A.peerLeft = false;
         if (A.peerLeft && !live) { setStatus('connecting'); return acLine(A.isHost ? sr('peer_left_mentee', 'Your mentee left the call. You can wait here in case they come back.') : sr('peer_left_mentor', 'Your mentor left the call. Stay here in case they come back.')); }
@@ -742,6 +743,7 @@
       onPeerLeft: () => {
         if (!A || A.call !== call) return;
         A.peerLeft = true; haptic('warning');
+        $('acPanel')?.classList.add('is-connecting');
         setStatus('connecting');
         acLine(A.isHost ? sr('peer_left_mentee', 'Your mentee left the call. You can wait here in case they come back.') : sr('peer_left_mentor', 'Your mentor left the call. Stay here in case they come back.'));
         showToast(A.isHost ? sr('peer_left_mentee_t', 'Your mentee left the call.') : sr('peer_left_mentor_t', 'Your mentor left the call.'), 'info');

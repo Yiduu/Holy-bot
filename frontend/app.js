@@ -1005,6 +1005,23 @@ async function deleteMessage() {
     showToast(e.message, 'error');
   }
 }
+// Animated check that replaces the plain toast on big "it worked" moments.
+// Overlay is click-through, announced politely, and removes itself.
+function showSuccessCheck(msg) {
+  try {
+    document.querySelectorAll('.ok-pop').forEach(n => n.remove());
+    const el = document.createElement('div');
+    el.className = 'ok-pop';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<div class="ok-pop-card"><svg class="ok-pop-svg" viewBox="0 0 52 52" fill="none" aria-hidden="true" focusable="false"><circle class="ok-pop-ring" pathLength="1" cx="26" cy="26" r="23"/><path class="ok-pop-tick" pathLength="1" d="M15 27l7.5 7.5L37 19"/></svg><div class="ok-pop-msg"></div></div>';
+    el.querySelector('.ok-pop-msg').textContent = msg || '';
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add('is-out'), 1900);
+    setTimeout(() => el.remove(), 2300);
+  } catch (_) { showToast(msg, 'success'); }
+}
+
 function showToast(msg, type = 'info', opts = {}) {
   const t = document.createElement('div');
   t.className = `toast toast-${type}`;
@@ -2828,6 +2845,7 @@ async function loadStreak() {
   try {
     const s = await apiFetch('/api/streaks');
     $('streakCount').textContent = s.current_streak;
+    $('streakCard')?.classList.toggle('is-streak-active', s.current_streak > 0);
 
     const longestEl = $('streakLongest');
     if (longestEl) {
@@ -4688,10 +4706,10 @@ let _reqRenderedSig = '';
 const _reqBusy = new Set();
 let _declineTarget = null;
 
-const REQ_ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const REQ_ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M20 6 9 17l-5-5"/></svg>';
 const REQ_ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
 const REQ_ICON_NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
-const REQ_ICON_SWAP ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v14"/><path d="m3 7 4-4 4 4"/><path d="M17 21V7"/><path d="m21 17-4 4-4-4"/></svg>';
+const REQ_ICON_SWAP ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sw-a"><path d="M7 3v14"/><path d="m3 7 4-4 4 4"/></g><g class="sw-b"><path d="M17 21V7"/><path d="m21 17-4 4-4-4"/></g></svg>';
 
 function reqPersonName(u) {
   return u?.user_settings?.display_name || u?.anonymous_id || 'Anonymous';
@@ -7253,7 +7271,7 @@ async function submitApplication() {
     });
     _applyBusy = false;
     haptic('success');
-    showToast(t('apply_submitted') || 'Application submitted! 🙏', 'success');
+    showSuccessCheck(t('apply_submitted') || 'Application submitted! 🙏');
     closeApplyModal();
   } catch (e) {
     _applyBusy = false;
@@ -9138,7 +9156,7 @@ async function confirmEndReason() {
     _endReasonBusy = false;
     closeEndReason();
     haptic('success');
-    showToast(t('mentorship_ended'), 'success');
+    showSuccessCheck(t('mentorship_ended'));
     // Refresh the badge — messages from this ended pairing no longer count.
     updateMessageBadge();
     loadMyMentees();
@@ -9164,7 +9182,7 @@ async function endMentorship(assignId, skipConfirm = false) {
     try {
       const result = await apiFetch('/api/users/end-mentorship', { method: 'POST', body: keepEl ? { history_allowed: !!keepEl.checked } : undefined });
       haptic('success');
-      showToast(t('mentorship_ended'), 'success');
+      showSuccessCheck(t('mentorship_ended'));
       // Refresh the badge — messages from this ended pairing no longer count.
       updateMessageBadge();
       navigate('dashboard');
@@ -9420,6 +9438,8 @@ function toggleTopic(id) {
   if (chip) {
     chip.classList.toggle('pm-gold', on);
     chip.classList.toggle('selected', on);
+    chip.classList.remove('chip-pop');
+    if (on) { void chip.offsetWidth; chip.classList.add('chip-pop'); }
     chip.setAttribute('aria-checked', on ? 'true' : 'false');
   }
   updateTopicCount();
@@ -9536,7 +9556,7 @@ async function loadJournalEntries() {
   try {
     const entries = await apiFetch('/api/journal');
     if (!entries.length) {
-      container.innerHTML = `<div class="empty-state"><span>${t('journal_empty')}</span></div>`;
+      container.innerHTML = `<div class="empty-state journal-empty"><svg class="je-art" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="je-line" pathLength="1" d="M8 40c5-4 8 2 13-1s6-3 9-1"/><g class="je-pen"><path d="M31 7l6 6-17 17-8 2 2-8z"/><path d="M27 11l6 6"/></g></svg><span>${t('journal_empty')}</span></div>`;
       return;
     }
     container.innerHTML = entries.map(journalItemHtml).join('');
