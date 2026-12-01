@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
-  <link rel="stylesheet" href="styles.css?v=4.4" />
+  <link rel="stylesheet" href="styles.css?v=4.5" />
   <link rel="stylesheet" href="goals.css?v=1.6" />
   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
   <link rel="stylesheet" href="chat-media.css?v=1.0" />
@@ -130,6 +130,20 @@
               <source srcset="onboarding-counseling.webp?v=4" type="image/webp" />
               <img src="onboarding-counseling.png?v=4" width="800" height="1085" alt="" decoding="async" />
             </picture>
+            <!-- Conversation animation: speech bubbles pop above each person in turn.
+                 Same 640x868 box + "slice" as the picture's object-fit: cover, so they line up. -->
+            <svg class="ob-talk" viewBox="0 0 640 868" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
+              <g class="ob-bubble ob-bubble-a">
+                <path class="ob-bubble-shape" d="M128 34h116a44 44 0 0 1 44 44v36a44 44 0 0 1-44 44h-30l8 48-54-48h-40a44 44 0 0 1-44-44V78a44 44 0 0 1 44-44z" />
+                <g class="ob-dots"><circle cx="140" cy="96" r="11" /><circle cx="186" cy="96" r="11" /><circle cx="232" cy="96" r="11" /></g>
+                <g class="ob-lines"><rect x="116" y="68" width="144" height="14" rx="7" /><rect x="116" y="94" width="160" height="14" rx="7" /><rect x="116" y="120" width="100" height="14" rx="7" /></g>
+              </g>
+              <g class="ob-bubble ob-bubble-b">
+                <path class="ob-bubble-shape" d="M452 130h128a40 40 0 0 1 40 40v20a40 40 0 0 1-40 40h-30l-26 36-6-36h-66a40 40 0 0 1-40-40v-20a40 40 0 0 1 40-40z" />
+                <g class="ob-dots"><circle cx="470" cy="180" r="11" /><circle cx="516" cy="180" r="11" /><circle cx="562" cy="180" r="11" /></g>
+                <g class="ob-lines"><rect x="446" y="156" width="150" height="14" rx="7" /><rect x="446" y="180" width="120" height="14" rx="7" /><rect x="446" y="204" width="136" height="14" rx="7" /></g>
+              </g>
+            </svg>
           </div>
 
           <div class="ob-welcome-copy ob-fade-up" style="--d:1">

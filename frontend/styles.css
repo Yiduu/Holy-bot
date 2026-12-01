@@ -14916,3 +14916,44 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
   #onboarding .ob-welcome-title { font-size: clamp(1.45rem, 7vw, 1.85rem); }
   #onboarding .ob-welcome-body { font-size: var(--fs-md); line-height: 1.6; }
 }
+
+/* ═══ Welcome picture: two people talking, speech bubbles pop in turn ═══
+   Pure CSS/SVG (a GIF of this would be ~10x heavier and blurry on phones). 10s loop:
+   left person's bubble pops, "typing" dots, then message lines; then the other person replies. */
+#onboarding .ob-welcome-art img { object-position: 50% 0%; }
+#onboarding .ob-talk { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+#onboarding .ob-bubble { opacity: 0; transform: scale(0.4); filter: drop-shadow(0 4px 8px rgba(90, 45, 0, 0.28)); }
+#onboarding .ob-bubble-a { transform-origin: 214px 206px; animation: obBubbleA 10s ease-in-out infinite; }
+#onboarding .ob-bubble-b { transform-origin: 524px 166px; animation: obBubbleB 10s ease-in-out infinite; }
+#onboarding .ob-bubble-shape { fill: #FFF4D8; }
+#onboarding .ob-dots circle { fill: #B5601F; animation: obDot 0.9s ease-in-out infinite; }
+#onboarding .ob-dots circle:nth-child(2) { animation-delay: 0.15s; }
+#onboarding .ob-dots circle:nth-child(3) { animation-delay: 0.3s; }
+#onboarding .ob-lines rect { fill: #B5601F; opacity: 0.85; }
+#onboarding .ob-dots { animation: obDotsA 10s linear infinite; }
+#onboarding .ob-lines { animation: obLinesA 10s linear infinite; }
+#onboarding .ob-bubble-b .ob-dots { animation-name: obDotsB; }
+#onboarding .ob-bubble-b .ob-lines { animation-name: obLinesB; }
+@keyframes obBubbleA {
+  0%, 2% { opacity: 0; transform: scale(0.4); }
+  6% { opacity: 1; transform: scale(1.08); }
+  8%, 44% { opacity: 1; transform: scale(1); }
+  49%, 100% { opacity: 0; transform: scale(0.9); }
+}
+@keyframes obBubbleB {
+  0%, 52% { opacity: 0; transform: scale(0.4); }
+  56% { opacity: 1; transform: scale(1.08); }
+  58%, 92% { opacity: 1; transform: scale(1); }
+  97%, 100% { opacity: 0; transform: scale(0.9); }
+}
+@keyframes obDotsA { 0%, 20% { opacity: 1; } 21%, 100% { opacity: 0; } }
+@keyframes obLinesA { 0%, 20% { opacity: 0; } 23%, 100% { opacity: 1; } }
+@keyframes obDotsB { 0%, 70% { opacity: 1; } 71%, 100% { opacity: 0; } }
+@keyframes obLinesB { 0%, 70% { opacity: 0; } 73%, 100% { opacity: 1; } }
+@keyframes obDot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@media (prefers-reduced-motion: reduce) {
+  #onboarding .ob-bubble-a { animation: none; opacity: 1; transform: none; }
+  #onboarding .ob-bubble-b { animation: none; }
+  #onboarding .ob-dots { display: none; }
+  #onboarding .ob-bubble-a .ob-lines { animation: none; opacity: 1; }
+}

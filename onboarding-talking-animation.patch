@@ -1,0 +1,83 @@
+diff --git a/frontend/index.html b/frontend/index.html
+index 9a63f74..f30db3b 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -15,7 +15,7 @@
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
+   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
+   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
+-  <link rel="stylesheet" href="styles.css?v=4.4" />
++  <link rel="stylesheet" href="styles.css?v=4.5" />
+   <link rel="stylesheet" href="goals.css?v=1.6" />
+   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
+   <link rel="stylesheet" href="chat-media.css?v=1.0" />
+@@ -130,6 +130,20 @@
+               <source srcset="onboarding-counseling.webp?v=4" type="image/webp" />
+               <img src="onboarding-counseling.png?v=4" width="800" height="1085" alt="" decoding="async" />
+             </picture>
++            <!-- Conversation animation: speech bubbles pop above each person in turn.
++                 Same 640x868 box + "slice" as the picture's object-fit: cover, so they line up. -->
++            <svg class="ob-talk" viewBox="0 0 640 868" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
++              <g class="ob-bubble ob-bubble-a">
++                <path class="ob-bubble-shape" d="M128 34h116a44 44 0 0 1 44 44v36a44 44 0 0 1-44 44h-30l8 48-54-48h-40a44 44 0 0 1-44-44V78a44 44 0 0 1 44-44z" />
++                <g class="ob-dots"><circle cx="140" cy="96" r="11" /><circle cx="186" cy="96" r="11" /><circle cx="232" cy="96" r="11" /></g>
++                <g class="ob-lines"><rect x="116" y="68" width="144" height="14" rx="7" /><rect x="116" y="94" width="160" height="14" rx="7" /><rect x="116" y="120" width="100" height="14" rx="7" /></g>
++              </g>
++              <g class="ob-bubble ob-bubble-b">
++                <path class="ob-bubble-shape" d="M452 130h128a40 40 0 0 1 40 40v20a40 40 0 0 1-40 40h-30l-26 36-6-36h-66a40 40 0 0 1-40-40v-20a40 40 0 0 1 40-40z" />
++                <g class="ob-dots"><circle cx="470" cy="180" r="11" /><circle cx="516" cy="180" r="11" /><circle cx="562" cy="180" r="11" /></g>
++                <g class="ob-lines"><rect x="446" y="156" width="150" height="14" rx="7" /><rect x="446" y="180" width="120" height="14" rx="7" /><rect x="446" y="204" width="136" height="14" rx="7" /></g>
++              </g>
++            </svg>
+           </div>
+ 
+           <div class="ob-welcome-copy ob-fade-up" style="--d:1">
+diff --git a/frontend/styles.css b/frontend/styles.css
+index b62cec5..dc2215e 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -14916,3 +14916,44 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+   #onboarding .ob-welcome-title { font-size: clamp(1.45rem, 7vw, 1.85rem); }
+   #onboarding .ob-welcome-body { font-size: var(--fs-md); line-height: 1.6; }
+ }
++
++/* ═══ Welcome picture: two people talking, speech bubbles pop in turn ═══
++   Pure CSS/SVG (a GIF of this would be ~10x heavier and blurry on phones). 10s loop:
++   left person's bubble pops, "typing" dots, then message lines; then the other person replies. */
++#onboarding .ob-welcome-art img { object-position: 50% 0%; }
++#onboarding .ob-talk { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
++#onboarding .ob-bubble { opacity: 0; transform: scale(0.4); filter: drop-shadow(0 4px 8px rgba(90, 45, 0, 0.28)); }
++#onboarding .ob-bubble-a { transform-origin: 214px 206px; animation: obBubbleA 10s ease-in-out infinite; }
++#onboarding .ob-bubble-b { transform-origin: 524px 166px; animation: obBubbleB 10s ease-in-out infinite; }
++#onboarding .ob-bubble-shape { fill: #FFF4D8; }
++#onboarding .ob-dots circle { fill: #B5601F; animation: obDot 0.9s ease-in-out infinite; }
++#onboarding .ob-dots circle:nth-child(2) { animation-delay: 0.15s; }
++#onboarding .ob-dots circle:nth-child(3) { animation-delay: 0.3s; }
++#onboarding .ob-lines rect { fill: #B5601F; opacity: 0.85; }
++#onboarding .ob-dots { animation: obDotsA 10s linear infinite; }
++#onboarding .ob-lines { animation: obLinesA 10s linear infinite; }
++#onboarding .ob-bubble-b .ob-dots { animation-name: obDotsB; }
++#onboarding .ob-bubble-b .ob-lines { animation-name: obLinesB; }
++@keyframes obBubbleA {
++  0%, 2% { opacity: 0; transform: scale(0.4); }
++  6% { opacity: 1; transform: scale(1.08); }
++  8%, 44% { opacity: 1; transform: scale(1); }
++  49%, 100% { opacity: 0; transform: scale(0.9); }
++}
++@keyframes obBubbleB {
++  0%, 52% { opacity: 0; transform: scale(0.4); }
++  56% { opacity: 1; transform: scale(1.08); }
++  58%, 92% { opacity: 1; transform: scale(1); }
++  97%, 100% { opacity: 0; transform: scale(0.9); }
++}
++@keyframes obDotsA { 0%, 20% { opacity: 1; } 21%, 100% { opacity: 0; } }
++@keyframes obLinesA { 0%, 20% { opacity: 0; } 23%, 100% { opacity: 1; } }
++@keyframes obDotsB { 0%, 70% { opacity: 1; } 71%, 100% { opacity: 0; } }
++@keyframes obLinesB { 0%, 70% { opacity: 0; } 73%, 100% { opacity: 1; } }
++@keyframes obDot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
++@media (prefers-reduced-motion: reduce) {
++  #onboarding .ob-bubble-a { animation: none; opacity: 1; transform: none; }
++  #onboarding .ob-bubble-b { animation: none; }
++  #onboarding .ob-dots { display: none; }
++  #onboarding .ob-bubble-a .ob-lines { animation: none; opacity: 1; }
++}
