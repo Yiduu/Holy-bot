@@ -4173,10 +4173,12 @@ function renderMentorProfilePage(id) {
       <nav class="profile-menu-list mpx-cards" aria-label="${escapeHtml(name)}">
         ${spec ? mpInfoCard({ icon: MP_ICONS.book, label: t('sheet_specialization'), text: spec, gold: true, para: true }) : ''}
         <div class="profile-menu-item mp-info mpx-stats">${statCells}</div>
+      </nav>
+      <div class="mp-actions mpx-actions${isMine ? ' mine' : ''}">${actions}</div>
+      <nav class="profile-menu-list mpx-cards" aria-label="${escapeHtml(t('sheet_about'))}">
         ${mpInfoCard({ icon: MP_ICONS.user, label: t('sheet_about'), text: bio, gold: !spec, para: true })}
         ${topicCard}
       </nav>
-      <div class="mp-actions mpx-actions${isMine ? ' mine' : ''}">${actions}</div>
     </div>
   `;
   hydrateAvatars(body);

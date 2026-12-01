@@ -1,0 +1,59 @@
+diff --git a/frontend/app.js b/frontend/app.js
+index dfa3535..3d97a23 100644
+--- a/frontend/app.js
++++ b/frontend/app.js
+@@ -4173,10 +4173,12 @@ function renderMentorProfilePage(id) {
+       <nav class="profile-menu-list mpx-cards" aria-label="${escapeHtml(name)}">
+         ${spec ? mpInfoCard({ icon: MP_ICONS.book, label: t('sheet_specialization'), text: spec, gold: true, para: true }) : ''}
+         <div class="profile-menu-item mp-info mpx-stats">${statCells}</div>
++      </nav>
++      <div class="mp-actions mpx-actions${isMine ? ' mine' : ''}">${actions}</div>
++      <nav class="profile-menu-list mpx-cards" aria-label="${escapeHtml(t('sheet_about'))}">
+         ${mpInfoCard({ icon: MP_ICONS.user, label: t('sheet_about'), text: bio, gold: !spec, para: true })}
+         ${topicCard}
+       </nav>
+-      <div class="mp-actions mpx-actions${isMine ? ' mine' : ''}">${actions}</div>
+     </div>
+   `;
+   hydrateAvatars(body);
+diff --git a/frontend/index.html b/frontend/index.html
+index 2e24752..7e8cf06 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -15,7 +15,7 @@
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
+   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
+   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
+-  <link rel="stylesheet" href="styles.css?v=4.7" />
++  <link rel="stylesheet" href="styles.css?v=4.8" />
+   <link rel="stylesheet" href="goals.css?v=1.7" />
+   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
+   <link rel="stylesheet" href="chat-media.css?v=1.0" />
+@@ -2652,7 +2652,7 @@
+ 
+   <script src="ethiopian-calendar.js?v=1.0"></script>
+   <script src="locales.js?v=2.4"></script>
+-  <script src="app.js?v=4.8"></script>
++  <script src="app.js?v=4.9"></script>
+   <script src="telegram-native.js?v=1.0"></script>
+   <script src="goals.js?v=1.6"></script>
+   <script src="guest-mode.js?v=1.4"></script>
+diff --git a/frontend/styles.css b/frontend/styles.css
+index fc3b6d5..5bfd2fa 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -15286,12 +15286,8 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+ .mpx-chip.m { color: var(--gold-light); background: rgba(201, 168, 76, 0.14); border-color: rgba(201, 168, 76, 0.6); }
+ .mpx-chip svg { width: 14px; height: 14px; }
+ 
+-/* Message + Request stay pinned above the nav while the page scrolls */
+-.mpx-actions {
+-  position: sticky; bottom: calc(var(--nav-h) + var(--safe-bottom)); z-index: 6;
+-  width: auto; max-width: none; margin: 12px -16px 0; padding: 28px 16px 12px;
+-  background: linear-gradient(180deg, transparent, var(--bg) 42%);
+-}
++/* Message + Request sit inline, right under the stats card, and scroll with the page */
++.mpx-actions { width: auto; max-width: none; margin: 14px 0 0; }
+ .mpx-actions .btn { border-radius: 18px; }
+ .mpx-actions:not(.mine) .btn:first-child { flex: 0 0 52px; padding: 0; gap: 0; font-size: 0; }   /* icon only; the label stays for screen readers */
+ .mpx-actions:not(.mine) .btn:first-child svg { width: 22px; height: 22px; }

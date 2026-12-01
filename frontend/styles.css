@@ -15286,12 +15286,8 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .mpx-chip.m { color: var(--gold-light); background: rgba(201, 168, 76, 0.14); border-color: rgba(201, 168, 76, 0.6); }
 .mpx-chip svg { width: 14px; height: 14px; }
 
-/* Message + Request stay pinned above the nav while the page scrolls */
-.mpx-actions {
-  position: sticky; bottom: calc(var(--nav-h) + var(--safe-bottom)); z-index: 6;
-  width: auto; max-width: none; margin: 12px -16px 0; padding: 28px 16px 12px;
-  background: linear-gradient(180deg, transparent, var(--bg) 42%);
-}
+/* Message + Request sit inline, right under the stats card, and scroll with the page */
+.mpx-actions { width: auto; max-width: none; margin: 14px 0 0; }
 .mpx-actions .btn { border-radius: 18px; }
 .mpx-actions:not(.mine) .btn:first-child { flex: 0 0 52px; padding: 0; gap: 0; font-size: 0; }   /* icon only; the label stays for screen readers */
 .mpx-actions:not(.mine) .btn:first-child svg { width: 22px; height: 22px; }
