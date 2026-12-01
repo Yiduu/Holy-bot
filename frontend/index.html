@@ -570,26 +570,81 @@
         </div>
       </div>
       <div class="page-content">
-        <!-- Daily Verse -->
-        <div class="verse-card">
-          <div class="verse-card-head">
-            <span class="verse-badge">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <!-- Daily Verse (brand hero: bronze/gold gradient, glass orbs, glass card stack) -->
+        <div class="verse-card verse-hero">
+          <svg class="verse-hero-art" viewBox="0 0 358 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <radialGradient id="vhGlow" cx="0.5" cy="1.05" r="0.8"><stop offset="0" stop-color="#F5DFA0" stop-opacity="0.75" /><stop offset="1" stop-color="#F5DFA0" stop-opacity="0" /></radialGradient>
+              <radialGradient id="vhHot" cx="0.95" cy="0" r="0.65"><stop offset="0" stop-color="#C9A84C" stop-opacity="0.35" /><stop offset="1" stop-color="#C9A84C" stop-opacity="0" /></radialGradient>
+              <radialGradient id="vhOrb" cx="0.32" cy="0.28" r="0.85"><stop offset="0" stop-color="#fff" stop-opacity="0.26" /><stop offset="0.6" stop-color="#fff" stop-opacity="0.06" /><stop offset="1" stop-color="#fff" stop-opacity="0.02" /></radialGradient>
+              <radialGradient id="vhScrim" cx="0.5" cy="0.45" r="0.55"><stop offset="0" stop-color="#160F05" stop-opacity="0.35" /><stop offset="1" stop-color="#160F05" stop-opacity="0" /></radialGradient>
+            </defs>
+            <rect width="358" height="380" fill="url(#vhHot)" />
+            <rect width="358" height="380" fill="url(#vhGlow)" />
+            <circle cx="330" cy="120" r="46" fill="url(#vhOrb)" stroke="#fff" stroke-opacity="0.22" />
+            <path d="M330 120 L330 74 A46 46 0 0 1 369 144 Z" fill="#fff" fill-opacity="0.1" />
+            <circle cx="20" cy="190" r="30" fill="url(#vhOrb)" stroke="#fff" stroke-opacity="0.2" />
+            <path d="M20 190 L20 160 A30 30 0 0 1 46 205 Z" fill="#fff" fill-opacity="0.1" />
+            <rect width="358" height="380" fill="url(#vhScrim)" />
+          </svg>
+
+          <div class="verse-hero-top">
+            <span class="verse-badge" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 5.5C4 4 7 3.3 12 4.5c5-1.2 8-.5 10 1v13c-2-1.5-5-2.2-10-1-5-1.2-8-.5-10 1z" />
                 <path d="M12 4.5v13" />
               </svg>
             </span>
-            <span class="verse-eyebrow" data-i18n="Today's Verse">Today's Verse</span>
+            <button type="button" class="verse-share-btn" onclick="shareVerse()" aria-label="Share verse">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+                <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
+              </svg>
+            </button>
           </div>
-          <div id="verseText" class="verse-text">Loading today's verse...</div>
-          <div class="verse-divider"></div>
-          <div id="verseRef" class="verse-ref">...</div>
+
+          <div class="verse-hero-body">
+            <span class="verse-eyebrow" data-i18n="Today's Verse">Today's Verse</span>
+            <div id="verseText" class="verse-text">Loading today's verse...</div>
+            <div id="verseRef" class="verse-ref">...</div>
+          </div>
+
+          <div class="verse-stack" aria-hidden="true">
+            <span class="verse-stack-3"></span><span class="verse-stack-2"></span><span class="verse-stack-1"></span>
+          </div>
         </div>
 
         <!-- Stats -->
         <div class="section-title" data-i18n="My Progress">My Progress</div>
         <div id="streakCard" class="card mb-16 streak-card streak-card-hero">
+          <svg class="streak-art" viewBox="0 0 358 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <radialGradient id="saOrb" cx="0.32" cy="0.28" r="0.85"><stop offset="0" stop-color="#fff" stop-opacity="0.55" /><stop offset="0.6" stop-color="#fff" stop-opacity="0.16" /><stop offset="1" stop-color="#fff" stop-opacity="0.06" /></radialGradient>
+              <radialGradient id="saAura" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFF3C4" stop-opacity="0.55" /><stop offset="1" stop-color="#FFF3C4" stop-opacity="0" /></radialGradient>
+            </defs>
+            <ellipse cx="179" cy="120" rx="130" ry="70" fill="url(#saAura)" />
+            <g fill="none" stroke="#FFF6D6" stroke-linecap="round">
+              <path d="M-10 300 C70 250 130 330 200 285 C260 248 310 290 370 250" stroke-opacity="0.35" stroke-width="1.6" />
+              <path d="M-10 318 C70 268 130 348 200 303 C260 266 310 308 370 268" stroke-opacity="0.22" stroke-width="1.2" />
+              <path d="M-10 336 C70 286 130 366 200 321 C260 284 310 326 370 286" stroke-opacity="0.14" stroke-width="1" />
+            </g>
+            <circle cx="326" cy="46" r="58" fill="url(#saOrb)" stroke="#FFF6D6" stroke-opacity="0.7" stroke-width="1.3" />
+            <path d="M326 46 L326 -12 A58 58 0 0 1 379 70 Z" fill="#fff" fill-opacity="0.3" />
+            <ellipse cx="302" cy="20" rx="15" ry="6" fill="#fff" fill-opacity="0.6" transform="rotate(-35 302 20)" />
+            <path transform="translate(311 31) scale(1.25)" fill="#20180A" fill-opacity="0.2" d="M12.5 2c.6 2.4-.4 3.9-1.8 5.4C9 9.2 7 11 7 14a5 5 0 0 0 10 0c0-1.7-.7-2.7-1.4-3.7-.3 1.6-1.1 2.4-1.9 2.9.4-2.1-.3-3.6-1.6-5-1-1.1-1.3-2.3.4-4-.7 1.6.1 2.4 1 3.2C15 8.8 16 10.4 16 12.6a4.7 4.7 0 0 1-.4 1.9c1-1 1.4-2.3 1.4-3.8 0-3-2-4.6-3.4-6.4C13 3.5 12.8 2.8 12.5 2z" />
+            <circle cx="22" cy="190" r="40" fill="url(#saOrb)" stroke="#FFF6D6" stroke-opacity="0.6" stroke-width="1.2" />
+            <path d="M22 190 L22 150 A40 40 0 0 1 60 177 Z" fill="#fff" fill-opacity="0.28" />
+            <circle cx="338" cy="296" r="34" fill="url(#saOrb)" stroke="#FFF6D6" stroke-opacity="0.6" stroke-width="1.2" />
+            <path d="M338 296 L338 262 A34 34 0 0 1 367.4 279 Z" fill="#fff" fill-opacity="0.28" />
+            <circle cx="20" cy="312" r="16" fill="url(#saOrb)" stroke="#FFF6D6" stroke-opacity="0.55" />
+            <g fill="#fff" fill-opacity="0.85">
+              <path d="M96 38l2.2 6.8 6.8 2.2-6.8 2.2-2.2 6.8-2.2-6.8-6.8-2.2 6.8-2.2z" />
+              <path d="M262 112l1.6 4.8 4.8 1.6-4.8 1.6-1.6 4.8-1.6-4.8-4.8-1.6 4.8-1.6z" />
+              <path d="M60 96l1.4 4 4 1.4-4 1.4-1.4 4-1.4-4-4-1.4 4-1.4z" />
+            </g>
+          </svg>
           <div class="streak-hero-label">
             <span class="streak-icon">
               <svg class="streak-flame" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24">

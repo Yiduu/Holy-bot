@@ -2760,6 +2760,23 @@ function keepAlive() {
 }
 
 // ─── Dashboard ────────────────────────────────────────────────
+// Share today's verse: native share sheet, then Telegram share link, then clipboard.
+window.shareVerse = async function shareVerse() {
+  const text = $('verseText')?.textContent?.trim();
+  const ref = $('verseRef')?.textContent?.trim();
+  if (!text || !ref || ref === '...') return;
+  const msg = `${text}\n— ${ref}`;
+  try {
+    if (navigator.share) { await navigator.share({ text: msg }); return; }
+  } catch (e) { if (e?.name === 'AbortError') return; }
+  const tg = window.Telegram?.WebApp;
+  if (tg?.openTelegramLink) {
+    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(location.origin)}&text=${encodeURIComponent(msg)}`);
+    return;
+  }
+  try { await navigator.clipboard.writeText(msg); showToast('Copied', 'success'); } catch (_) { }
+};
+
 window.loadDashboard = async function loadDashboard() {
   try {
     const verse = await apiFetch('/api/auth/verse');
