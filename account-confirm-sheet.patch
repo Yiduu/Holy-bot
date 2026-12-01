@@ -1,0 +1,66 @@
+diff --git a/frontend/index.html b/frontend/index.html
+index 3683ba8..7856979 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -15,7 +15,7 @@
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
+   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
+   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
+-  <link rel="stylesheet" href="styles.css?v=4.1" />
++  <link rel="stylesheet" href="styles.css?v=4.2" />
+   <link rel="stylesheet" href="goals.css?v=1.6" />
+   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
+   <link rel="stylesheet" href="chat-media.css?v=1.0" />
+diff --git a/frontend/styles.css b/frontend/styles.css
+index fbfcbb4..160531b 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -11228,7 +11228,7 @@ input:focus, textarea:focus, select:focus {
+    the mentor list cards, and the end-mentorship popups. ═══ */
+ 
+ /* ── Sheet shell shared by the popups ── */
+-:is(#requestTopicModal, #mentorSheet, #endToApplyModal, #endToApplyWarnModal) .modal-sheet {
++:is(#requestTopicModal, #mentorSheet, #endToApplyModal, #endToApplyWarnModal, #accountConfirmModal) .modal-sheet {
+   max-width: 440px;
+   margin: 0 auto;
+   padding: 14px 18px calc(22px + var(--safe-bottom));
+@@ -11240,19 +11240,19 @@ input:focus, textarea:focus, select:focus {
+     linear-gradient(180deg, #15171f, #0f1117);
+   box-shadow: 0 -22px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(201, 168, 76, 0.12), inset 0 1px 0 rgba(255, 233, 160, 0.12);
+ }
+-[data-theme="light"] :is(#requestTopicModal, #mentorSheet, #endToApplyModal, #endToApplyWarnModal) .modal-sheet {
++[data-theme="light"] :is(#requestTopicModal, #mentorSheet, #endToApplyModal, #endToApplyWarnModal, #accountConfirmModal) .modal-sheet {
+   background:
+     radial-gradient(120% 240px at 50% 0%, rgba(201, 168, 76, 0.30) 0%, rgba(201, 168, 76, 0.10) 50%, transparent 82%),
+     linear-gradient(180deg, #fffdf7, #f4f0e4);
+   border-color: rgba(150, 120, 40, 0.32);
+   box-shadow: 0 -18px 46px rgba(30, 25, 15, 0.22), inset 0 1px 0 #fff;
+ }
+-:is(#requestTopicModal, #mentorSheet, #endToApplyModal, #endToApplyWarnModal) .modal-handle {
++:is(#requestTopicModal, #mentorSheet, #endToApplyModal, #endToApplyWarnModal, #accountConfirmModal) .modal-handle {
+   width: 44px;
+   background: rgba(201, 168, 76, 0.45);
+   margin-bottom: 18px;
+ }
+-:is(#requestTopicModal, #mentorSheet, #endToApplyModal, #endToApplyWarnModal) .modal-title {
++:is(#requestTopicModal, #mentorSheet, #endToApplyModal, #endToApplyWarnModal, #accountConfirmModal) .modal-title {
+   text-align: center;
+   font-size: var(--fs-xl);
+   letter-spacing: 0.02em;
+@@ -11260,7 +11260,7 @@ input:focus, textarea:focus, select:focus {
+   margin-bottom: 8px;
+   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+ }
+-[data-theme="light"] :is(#requestTopicModal, #mentorSheet, #endToApplyModal, #endToApplyWarnModal) .modal-title { text-shadow: none; }
++[data-theme="light"] :is(#requestTopicModal, #mentorSheet, #endToApplyModal, #endToApplyWarnModal, #accountConfirmModal) .modal-title { text-shadow: none; }
+ 
+ /* big gold icon tile, like the Profile cards' tiles but hero-sized */
+ .hb-icon {
+@@ -14877,3 +14877,7 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+ #onboarding .button-group-ob > .btn-ob-ghost { display: none; }
+ #onboarding .button-group-ob > .ob-btn-next { width: 100%; flex: 1 1 100%; min-height: 52px; }
+ #onboarding.on-welcome .onboarding-logo-img { height: 56px; }
++
++/* Log out / Delete account sheet: same look as the "end mentorship first" warning sheet */
++#accountConfirmModal .tf-confirm-sheet { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
++#accountConfirmModal .hb-actions .btn:disabled { opacity: 0.55; box-shadow: none; }
