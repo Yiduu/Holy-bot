@@ -1,0 +1,34 @@
+diff --git a/frontend/index.html b/frontend/index.html
+index 7856979..2f6c1b9 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -15,7 +15,7 @@
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
+   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
+   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
+-  <link rel="stylesheet" href="styles.css?v=4.2" />
++  <link rel="stylesheet" href="styles.css?v=4.3" />
+   <link rel="stylesheet" href="goals.css?v=1.6" />
+   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
+   <link rel="stylesheet" href="chat-media.css?v=1.0" />
+diff --git a/frontend/styles.css b/frontend/styles.css
+index 160531b..728d4f5 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -14881,3 +14881,16 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
+ /* Log out / Delete account sheet: same look as the "end mentorship first" warning sheet */
+ #accountConfirmModal .tf-confirm-sheet { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+ #accountConfirmModal .hb-actions .btn:disabled { opacity: 0.55; box-shadow: none; }
++
++/* ═══ Onboarding fills the whole screen ═══
++   #onboarding used to add its own padding on top of the container's (safe-area top was
++   counted twice, plus 24px+16px sides), which pushed the welcome content down into the
++   middle of the page. The container now owns all spacing; on the welcome step the logo +
++   controls stay at the top, "Get started" / "Log in" at the bottom, and the picture takes
++   whatever room is left between them. */
++#onboarding { padding: 0; max-height: none; }
++#onboarding .onboarding-container { padding-left: 24px; padding-right: 24px; }
++#onboarding.on-welcome .onboarding-topbar { right: 24px; }
++#onboarding.on-welcome .onboarding-container { flex: 1 1 auto; min-height: 100%; }
++#onboarding .ob-welcome-art { flex: 1 1 0; min-height: 120px; max-height: 460px; }
++#onboarding .ob-welcome-copy { margin-top: auto; }

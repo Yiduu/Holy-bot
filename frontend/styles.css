@@ -14881,3 +14881,16 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
 /* Log out / Delete account sheet: same look as the "end mentorship first" warning sheet */
 #accountConfirmModal .tf-confirm-sheet { padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
 #accountConfirmModal .hb-actions .btn:disabled { opacity: 0.55; box-shadow: none; }
+
+/* ═══ Onboarding fills the whole screen ═══
+   #onboarding used to add its own padding on top of the container's (safe-area top was
+   counted twice, plus 24px+16px sides), which pushed the welcome content down into the
+   middle of the page. The container now owns all spacing; on the welcome step the logo +
+   controls stay at the top, "Get started" / "Log in" at the bottom, and the picture takes
+   whatever room is left between them. */
+#onboarding { padding: 0; max-height: none; }
+#onboarding .onboarding-container { padding-left: 24px; padding-right: 24px; }
+#onboarding.on-welcome .onboarding-topbar { right: 24px; }
+#onboarding.on-welcome .onboarding-container { flex: 1 1 auto; min-height: 100%; }
+#onboarding .ob-welcome-art { flex: 1 1 0; min-height: 120px; max-height: 460px; }
+#onboarding .ob-welcome-copy { margin-top: auto; }
