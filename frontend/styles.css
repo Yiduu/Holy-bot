@@ -14957,3 +14957,72 @@ body.kb-open .ticket-composer { padding-bottom: 10px; }
   #onboarding .ob-dots { display: none; }
   #onboarding .ob-bubble-a .ob-lines { animation: none; opacity: 1; }
 }
+
+/* ─── Motion: chat empty state + "waiting for a mentor" ─────────
+   CSS/SVG only, transform/opacity/clip-path only (compositor friendly),
+   and a still version under prefers-reduced-motion. */
+
+/* 1. Chat empty state: two bubbles pop in turn. The first one "types"
+      (bouncing dots), the second one answers with a line that draws itself.
+      One 5s loop, fades out at the end so the restart is not abrupt. */
+.chat-empty-icon .ce-art { width: 40px; height: 40px; display: block; overflow: visible; }
+.ce-bubble { transform-box: fill-box; opacity: 0; animation: ceBubble 5s ease-in-out infinite; }
+.ce-bubble-a { transform-origin: 18% 100%; }
+.ce-bubble-b { transform-origin: 82% 100%; animation-name: ceBubbleB; }
+.ce-dots circle { transform-box: fill-box; transform-origin: center; animation: ceDot .9s ease-in-out infinite; }
+.ce-dots circle:nth-child(2) { animation-delay: .15s; }
+.ce-dots circle:nth-child(3) { animation-delay: .3s; }
+.ce-line { stroke-dasharray: 12; stroke-dashoffset: 12; animation: ceLine 5s ease-in-out infinite; }
+@keyframes ceBubble {
+  0%        { opacity: 0; transform: scale(.6); }
+  8%        { opacity: 1; transform: scale(1.06); }
+  12%, 86%  { opacity: 1; transform: scale(1); }
+  94%, 100% { opacity: 0; transform: scale(.92); }
+}
+@keyframes ceBubbleB {
+  0%, 28%   { opacity: 0; transform: scale(.6); }
+  36%       { opacity: 1; transform: scale(1.06); }
+  40%, 86%  { opacity: 1; transform: scale(1); }
+  94%, 100% { opacity: 0; transform: scale(.92); }
+}
+@keyframes ceDot  { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes ceLine { 0%, 40% { stroke-dashoffset: 12; } 55%, 100% { stroke-dashoffset: 0; } }
+
+/* 2. Waiting for a mentor to accept: the pending button breathes softly
+      and shows "typing" dots after the label, so it never looks stuck.
+      Used by every .btn-pending (mentor cards, request sent). The dots
+      reserve their width, so the label does not shift as they cycle. */
+.btn.btn-pending::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--gold);
+  opacity: 0;
+  pointer-events: none;
+  animation: pendBreath 2.4s ease-in-out infinite;
+}
+.btn.btn-pending::after {
+  content: "";
+  flex: 0 0 15px;
+  width: 15px;
+  height: 4px;
+  margin-left: -3px;
+  background: radial-gradient(circle, currentColor 1.4px, transparent 1.9px) 0 50% / 5px 4px repeat-x;
+  clip-path: inset(0 100% 0 0);
+  animation: pendDots 1.4s steps(1, end) infinite;
+}
+@keyframes pendBreath { 0%, 100% { opacity: 0; } 50% { opacity: .16; } }
+@keyframes pendDots {
+  0%   { clip-path: inset(0 100% 0 0); }
+  25%  { clip-path: inset(0 66.6% 0 0); }
+  50%  { clip-path: inset(0 33.3% 0 0); }
+  75%  { clip-path: inset(0 0 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ce-bubble, .ce-dots circle { animation: none; opacity: 1; transform: none; }
+  .ce-line { animation: none; stroke-dashoffset: 0; }
+  .btn.btn-pending::before { animation: none; }
+  .btn.btn-pending::after { animation: none; clip-path: none; }
+}
