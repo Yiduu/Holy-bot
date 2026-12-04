@@ -1163,6 +1163,7 @@ function handleTelegramBack() {
   if (currentPage === 'new-ticket') { toggleNewTicketModal(false); return; }
   if (currentPage === 'apply-mentor') { closeApplyModal(); return; }
   if (currentPage === 'goal-new' && window.HolyGoals?.back()) return;
+  if (currentPage === 'preferences') { navigate('settings'); return; }
   if (currentPage !== 'dashboard') navigate('dashboard');
 }
 
@@ -1938,7 +1939,7 @@ function navigate(page) {
   $$('.nav-item').forEach(n => n.classList.remove('active'));
   $(`page-${page}`)?.classList.add('active');
   window.updateScrollToBottomBtn?.();      // hide the chat's "jump to bottom" button on other pages
-  const navEl = $(`nav-${page}`);
+  const navEl = $(`nav-${page === 'preferences' ? 'settings' : page}`);
   navEl?.classList.add('active');
   // Always scroll the active tab into view so the indicator shows correctly
   navEl?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
@@ -1954,7 +1955,8 @@ function navigate(page) {
     case 'chat': loadChat(); requestAnimationFrame(syncChatInputHeight); break;
     case 'support': loadUserTickets(); break;
     case 'requests': loadRequests(); break;
-    case 'settings': loadSettings(); break;
+    case 'settings': loadSettings(); loadProfileStreak(); break;
+    case 'preferences': loadSettings(); break;
     case 'my-mentees': loadMyMentees(); break;
     case 'journal':
       setJournalView('list', { reload: true });
@@ -6527,7 +6529,6 @@ async function loadSettings() {
     $('toggleStreak').checked = s.notify_streak_reminder !== false;
 
     if (currentUser?.role === 'mentor') {
-      $('settingsNavMentor')?.classList.remove('hidden');
       $('settingsNavChatHistory')?.classList.remove('hidden');
       if ($('settingBio')) $('settingBio').value = s.bio || '';
       renderBioDisplay(s.bio || '');
@@ -6556,6 +6557,28 @@ async function loadSettings() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
+/** The values shown on the Settings page rows, read from the Mentor Profile fields. */
+function syncPreferenceValues() {
+  const sex = $('settingMenteeSex')?.value;
+  if ($('prefMenteeSex')) $('prefMenteeSex').textContent = t(sex === 'M' ? 'Male only' : sex === 'F' ? 'Female only' : 'Both');
+  if ($('prefMaxMentees')) $('prefMaxMentees').textContent = $('settingMaxMentees')?.value || '–';
+}
+
+/** Streak cards and the seven-day strip on the Profile page. */
+async function loadProfileStreak() {
+  try {
+    const s = await apiFetch('/api/streaks');
+    $('profileStreak').textContent = s.current_streak || 0;
+    $('profileLongest').textContent = s.longest_streak || 0;
+    const initials = WEEK_DAY_INITIALS[currentLanguage] || WEEK_DAY_INITIALS.en;
+    $('profileWeek').innerHTML = (s.week || []).map(day => {
+      const d = new Date(day.date + 'T00:00:00');
+      const cls = `pf-day${day.read ? ' is-read' : ''}${day.is_today ? ' is-today' : ''}`;
+      return `<div class="${cls}"><span>${initials[d.getDay()]}</span><strong>${d.getDate()}</strong></div>`;
+    }).join('');
+  } catch (e) { console.error('Profile streak error:', e); }
+}
+
 /** A mentor's own rating for the Profile hero, styled to match what mentees
  * see on mentor cards (renderModernRating): stars rounded to the nearest
  * whole star, the exact average, and the number of ratings. */
@@ -6578,6 +6601,7 @@ function renderProfileRating(rating, count) {
 /** Syncs the small pieces of "who am I" text/chips that appear in both the
  * Profile hero (view-only) and the Edit Profile modal (editable context). */
 function updateProfileIdentity() {
+  syncPreferenceValues();
   const name = currentUser?.user_settings?.display_name || currentUser?.anonymous_id || '—';
   const heroName = $('profileHeroName');
   if (heroName) heroName.textContent = name;
@@ -7879,6 +7903,10 @@ function applyLanguage() {
 
   // An open log-out / delete sheet is drawn by JS, so retranslate it too.
   if (typeof _accountConfirmKind !== 'undefined' && _accountConfirmKind && $('accountConfirmModal')?.classList.contains('open')) openAccountConfirm(_accountConfirmKind);
+
+  // Values the JS writes on the Profile and Settings pages.
+  syncPreferenceValues();
+  if (currentPage === 'settings') loadProfileStreak();
 
   // The journal List | Calendar tabs carry data-i18n labels, so nothing to do here.
 }
