@@ -1,0 +1,89 @@
+/* ─── Home cards: verse (dusk) + Bible streak (sunrise) ─────────
+   Brand colours only: espresso, bronze, gold, champagne. Both cards look
+   the same in dark and light; only the shadows soften on light.
+   html font-size is 1.15rem, so sizes here are in px on purpose. */
+
+/* Verse card */
+.verse-card.verse-sunset {
+  display: flex; flex-direction: column;
+  padding: 0; margin-bottom: 16px;
+  border-radius: 28px;
+  border: 1px solid rgba(232, 201, 107, 0.35);
+  background: linear-gradient(180deg, #160F05 0%, #2E2008 45%, #6E4C14 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+}
+.verse-card.verse-sunset::before { display: none; }
+[data-theme="light"] .verse-card.verse-sunset { box-shadow: 0 14px 30px rgba(62, 42, 10, 0.28); }
+
+.vs-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 16px 0; position: relative; z-index: 1; }
+.vs-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.verse-sunset .verse-badge { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; background: #FFFDF6; color: #20180A; box-shadow: none; }
+.verse-sunset .verse-badge svg { width: 20px; height: 20px; }
+.verse-sunset .verse-eyebrow { font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #F5DFA0; }
+.verse-sunset .verse-share-btn { width: 44px; height: 44px; flex: none; background: rgba(255, 253, 246, 0.12); border: 1px solid rgba(255, 253, 246, 0.3); color: #FFFDF6; }
+
+.vs-body { padding: 18px 20px 0; position: relative; z-index: 1; }
+.verse-sunset .verse-text {
+  margin: 0; padding: 0;
+  font-family: var(--font-body); font-style: normal; font-weight: 400;
+  font-size: clamp(18px, 5.8vw, 23px); line-height: 1.5;
+  color: #FFFDF6; text-wrap: pretty;
+}
+.verse-sunset .verse-ref { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; letter-spacing: 0; color: #E8C96B; }
+.verse-sunset .verse-ref::before { content: ''; width: 36px; height: 3px; border-radius: 2px; background: #E8C96B; }
+
+.vs-art { display: block; width: 100%; height: 190px; margin-top: -8px; pointer-events: none; }
+.vs-foot { background: #20180A; padding: 4px 16px 16px; margin-top: -1px; position: relative; }
+
+.vs-read-btn {
+  width: 100%; min-height: 52px; padding: 12px 20px;
+  border: 1px solid transparent; border-radius: 999px;
+  background: linear-gradient(180deg, #E8C96B, #C9A84C); color: #20180A;
+  font-family: var(--font-body); font-size: 16px; font-weight: 900; cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-std);
+}
+.vs-read-btn:active:not(:disabled) { transform: scale(0.98); }
+.vs-read-btn:disabled { background: rgba(232, 201, 107, 0.14); border-color: rgba(232, 201, 107, 0.45); color: #F5DFA0; cursor: default; }
+
+/* Streak card */
+#streakCard.streak-sunrise {
+  position: relative; overflow: hidden;
+  padding: 18px 16px 16px;
+  border: 0; border-radius: 28px;
+  background: linear-gradient(180deg, #E9C874 0px, #F6DF9E 100px, #FBF0CF 214px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+  color: #20180A; cursor: default;
+}
+[data-theme="light"] #streakCard.streak-sunrise { box-shadow: 0 12px 28px rgba(168, 124, 42, 0.28); }
+#streakCard.streak-sunrise:hover, #streakCard.streak-sunrise:active { transform: none; }
+#streakCard.streak-sunrise.streak-celebrate { animation: streakCelebrateCard 0.9s var(--ease-spring); }
+
+.ss-art { position: absolute; top: 0; left: 0; width: 100%; height: 214px; pointer-events: none; }
+.ss-head, #streakCard .streak-week, #streakCard .streak-hero-sub, #streakCard .streak-reminder-nudge { position: relative; z-index: 1; }
+
+.ss-head { display: flex; align-items: center; gap: 14px; }
+#streakCard .streak-icon { flex: none; width: 58px; height: 58px; background: #FFFDF6; color: #20180A; box-shadow: 0 6px 16px rgba(122, 88, 24, 0.25); }
+#streakCard .streak-icon svg { width: 32px; height: 32px; }
+#streakCard:not(.is-streak-active):not(.streak-celebrate) .streak-flame { animation: none; }
+.ss-label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 15px; font-weight: 700; }
+#streakCard .streak-freeze-badge { background: rgba(255, 253, 246, 0.8); font-size: 12px; }
+#streakCard .streak-hero-main { justify-content: flex-start; gap: 6px; margin: 0; }
+#streakCard .streak-hero-number { font-size: 34px; line-height: 1.15; font-weight: 900; text-shadow: none; filter: none; background: none; color: #20180A; -webkit-text-fill-color: #20180A; }
+#streakCard .streak-hero-unit { font-size: 14px; font-weight: 700; text-transform: none; letter-spacing: 0; color: #20180A; }
+
+#streakCard .streak-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: none; margin: 22px 0 0; }
+#streakCard .streak-week-item { flex-direction: column-reverse; gap: 8px; }
+#streakCard .streak-week-label { font-size: 13px; font-weight: 900; color: #20180A; }
+#streakCard .streak-week-dot {
+  width: 100%; max-width: 40px; height: auto; aspect-ratio: 1;
+  border: 1px solid rgba(122, 88, 24, 0.35);
+  background: repeating-linear-gradient(45deg, rgba(255, 253, 246, 0.75) 0 2px, rgba(255, 253, 246, 0.2) 2px 4px);
+}
+#streakCard .streak-week-dot.is-today { border: 2px dashed #6B4A12; background: rgba(255, 253, 246, 0.7); box-shadow: none; }
+#streakCard .streak-week-dot.is-read { border: 0; background: #FFFDF6; color: #20180A; box-shadow: 0 4px 12px rgba(122, 88, 24, 0.3); }
+#streakCard .streak-week-dot.is-read svg { box-sizing: content-box; width: 13px; height: 13px; padding: 5px; border-radius: 50%; background: linear-gradient(180deg, #E8C96B, #A87C2A); stroke-width: 3.4; }
+#streakCard .streak-week-dot.is-frozen { border: 0; background: #1B3A4B; color: #9BD3F5; }
+
+#streakCard .streak-hero-sub { margin: 14px 0 0; font-size: 13px; font-weight: 700; color: #20180A; }
+#streakCard .streak-hero-sub:empty { display: none; }
+#streakCard .streak-reminder-nudge { max-width: none; background: rgba(255, 253, 246, 0.7); }
