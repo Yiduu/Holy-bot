@@ -48,6 +48,8 @@
       rp_custom: 'Or pick a custom time', rp_save: 'Save reminder', rp_off: 'Remove', rp_close: 'Close',
       rp_copy: 'Include reminder times',
       rp_last: 'Last reminder for unfinished tasks: {t}',
+      left_today: 'Left today', done_today: 'Done today', day_streak: 'Day streak',
+      add_note: 'Add a note', edit_note: 'Edit note', closed_day: 'Closed', opens_on: 'Opens {d}', pct_done: 'complete',
     },
     am: {
       new_goal: 'አዲስ ግብ', type_one: 'ነጠላ ተግባር', type_prog: 'ደረጃ በደረጃ የሚከናወን', type_chal: 'ቻሌንጅ',
@@ -88,6 +90,8 @@
       rp_custom: 'ወይም የራስዎን ሰዓት ይምረጡ', rp_save: 'ማስታወሻውን አስቀምጥ', rp_off: 'አስወግድ', rp_close: 'ዝጋ',
       rp_copy: 'የማስታወሻ ሰዓቶችንም ቅዳ',
       rp_last: 'ላልተጠናቀቁ ተግባራት የመጨረሻ ማስታወሻ፦ {t}',
+      left_today: 'የቀሩ ዛሬ', done_today: 'ዛሬ የተጠናቀቁ', day_streak: 'ተከታታይ ቀናት',
+      add_note: 'ማስታወሻ ጨምር', edit_note: 'ማስታወሻ አስተካክል', closed_day: 'ተዘግቷል', opens_on: '{d} ይከፈታል', pct_done: 'ተጠናቋል',
     },
   };
   const tr = (k, r) => {
@@ -187,6 +191,7 @@
     else if (t.status === 'skipped') sub = tr('skipped');
     else if (g.type !== 'challenge' && t.due_date && !on) sub = fmt(t.due_date, { month: 'short', day: 'numeric' });
     else if (role === 'mentee' && t.remind_at && !on) sub = tr('remind_at', { t: fmtHM(t.remind_at) });
+    if (role === 'mentee' && !on && !sub) { if (lk === 'closed') sub = tr('closed_day'); else if (lk === 'future') sub = tr('opens_on', { d: fmt(t.due_date, { month: 'short', day: 'numeric' }) }); }
     if (role === 'mentor' && ui.ren[t.id]) {
       return `<div class="hg-trow hg-ren"><input type="text" maxlength="200" data-ren="${t.id}" value="${esc(t.title)}">
         <button type="button" class="hg-btn hg-btn-sm" data-act="saveren" data-task="${t.id}">${tr('save')}</button></div>`;
@@ -204,9 +209,12 @@
     let note = '';
     if (role === 'mentee' && ui.note[t.id] && on && !lk) {
       note = `<div class="hg-note"><textarea maxlength="500" rows="2" data-note="${t.id}" placeholder="${tr('note_ph')}">${esc(t.note || '')}</textarea>
-        <button type="button" class="hg-btn hg-btn-sm" data-act="savenote" data-task="${t.id}">${tr('save_note')}</button></div>`;
+        <div class="hg-note-actions"><button type="button" class="hg-btn hg-btn-sm hg-btn-ghost" data-act="closenote" data-task="${t.id}">${tr('cancel')}</button>
+        <button type="button" class="hg-btn hg-btn-sm" data-act="savenote" data-task="${t.id}">${tr('save_note')}</button></div></div>`;
     } else if (t.note) {
-      note = `<div class="hg-note-view">${esc(t.note)}</div>`;
+      note = `<div class="hg-note-view"><span>${esc(t.note)}</span>${role === 'mentee' && on && !lk ? `<button type="button" class="hg-note-edit" data-act="opennote" data-task="${t.id}" aria-label="${tr('edit_note')}">${menteeIcon('pencil', 14)}</button>` : ''}</div>`;
+    } else if (role === 'mentee' && on && !lk) {
+      note = `<div class="hg-note-add"><button type="button" class="hg-note-btn" data-act="opennote" data-task="${t.id}">${menteeIcon('pencil', 14)}<span>${tr('add_note')}</span></button></div>`;
     }
     return `<div class="hg-trow">
       <button type="button" class="hg-task${on ? ' dn' : ''}${t.status === 'missed' ? ' ms' : ''}" data-act="tick" data-task="${t.id}" aria-pressed="${on}"${lk ? ' disabled' : ''}>
@@ -367,10 +375,25 @@
       : `<div class="hg-list">${g.tasks.map(t => taskRow(g, t, role)).join('')}</div>`;
     return `<section class="hg-goal${g.status === 'completed' ? ' fin' : ''}" data-goal-id="${g.id}">
       <header class="hg-head"><div class="hg-headtxt"><div class="hg-headrow"><span class="hg-chip">${typeLbl}</span>${tools}</div>
-      <h4 class="hg-title">${esc(g.title)}</h4><div class="hg-meta">${meta.join(' · ')}${g.status === 'completed' ? ' · ' + tr('finished') : ''}</div></div></header>
+      <h4 class="hg-title">${esc(g.title)}</h4><div class="hg-meta">${meta.join(' · ')}${g.status === 'completed' ? ' · ' + tr('finished') : ''}</div></div>${role === 'mentee' ? ringHtml(s.pct) : ''}</header>
       <div class="hg-bar"><i style="transform:scaleX(${s.pct / 100})"></i></div>
       ${ui.edit[g.id] ? editPanel(g) : ''}${body}</section>`;
   }
+
+  // Mentee: three numbers above the goals (what is left, what is done, the best running streak).
+  function statsHtml(goals) {
+    const live = goals.flatMap(g => g.tasks).filter(t => t.status !== 'skipped');
+    const td = today();
+    const todays = live.filter(t => t.due_date && d10(t.due_date) === td);
+    const set = todays.length ? todays : live;
+    const done = set.filter(t => t.status === 'done').length;
+    const streak = Math.max(0, ...goals.filter(g => g.type === 'challenge').map(g => g.stats?.streak || 0));
+    const SI = { clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', flame: '<path d="M12 3s5 4.5 5 9.5a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5s1.2 1.8 2.7 1.8C10.7 7.5 12 3 12 3z"/>' };
+    const cell = (ico, n, k) => `<div class="hg-stat"><span class="hg-stat-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SI[ico]}</svg></span><b>${n}</b><small>${tr(k)}</small></div>`;
+    return `<div class="hg-stats">${cell('clock', set.length - done, 'left_today')}${cell('check', done, 'done_today')}${cell('flame', streak, 'day_streak')}</div>`;
+  }
+  // Mentee: progress ring in the goal header.
+  const ringHtml = pct => `<div class="hg-ring" role="img" aria-label="${pct}% ${tr('pct_done')}"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" class="hg-ring-bg"/><circle cx="22" cy="22" r="18" class="hg-ring-fg" stroke-dasharray="113.1" stroke-dashoffset="${(113.1 * (1 - pct / 100)).toFixed(1)}"/></svg><span>${pct}%</span></div>`;
 
   // ── new-goal form state ──────────────────────────────────────────────
   // Kept in ui.fd so switching type, month or day never wipes what was typed.
@@ -589,6 +612,7 @@
       html += ui.form[mid] ? formHtml(mid)
         : `<button type="button" class="hg-add" data-act="new">${menteeIcon('plus', 13)}<span>${tr('new_goal')}</span></button>`;
     }
+    if (role === 'mentee' && goals.length) html += statsHtml(goals);
     html += goals.length ? goals.map(g => goalHtml(g, role)).join('') : (role === 'mentor' ? `<div class="hg-empty">${tr('empty')}</div>` : '');
     root.innerHTML = html;
     if (!document.activeElement?.closest?.('.hg-root')) typingOff(); // a repaint can drop focus without a blur event
@@ -798,6 +822,8 @@
         return call(`/api/goals/tasks/${tid}`, 'PATCH', { status: f.t.status === 'skipped' ? 'restore' : 'skipped' });
       }
       case 'deltask': return call(`/api/goals/tasks/${tid}`, 'DELETE');
+      case 'opennote': ui.note[tid] = true; paint(root, true); return root.querySelector(`[data-note="${tid}"]`)?.focus();
+      case 'closenote': delete ui.note[tid]; return paint(root, true);
       case 'savenote': {
         const text = root.querySelector(`[data-note="${tid}"]`).value;
         delete ui.note[tid];
