@@ -2156,14 +2156,15 @@ async function notifyNewGoal(menteeId, goal, mentorName) {
   const lang = await getUserLang(menteeId);
   const am = lang === 'am';
   const chatId = await resolveChatId(menteeId);
-  const name = mentorName || (am ? 'አማካሪዎ' : 'Your mentor');
 
   const text = card({
     icon: '🎯',
     title: am ? 'አዲስ ግብ ተሰጥቶዎታል' : 'New Goal Assigned',
-    body: am ? `${name} አዲስ ግብ አስቀምጦልዎታል። አብረው ይጓዙ!` : `${name} has set a new goal for you. Let's grow together!`,
     quote: goal.title,
-    fields: [['📅', am ? 'ቀነ-ገደብ' : 'Due', goal.due_date ? formatGoalDate(goal.due_date, lang) : '']],
+    fields: [
+      ['👤', am ? 'አማካሪ' : 'Mentor', mentorName || ''],
+      ['📅', am ? 'ቀነ-ገደብ' : 'Due', goal.due_date ? formatGoalDate(goal.due_date, lang) : ''],
+    ],
     footer: am ? 'ትንንሽ እርምጃዎች ታላቅ ለውጥ ያመጣሉ 🌱' : 'Small steps lead to big change 🌱',
   });
 
@@ -2180,22 +2181,26 @@ async function notifyGoalDueReminder(menteeId, goal) {
   const chatId = await resolveChatId(menteeId);
   const daysLeft = daysUntilDueEthiopia(goal.due_date);
 
-  let icon, title, body;
+  let icon, title;
   if (daysLeft <= 0) {
     icon = '🔥';
     title = am ? 'የዛሬ ግብ ማስታወሻ' : 'Goal Due Today';
-    body = am ? 'የዚህ ግብ ቀነ-ገደብ ዛሬ ነው። መተግበሪያውን ከፍተው ማጠናቀቅዎን ያረጋግጡ።' : 'This goal is due today. Finish it and mark it as done.';
   } else if (daysLeft === 1) {
     icon = '⏳';
     title = am ? 'ግቡ ነገ ይጠናቀቃል' : 'Goal Due Tomorrow';
-    body = am ? 'ለመጨረስ አንድ ቀን ብቻ ቀርቷል።' : 'Just one day left to finish.';
   } else {
     icon = '🗓️';
     title = am ? 'የግብ ማስታወሻ' : 'Goal Reminder';
-    body = am ? `ለመጨረስ ${daysLeft} ቀናት ቀርተዋል።` : `You have ${daysLeft} days left to finish.`;
   }
 
-  const text = card({ icon, title, body, quote: goal.title, footer: am ? 'እርስዎ ይችላሉ 💪' : 'You can do it 💪' });
+  const text = card({
+    icon, title,
+    quote: goal.title,
+    fields: [
+      ['📅', am ? 'ቀነ-ገደብ' : 'Due', goal.due_date ? formatGoalDate(goal.due_date, lang) : ''],
+      ['⏳', am ? 'የቀሩ ቀናት' : 'Days left', daysLeft > 1 ? daysLeft : ''],
+    ],
+  });
 
   await safeSend(chatId, text, {
     ...HTML,
@@ -2214,10 +2219,8 @@ async function notifyGoalMissed(menteeId, goal) {
   const text = card({
     icon: '🕊️',
     title: am ? 'ቀነ-ገደቡ አልፏል' : 'Goal Past Due',
-    body: am
-      ? 'ችግር የለም፤ ሁሉም ሰው ያልፍበታል። አሁንም መሥራት ከፈለጉ፣ አማካሪዎን አዲስ ቀነ-ገደብ እንዲሰጥዎ ይጠይቁ።'
-      : "That's okay, it happens to everyone. If you'd still like to work on it, ask your mentor to set a new due date.",
     quote: goal.title,
+    fields: [['📅', am ? 'ቀነ-ገደብ' : 'Due', goal.due_date ? formatGoalDate(goal.due_date, lang) : '']],
   });
   await safeSend(chatId, text, {
     ...HTML,
@@ -2275,9 +2278,6 @@ async function notifyGoalMissedDays(menteeId, goal, dates) {
   const text = card({
     icon: '🌅',
     title: am ? 'ያመለጠ ቀን' : 'A Day Slipped By',
-    body: am
-      ? 'አይዞዎት! የጨረሷቸው ቀናት አሁንም ዋጋ አላቸው። ዛሬ ጉዞዎን እንደገና ይቀጥሉ።'
-      : "That's okay. The days you completed still count. Pick it back up today.",
     quote: goal.title,
     fields: [['📅', am ? 'ያልተጠናቀቀ' : 'Missed', days]],
     footer: am ? 'ዛሬ አዲስ ጅምር ነው 🌱' : 'Today is a fresh start 🌱',
@@ -2298,8 +2298,8 @@ async function notifyMentorMissedRun(mentorId, goal, run) {
     icon: '💛',
     title: am ? 'ተመካሪዎ ማበረታቻ ሊያስፈልገው ይችላል' : 'Time for a Gentle Check-in',
     body: am
-      ? `${handle} በዚህ ግብ ${run} ተከታታይ ቀናት አምልጠዋቸዋል። አጭር የማበረታቻ መልእክት ቢልኩላቸው ሊረዳቸው ይችላል።`
-      : `${handle} has missed ${run} days in a row. A short, kind message can help them get back on track.`,
+      ? `${handle} ${run} ተከታታይ ቀናት አምልጠዋቸዋል።`
+      : `${handle} missed ${run} days in a row.`,
     quote: goal.title,
   });
   await safeSend(chatId, text, {
@@ -2317,7 +2317,6 @@ async function notifyDailyReminder(menteeId, goal, tasks) {
   const text = card({
     icon: isChallenge ? '🔥' : '🎯',
     title: isChallenge ? (am ? 'የዛሬው የዕለት ተግባር' : "Today's Task") : (am ? 'የመንፈሳዊ ግብ ማስታወሻ' : 'Goal Reminder'),
-    body: am ? 'ዛሬ ሊያጠናቅቋቸው የሚገቡ ተግባራት፦' : 'Here is what is waiting for you today:',
     quote: `${goal.title}\n${tasks.map(t => `• ${t.title}`).join('\n')}`,
     fields: [['📅', am ? 'ቀን' : 'Date', dayLabel(ethiopiaToday(), lang, LONG_DATE)]],
     footer: am ? 'ዛሬ አንድ እርምጃ ወደፊት 🚶' : 'One step forward today 🚶',
@@ -2339,7 +2338,6 @@ async function notifyTaskReminder(menteeId, goal, task) {
   const text = card({
     icon: '⏰',
     title: am ? 'የተግባር ማስታወሻ' : 'Task Reminder',
-    body: am ? 'አሁን ሊያጠናቅቁት የሚገባ ተግባር፦' : 'It is time for this task:',
     quote: `${goal.title}\n• ${task.title}`,
     fields: [
       ['⏰', am ? 'ሰዓት' : 'Time', task.remind_at ? clockLabel(task.remind_at, lang) : ''],
@@ -2365,7 +2363,6 @@ async function notifyFinalReminder(menteeId, goal, tasks) {
   const text = card({
     icon: '🌙',
     title: am ? 'የዛሬ የመጨረሻ ማስታወሻ' : 'Last Reminder for Today',
-    body: am ? 'ዛሬ ገና ያልተጠናቀቁ ተግባራት፦' : 'Still waiting to be done today:',
     quote: `${goal.title}\n${tasks.map(t => `• ${t.title}`).join('\n')}`,
     fields: [['📅', am ? 'ቀን' : 'Date', dayLabel(ethiopiaToday(), lang, LONG_DATE)]],
     footer: am ? 'ቀኑ ከማለቁ በፊት ያጠናቅቁ 🙏' : 'Finish before the day ends 🙏',
