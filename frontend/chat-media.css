@@ -1152,3 +1152,20 @@
 .chat-input-row {
   border-radius: 24px 24px 0 0;
 }
+
+/* ── Message bubbles: slightly larger and rounder (size and shape only) ────
+   Roomier padding, 22px corners with a 6px tail corner, a little wider.
+   Colours, fonts and spacing between messages are unchanged. */
+.message-bubble {
+  max-width: 82%;
+  padding: 11px 16px 9px;
+  border-radius: 22px;
+}
+
+.message-bubble.sent {
+  border-radius: 22px 22px 6px 22px;
+}
+
+.message-bubble.received {
+  border-radius: 22px 22px 22px 6px;
+}
