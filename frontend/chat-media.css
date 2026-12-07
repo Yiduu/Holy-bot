@@ -32,12 +32,12 @@
   min-width: 0;
   display: flex;
   align-items: flex-end;
-  min-height: 42px;
+  min-height: 46px;
   padding: 0 2px;
   box-sizing: border-box;
   background: var(--bg3);
   border: 1px solid var(--border-dim);
-  border-radius: 22px;
+  border-radius: 24px;
   transition: border-color var(--transition), box-shadow var(--transition);
 }
 
@@ -51,7 +51,7 @@
 .composer-field .chat-input:focus {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 40px;
+  min-height: 44px;
   max-height: 132px;
   padding: 10px 4px;
   background: transparent;
@@ -75,12 +75,12 @@
 .chat-input-wrapper .composer-icon-btn {
   flex: 0 0 auto;
   align-self: flex-end;
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  min-height: 40px;
-  max-width: 40px;
-  max-height: 40px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 44px;
+  max-height: 44px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -115,12 +115,12 @@
 
 /* ── The round button: mic ⇄ send ⇄ check (data-mode set by JS) ───────────── */
 .chat-input-wrapper .chat-send-btn {
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
-  min-height: 42px;
-  max-width: 42px;
-  max-height: 42px;
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  min-height: 46px;
+  max-width: 46px;
+  max-height: 46px;
   margin: 0;
   position: relative;
   z-index: 2;
@@ -173,7 +173,7 @@
 .cm-rec {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 42px;
+  min-height: 46px;
   padding: 0 12px;
   box-sizing: border-box;
   display: flex;
@@ -182,7 +182,7 @@
   overflow: hidden;
   background: var(--bg3);
   border: 1px solid var(--border-dim);
-  border-radius: 22px;
+  border-radius: 24px;
 }
 
 .cm-rec.hidden {
@@ -309,7 +309,7 @@
   position: absolute;
   right: 0;
   bottom: calc(100% + 10px);
-  width: 42px;
+  width: 46px;
   height: 78px;
   display: flex;
   flex-direction: column;
@@ -1144,4 +1144,28 @@
   background: conic-gradient(var(--cm-bar-on) calc(var(--cm-p, 0) * 1%), transparent 0);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+}
+
+/* ── Chat box: slightly larger and rounder (size and shape only) ───────────
+   46px field and mic/send button, 44px touch targets inside, 24px corners,
+   and the docked bar gets soft top corners. Colours are unchanged. */
+.chat-input-row {
+  border-radius: 24px 24px 0 0;
+}
+
+/* ── Message bubbles: slightly larger and rounder (size and shape only) ────
+   Roomier padding, 22px corners with a 6px tail corner, a little wider.
+   Colours, fonts and spacing between messages are unchanged. */
+.message-bubble {
+  max-width: 82%;
+  padding: 11px 16px 9px;
+  border-radius: 22px;
+}
+
+.message-bubble.sent {
+  border-radius: 22px 22px 6px 22px;
+}
+
+.message-bubble.received {
+  border-radius: 22px 22px 22px 6px;
 }
