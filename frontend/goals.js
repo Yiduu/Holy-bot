@@ -93,7 +93,7 @@
       rp_copy: 'የማስታወሻ ሰዓቶችንም ቅዳ',
       rp_last: 'ላልተጠናቀቁ ተግባራት የመጨረሻ ማስታወሻ፦ {t}',
       left_today: 'የቀሩ ዛሬ', done_today: 'ዛሬ የተጠናቀቁ', day_streak: 'ተከታታይ ቀናት',
-      hl_a: 'የዕለት ልምዶችዎን ይገንቡ፣', hl_b: 'ደረጃ በደረጃ', today_tasks: 'የዛሬ ተግባራት', ongoing: 'በሂደት ላይ ያሉ ግቦች',
+      hl_a: 'የየዕለት ልምድዎን ይገንቡ', hl_b: 'ደረጃ በደረጃ', hl_first: '1', today_tasks: 'የዛሬ ተግባራት', ongoing: 'በሂደት ላይ ያሉ ግቦች',
       to_go: '{p}% ቀርቷል', days_left: '{n} ቀናት ቀርተዋል',
       add_note: 'ማስታወሻ ጨምር', edit_note: 'ማስታወሻ አስተካክል', closed_day: 'ተዘግቷል', opens_on: '{d} ይከፈታል', pct_done: 'ተጠናቋል',
     },
@@ -442,7 +442,7 @@
     const list = todayList(goals);
     ui.todayIds = new Set(list.map(x => x.t.id));
     const tasks = list.length ? `<div class="hg-sec">${tr('today_tasks')}</div><div class="hg-today">${list.map(x => taskRow(x.g, x.t, 'mentee', { today: true })).join('')}</div>` : '';
-    return `<div class="hg-hl"><span>${tr('hl_a')}</span> <em>${tr('hl_b')}</em></div>${statsHtml(goals, list)}${tasks}
+    return `<div class="hg-hl">${tr('hl_first') === '1' ? `<em>${tr('hl_b')}</em> <span>${tr('hl_a')}</span>` : `<span>${tr('hl_a')}</span> <em>${tr('hl_b')}</em>`}</div>${statsHtml(goals, list)}${tasks}
       <div class="hg-sec">${tr('ongoing')}</div><div class="hg-glist">${goals.map(goalRow).join('')}</div>`;
   }
 
