@@ -93,7 +93,14 @@ app.use(compression());
 
 // Origin is locked down via ALLOWED_ORIGIN in production. Falls back to '*'
 // only when that var isn't set, so local dev keeps working out of the box.
-const allowedOrigin = process.env.ALLOWED_ORIGIN || '*';
+// The Mini App and admin page are served by this same server, so cross-origin
+// access is not needed. When ALLOWED_ORIGIN is unset, default to the Mini App's
+// own origin (MINI_APP_URL) instead of '*'; '*' remains only for local dev.
+function originOf(u) { try { return new URL(u).origin; } catch { return null; } }
+const allowedOrigin = process.env.ALLOWED_ORIGIN || originOf(process.env.MINI_APP_URL) || '*';
+if (allowedOrigin === '*' && process.env.NODE_ENV !== 'development') {
+  logger.warn('CORS is open to every origin: set ALLOWED_ORIGIN (or MINI_APP_URL) in production');
+}
 app.use(cors({ origin: allowedOrigin, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] }));
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(express.json({ limit: '10kb' }));
@@ -204,7 +211,7 @@ global.onlineUsers = onlineUsers;
 // event, so anyone could connect and receive another user's private counseling
 // messages. The identity now comes from Telegram-signed initData, verified in
 // the handshake — the same check the REST API uses.
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   const auth = socket.handshake.auth || {};
   let user = null;
   if (auth.initData) {
@@ -213,6 +220,7 @@ io.use((socket, next) => {
     user = { id: parseInt(auth.telegram_id, 10) };
   }
   if (!user?.id) return next(new Error('unauthorized'));
+  if (String(user.id) !== String(process.env.ADMIN_TELEGRAM_ID) && await isBanned(user.id)) return next(new Error('banned'));
   socket.data.telegram_id = String(user.id);
   next();
 });
@@ -289,7 +297,9 @@ function validateTelegramData(initData) {
       .update(dataCheckString)
       .digest('hex');
 
-    if (computedHash !== hash) return null;
+    const a = Buffer.from(computedHash, 'utf8');
+    const b = Buffer.from(String(hash), 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
 
     // Check auth date (allow up to 24 hours per Telegram guidelines, plus 5-minute clock skew window)
     const authDate = parseInt(params.get('auth_date') || '0', 10);
@@ -303,8 +313,27 @@ function validateTelegramData(initData) {
   }
 }
 
+// Banned accounts must lose API access, not just /auth/me. A short cache keeps
+// this to roughly one DB lookup per user every 30 s. Lookup failures fail open
+// so a database hiccup never locks everyone out.
+const BAN_CACHE_MS = 30 * 1000;
+const banCache = new Map(); // telegram_id -> { banned, at }
+async function isBanned(id) {
+  const key = String(id);
+  const hit = banCache.get(key);
+  if (hit && Date.now() - hit.at < BAN_CACHE_MS) return hit.banned;
+  try {
+    const { data, error } = await supabase.from('users').select('is_banned').eq('telegram_id', id).maybeSingle();
+    if (error) return false;
+    const banned = !!data?.is_banned;
+    banCache.set(key, { banned, at: Date.now() });
+    if (banCache.size > 5000) banCache.clear();
+    return banned;
+  } catch { return false; }
+}
+
 // Auth middleware
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   // In development/testing mode allow bypass
   if (process.env.NODE_ENV === 'development') {
     req.telegramUser = { id: parseInt(req.headers['x-telegram-id'] || '0') };
@@ -318,6 +347,9 @@ function requireAuth(req, res, next) {
   if (!user) return res.status(401).json({ error: 'Invalid initData' });
 
   req.telegramUser = user;
+  if (String(user.id) !== String(process.env.ADMIN_TELEGRAM_ID) && await isBanned(user.id)) {
+    return res.status(403).json({ error: 'Account banned' });
+  }
   next();
 }
 
