@@ -1,0 +1,80 @@
+/* Mentor "My Mentees": organised list. Summary strip, toolbar, grouped slim
+   cards that expand in place. The goals panel, note box and action menu inside
+   an expanded card are the existing components, unchanged. */
+.mt-stats { display: flex; gap: 10px; margin: 0 0 16px; }
+.mt-stat {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 14px 12px;
+  border-radius: 20px; background: var(--bg2); border: 1px solid var(--border);
+}
+.mt-stat-num { font-size: 28px; font-weight: 900; line-height: 1; color: var(--text); }
+.mt-stat-main .mt-stat-num { color: var(--gold-light); }
+.mt-stat-label { font-size: 12px; color: var(--text2); line-height: 1.2; }
+.mt-stat-warn { background: rgba(224, 92, 92, 0.1); border-color: rgba(224, 92, 92, 0.35); }
+.mt-stat-warn .mt-stat-num, .mt-stat-warn .mt-stat-label { color: #F0A58E; }
+
+.mt-toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.mt-search {
+  width: 100%; box-sizing: border-box; height: 46px; padding: 0 18px; border-radius: 999px;
+  background: var(--bg2); border: 1px solid var(--border); color: var(--text); font: inherit; font-size: 14px;
+}
+.mt-search:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
+.mt-chips { display: flex; gap: 8px; }
+.mt-chip {
+  height: 38px; padding: 0 16px; border-radius: 999px; background: transparent; color: var(--text2);
+  border: 1px solid rgba(255, 255, 255, 0.14); font: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
+}
+.mt-chip.active { background: rgba(232, 201, 107, 0.16); border-color: var(--gold); color: var(--gold-light); }
+#page-my-mentees #menteeSortDropdown { margin: 0 0 4px; }
+#page-my-mentees #menteeSortDropdown .premium-dropdown-btn { min-height: 40px; font-size: 13px; }
+
+.mt-group { margin-top: 14px; }
+.mt-group-head {
+  display: flex; gap: 6px; margin: 0 4px 8px; font-size: 12px; font-weight: 900;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold);
+}
+.mt-group-head.mt-group-followup { color: #F0A58E; }
+
+#menteesList .mentee-card.mt-card {
+  padding: 0; margin-bottom: 10px; border-radius: 24px; overflow: visible;
+}
+.mt-card[data-stale="1"] { border-color: rgba(224, 92, 92, 0.35); }
+.mt-row { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 12px; }
+.mt-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0;
+  background: transparent; color: var(--text); text-align: left; font: inherit; cursor: pointer;
+}
+.mt-toggle .mentor-avatar { width: 46px; height: 46px; flex: 0 0 46px; }
+.mt-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mt-name { font-size: 16px; font-weight: 900; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-id .mentee-status-line { margin: 0; padding: 0; }
+.mt-sub { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text2); }
+.mt-sub-item { display: inline-flex; align-items: center; gap: 4px; }
+.mt-sub-streak { color: var(--gold-light); font-weight: 900; }
+.mt-caret { flex: none; color: var(--text2); transition: transform 0.2s ease; display: flex; }
+.mt-card.is-open .mt-caret { transform: rotate(180deg); }
+.mt-row .mentee-actions { flex: none; align-self: center; }
+
+.mt-detail { display: none; padding: 0 14px 16px 14px; border-top: 1px solid var(--border-dim); }
+.mt-card.is-open .mt-detail { display: block; padding-top: 14px; }
+.mt-detail .mentee-topic { margin-bottom: 10px; }
+.mt-msg-btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; margin-top: 12px;
+  border: 0; border-radius: 999px; background: linear-gradient(145deg, #E8C96B, #C9A84C); color: #1a1200;
+  font: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
+}
+.mt-detail .mentee-card-body { margin-top: 14px; }
+
+[data-theme="light"] .mt-stat, [data-theme="light"] .mt-search { background: rgba(255, 255, 255, 0.85); }
+[data-theme="light"] .mt-stat-num { color: #1A1714; }
+[data-theme="light"] .mt-stat-main .mt-stat-num { color: #7A5812; }
+[data-theme="light"] .mt-name { color: #1A1714; }
+[data-theme="light"] .mt-chip { border-color: rgba(150, 120, 40, 0.3); color: #5A5650; }
+[data-theme="light"] .mt-chip.active { color: #7A5812; }
+[data-theme="light"] .mt-group-head { color: #7A5812; }
+[data-theme="light"] .mt-sub-streak { color: #A87C2A; }
+
+/* keep the status readout left-aligned under the name */
+.mt-id .mentee-status-line, .mt-id .mentee-status-row { width: 100%; justify-content: flex-start; align-items: center; text-align: left; margin: 0; padding: 0; }
+.mt-id .mentee-status-text { font-size: 12px; }
+[data-theme="light"] .mt-stat-warn .mt-stat-num, [data-theme="light"] .mt-stat-warn .mt-stat-label { color: #B4412A; }
+[data-theme="light"] .mt-group-head.mt-group-followup { color: #B4412A; }

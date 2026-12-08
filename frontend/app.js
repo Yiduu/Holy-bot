@@ -8127,12 +8127,8 @@ async function loadMyMentees() {
     applyLoadedMentorNotes(notes, _myMenteesCache);
 
     $('activeMenteeCount').textContent = _myMenteesCache.length;
-    const followupCount = _myMenteesCache.filter(m => menteeIsStale(m.user)).length;
-    const summaryEl = $('menteeFollowupSummary');
-    if (summaryEl) {
-      summaryEl.style.display = followupCount > 0 ? 'flex' : 'none';
-      $('menteeFollowupCount').textContent = followupCount;
-    }
+    $('menteeFollowupCount').textContent = _myMenteesCache.filter(m => menteeIsStale(m.user)).length;
+    $('menteeOnlineCount').textContent = _myMenteesCache.filter(m => isUserOnline(m.user.last_active)).length;
     updateMenteeSortUI();
 
     if (!_myMenteesCache.length) {
@@ -8175,59 +8171,103 @@ async function toggleMenteeReminders(assignId) {
   }
 }
 
-function renderMenteesList() {
+// Which mentee cards are expanded, the active filter chip and the search text.
+// Filtering never rebuilds the list (that would wipe half-typed notes and open
+// goal panels); it only shows/hides cards.
+const _menteeExpanded = new Set();
+let menteeFilter = 'all';
+let menteeQuery = '';
+
+function toggleMenteeCard(assignId) {
+  const card = document.querySelector(`.mt-card[data-assign="${assignId}"]`);
+  if (!card) return;
+  const open = !card.classList.contains('is-open');
+  card.classList.toggle('is-open', open);
+  card.querySelector('.mt-toggle')?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) _menteeExpanded.add(String(assignId)); else _menteeExpanded.delete(String(assignId));
+  haptic('light');
+}
+
+function setMenteeFilter(f) {
+  menteeFilter = f;
+  applyMenteeFilter();
+}
+
+function setMenteeQuery(q) {
+  menteeQuery = (q || '').trim().toLowerCase();
+  applyMenteeFilter();
+}
+
+/** Shows/hides cards for the current chip + search, and hides empty group headings. */
+function applyMenteeFilter() {
+  document.querySelectorAll('.mt-chip').forEach(c => c.classList.toggle('active', c.dataset.filter === menteeFilter));
   const container = $('menteesList');
-  const mentees = sortedMentees();
+  if (!container) return;
+  let shown = 0;
+  container.querySelectorAll('.mt-group').forEach(group => {
+    let n = 0;
+    group.querySelectorAll('.mt-card').forEach(card => {
+      const okFilter = menteeFilter === 'all'
+        || (menteeFilter === 'followup' && card.dataset.stale === '1')
+        || (menteeFilter === 'online' && card.dataset.online === '1');
+      const okSearch = !menteeQuery || (card.dataset.name || '').includes(menteeQuery);
+      const vis = okFilter && okSearch;
+      card.style.display = vis ? '' : 'none';
+      if (vis) n++;
+    });
+    group.style.display = n ? '' : 'none';
+    const c = group.querySelector('.mt-group-count');
+    if (c) c.textContent = n;
+    shown += n;
+  });
+  const empty = $('menteeNoMatch');
+  if (empty) empty.style.display = shown ? 'none' : '';
+}
 
-  // The list below is a full innerHTML rebuild, which detaches any
-  // existing goal-panel DOM — destroy their tickers first so we don't
-  // leak rAF loops pointed at nodes that no longer exist. Panels stay
-  // closed after a rebuild (matches prior behavior); re-opening will
-  // recreate a fresh ticker via toggleMenteeGoals -> refreshMenteeGoals.
-  Object.keys(_mentorGoalTickers).forEach(id => { _mentorGoalTickers[id]?.destroy(); delete _mentorGoalTickers[id]; });
-  Object.keys(_mentorGoalPanelOpen).forEach(id => { _mentorGoalPanelOpen[id] = false; });
+function renderMenteeCard(m) {
+  const { user, id: assignId } = m;
+  const displayName = user.user_settings?.display_name || user.anonymous_id;
+  const letter = (displayName || '?').charAt(0).toUpperCase();
+  const fu = _myMenteesFollowupCache[user.telegram_id] || { open_goals: 0, total_goals: 0 };
+  const goalsLabel = fu.total_goals > 0
+    ? t('mentee_goals_progress', { done: fu.total_goals - fu.open_goals, total: fu.total_goals })
+    : t('mentee_goals_add');
+  const act = menteeActivityMeta(user);
+  const streak = _myMenteesStreakCache[user.telegram_id] || { current_streak: 0 };
+  const open = _menteeExpanded.has(String(assignId));
+  const actionsId = `menteeActions-${assignId}`;
+  const streakSub = streak.current_streak > 0
+    ? `<span class="mt-sub-item mt-sub-streak">${MENTEE_STREAK_FLAME}${streak.current_streak}</span>` : '';
+  const pausedSub = m.remind_paused ? `<span class="mt-sub-item" title="${escapeHtml(t('mentee_reminders_paused'))}">${menteeIcon('bellOff', 12)}</span>` : '';
 
-  let html = '';
-  for (const m of mentees) {
-    const { user, assigned_at, id: assignId } = m;
-    const displayName = user.user_settings?.display_name || user.anonymous_id;
-    const letter = (displayName || '?').charAt(0).toUpperCase();
-    const fu = _myMenteesFollowupCache[user.telegram_id] || { open_goals: 0, total_goals: 0 };
-    const goalsLabel = fu.total_goals > 0
-      ? t('mentee_goals_progress', { done: fu.total_goals - fu.open_goals, total: fu.total_goals })
-      : t('mentee_goals_add');
-    const actionsId = `menteeActions-${assignId}`;
-
-    // Layout: [profile: avatar + name/status + actions menu, streak] then a
-    // divider, then [body: goals, private note]. Spacing between and inside
-    // these groups is set in styles.css (.mentee-card*), not with utility
-    // classes. IDs / data-* hooks used by the goal, note and dropdown code
-    // are unchanged; the goals toggle must stay directly before its panel
-    // (see updateMenteeGoalsBadge, which uses previousElementSibling).
-    html += `
-      <div class="card mentee-card">
-        <div class="mentee-card-profile">
-          <div class="mentee-card-head">
-            ${renderAvatar(user, letter)}
-            <div class="mentee-card-identity">
-              <button type="button" class="mentee-card-name mentee-card-name-btn" onclick="openChat('${user.telegram_id}')" aria-label="${escapeHtml(t('mentee_open_chat', { name: displayName }))}" title="${escapeHtml(t('mentee_open_chat', { name: displayName }))}">
-                <span class="mentee-card-name-text">${escapeHtml(displayName)}</span>${menteeIcon('chat', 15)}
-              </button>
-              ${renderMenteeActivity(user)}
-            </div>
-            <div class="premium-dropdown mentee-actions" data-dropdown id="${actionsId}">
-              <button type="button" class="mentee-actions-btn" data-dropdown-toggle aria-haspopup="menu" aria-label="${t('mentee_actions_label')}" title="${t('mentee_actions_label')}">${menteeIcon('more', 18)}</button>
-              <div class="premium-dropdown-menu" data-dropdown-menu>
-                <button type="button" class="dropdown-item" onclick="openTransferModal('${assignId}')">${menteeIcon('transfer', 14)}${t('btn_transfer')}</button>
-                <button type="button" class="dropdown-item" onclick="toggleMenteeReminders('${assignId}')">${menteeIcon(m.remind_paused ? 'bell' : 'bellOff', 14)}${m.remind_paused ? t('btn_resume_reminders') : t('btn_pause_reminders')}</button>
-                <button type="button" class="dropdown-item" style="color:var(--danger)" onclick="endMentorship('${assignId}')">${menteeIcon('userMinus', 14)}${t('btn_end')}</button>
-              </div>
-            </div>
+  // The goals toggle must stay directly before its panel (updateMenteeGoalsBadge
+  // uses previousElementSibling). IDs / data-* hooks used by the goal, note and
+  // dropdown code are unchanged from the previous card.
+  return `
+    <div class="card mentee-card mt-card${open ? ' is-open' : ''}" data-assign="${assignId}" data-name="${escapeHtml((displayName || '').toLowerCase())}" data-stale="${act.needsFollowup ? 1 : 0}" data-online="${act.online ? 1 : 0}">
+      <div class="mt-row">
+        <button type="button" class="mt-toggle" onclick="toggleMenteeCard('${assignId}')" aria-expanded="${open}">
+          ${renderAvatar(user, letter)}
+          <span class="mt-id">
+            <span class="mt-name">${escapeHtml(displayName)}</span>
+            ${renderMenteeActivity(user)}
+            <span class="mt-sub"><span class="mt-sub-item mt-goals-label">${escapeHtml(goalsLabel)}</span>${streakSub}${pausedSub}</span>
+          </span>
+          <span class="mt-caret">${menteeIcon('chevronDown', 16)}</span>
+        </button>
+        <div class="premium-dropdown mentee-actions" data-dropdown id="${actionsId}">
+          <button type="button" class="mentee-actions-btn" data-dropdown-toggle aria-haspopup="menu" aria-label="${t('mentee_actions_label')}" title="${t('mentee_actions_label')}">${menteeIcon('more', 18)}</button>
+          <div class="premium-dropdown-menu" data-dropdown-menu>
+            <button type="button" class="dropdown-item" onclick="openTransferModal('${assignId}')">${menteeIcon('transfer', 14)}${t('btn_transfer')}</button>
+            <button type="button" class="dropdown-item" onclick="toggleMenteeReminders('${assignId}')">${menteeIcon(m.remind_paused ? 'bell' : 'bellOff', 14)}${m.remind_paused ? t('btn_resume_reminders') : t('btn_pause_reminders')}</button>
+            <button type="button" class="dropdown-item" style="color:var(--danger)" onclick="endMentorship('${assignId}')">${menteeIcon('userMinus', 14)}${t('btn_end')}</button>
           </div>
-          ${renderMenteeTopic(m.topic)}
-          ${renderMenteeStats(user, m.remind_paused)}
         </div>
-
+      </div>
+      <div class="mt-detail">
+        ${renderMenteeTopic(m.topic)}
+        ${renderMenteeStats(user, m.remind_paused)}
+        <button type="button" class="mt-msg-btn" onclick="openChat('${user.telegram_id}')" aria-label="${escapeHtml(t('mentee_open_chat', { name: displayName }))}">${menteeIcon('chat', 15)}<span>${t('mentee_message')}</span></button>
         <div class="mentee-card-body">
           <div class="mentee-goals">
             <button class="goal-toggle-btn" onclick="toggleMenteeGoals('${user.telegram_id}', this)">
@@ -8244,10 +8284,32 @@ function renderMenteesList() {
             <textarea id="note-${user.telegram_id}" class="form-control text-sm" data-i18n="Private note about this mentee..." placeholder="${t('Private note about this mentee...')}" rows="2" maxlength="${MENTOR_NOTE_MAX}" ${_mentorNotesLoadFailed ? 'disabled' : ''} oninput="onMentorNoteInput('${user.telegram_id}')" onblur="saveMentorNote('${user.telegram_id}')">${escapeHtml(mentorNoteValue(user.telegram_id))}</textarea>
           </div>
         </div>
-      </div>`;
-  }
-  container.innerHTML = html;
+      </div>
+    </div>`;
+}
+
+function renderMenteesList() {
+  const container = $('menteesList');
+  const mentees = sortedMentees();
+
+  // The list below is a full innerHTML rebuild, which detaches any existing
+  // goal-panel DOM, so destroy their tickers first (no leaked rAF loops).
+  // Panels stay closed after a rebuild; re-opening recreates the ticker.
+  Object.keys(_mentorGoalTickers).forEach(id => { _mentorGoalTickers[id]?.destroy(); delete _mentorGoalTickers[id]; });
+  Object.keys(_mentorGoalPanelOpen).forEach(id => { _mentorGoalPanelOpen[id] = false; });
+
+  const stale = mentees.filter(m => menteeIsStale(m.user));
+  const active = mentees.filter(m => !menteeIsStale(m.user));
+  const group = (key, rows) => rows.length ? `
+    <section class="mt-group">
+      <div class="mt-group-head mt-group-${key}"><span>${t(key === 'followup' ? 'mentee_group_followup' : 'mentee_group_active')}</span><span class="mt-group-count">${rows.length}</span></div>
+      ${rows.map(renderMenteeCard).join('')}
+    </section>` : '';
+
+  container.innerHTML = group('followup', stale) + group('active', active)
+    + `<div id="menteeNoMatch" class="empty-state" style="display:none"><span>${t('mentee_no_match')}</span></div>`;
   hydrateAvatars(container);
+  applyMenteeFilter();
   // Restore each note's save-status line (e.g. "Saved" / "tap to retry")
   for (const m of mentees) setMentorNoteStatus(m.user.telegram_id, _mentorNoteStatus[m.user.telegram_id] || '');
 }
@@ -8315,6 +8377,8 @@ function updateMenteeGoalsBadge(menteeId) {
   if (toggleBtn?.classList.contains('goal-toggle-btn')) {
     const label = total > 0 ? t('mentee_goals_progress', { done: total - open, total }) : t('mentee_goals_add');
     toggleBtn.querySelector('span').innerHTML = `${menteeIcon('target', 14)}${escapeHtml(label)}`;
+    const sub = panel.closest('.mt-card')?.querySelector('.mt-goals-label');
+    if (sub) sub.textContent = label;
   }
 }
 
