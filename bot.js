@@ -793,11 +793,92 @@ async function getActiveChatPartners(chatId) {
   return null;
 }
 
-async function forwardMessage(fromId, toId, text, srcMessageId = null) {
+// ─── Reply threading between the bot chat and the app ────────────────────────
+// message_tg_notifications links each app message to its Telegram copies: the
+// recipient's copy (chat_id / tg_message_id) and, when it was typed in the bot,
+// the sender's own message (src_chat_id / src_tg_message_id). These two
+// helpers translate in either direction so a reply can be threaded.
+
+/** Telegram message id of app message `messageId` as it appears in `chatId`, or null. */
+async function tgIdInChat(messageId, chatId) {
+  if (!messageId || !chatId) return null;
+  try {
+    const { data } = await supabase
+      .from('message_tg_notifications')
+      .select('chat_id, tg_message_id, src_chat_id, src_tg_message_id')
+      .eq('message_id', messageId)
+      .maybeSingle();
+    if (!data) return null;
+    if (String(data.chat_id) === String(chatId) && data.tg_message_id) return data.tg_message_id;
+    if (String(data.src_chat_id) === String(chatId) && data.src_tg_message_id) return data.src_tg_message_id;
+  } catch (e) {
+    console.warn('[Bot] tgIdInChat failed:', e.message);
+  }
+  return null;
+}
+
+/** App message id that Telegram message `tgMsgId` in `chatId` corresponds to, or null. */
+async function messageForTg(chatId, tgMsgId) {
+  const c = Number(chatId), m = Number(tgMsgId);
+  if (!Number.isSafeInteger(c) || !Number.isSafeInteger(m)) return null;
+  try {
+    const { data } = await supabase
+      .from('message_tg_notifications')
+      .select('message_id')
+      .or(`and(chat_id.eq.${c},tg_message_id.eq.${m}),and(src_chat_id.eq.${c},src_tg_message_id.eq.${m})`)
+      .limit(1)
+      .maybeSingle();
+    return data?.message_id || null;
+  } catch (e) {
+    console.warn('[Bot] messageForTg failed:', e.message);
+    return null;
+  }
+}
+
+/**
+ * The user swiped "Reply" on a message in the bot chat. Returns
+ * { parentId, partnerId } when that message is part of one of their active
+ * conversations (the reply then goes to that same person, which also saves
+ * a mentor with many mentees from picking one), otherwise null.
+ */
+async function resolveReply(chatId, msg) {
+  const ref = msg?.reply_to_message?.message_id;
+  if (!ref) return null;
+  const parentId = await messageForTg(chatId, ref);
+  if (!parentId) return null;
+  const { data: row } = await supabase
+    .from('messages')
+    .select('from_id, to_id, is_deleted')
+    .eq('id', parentId)
+    .maybeSingle();
+  if (!row || row.is_deleted) return null;
+  const me = String(chatId);
+  if (String(row.from_id) !== me && String(row.to_id) !== me) return null;
+  const partnerId = String(row.from_id) === me ? row.to_id : row.from_id;
+  const info = await getActiveChatPartners(chatId);
+  if (!info || !info.partners.some(p => String(p) === String(partnerId))) return null;
+  return { parentId, partnerId };
+}
+
+/** Small preview of the quoted message, in the shape the app expects. */
+async function parentPreviewFor(parentId, a, b) {
+  if (!parentId) return null;
+  try {
+    const { data } = await supabase
+      .from('messages')
+      .select('id, from_id, content, file_type')
+      .eq('id', parentId)
+      .or(`and(from_id.eq.${a},to_id.eq.${b}),and(from_id.eq.${b},to_id.eq.${a})`)
+      .maybeSingle();
+    return data ? { id: data.id, from_id: data.from_id, content: data.content, file_type: data.file_type || null } : null;
+  } catch { return null; }
+}
+
+async function forwardMessage(fromId, toId, text, srcMessageId = null, parentId = null) {
   // Insert message into database
   const { data: msg, error } = await supabase
     .from('messages')
-    .insert({ from_id: fromId, to_id: toId, content: text })
+    .insert({ from_id: fromId, to_id: toId, content: text, ...(parentId ? { parent_id: parentId } : {}) })
     .select()
     .single();
 
@@ -823,8 +904,12 @@ async function forwardMessage(fromId, toId, text, srcMessageId = null) {
     // This message auto-focuses the recipient on the sender (setState below),
     // so keep the End chat button when they have several partners.
     const recipientPartners = await getActiveChatPartners(toId);
+    // A reply shows as a real Telegram reply to the recipient's copy of the
+    // original; if that copy is unknown (older message) it is sent plain.
+    const replyTo = await tgIdInChat(parentId, recipient.chat_id);
     const sentCopy = await safeSend(recipient.chat_id, msgText, {
-      reply_markup: buildPersistentKeyboard(recipient.role || 'user', lang, (recipientPartners?.partners.length || 0) > 1)
+      reply_markup: buildPersistentKeyboard(recipient.role || 'user', lang, (recipientPartners?.partners.length || 0) > 1),
+      ...(replyTo ? { reply_to_message_id: replyTo, allow_sending_without_reply: true } : {})
     });
     setState(toId, 'chat_active', fromId);
 
@@ -848,7 +933,10 @@ async function forwardMessage(fromId, toId, text, srcMessageId = null) {
   if (global.io && global.onlineUsers) {
     const recipientSocket = global.onlineUsers.get(String(toId));
     if (recipientSocket) {
-      global.io.to(recipientSocket).emit('new_message', msg);
+      const payload = { ...msg };
+      const preview = await parentPreviewFor(parentId, fromId, toId);
+      if (preview) payload.parent_preview = preview;
+      global.io.to(recipientSocket).emit('new_message', payload);
       console.log(`[Socket] Real-time message sent to ${toId}`);
     }
   }
@@ -973,7 +1061,7 @@ function extractFileMeta(msg, fileType) {
 // the actual file to the recipient on Telegram (using the persistent
 // file_id, so we never re-upload the bytes ourselves), and push a real-time
 // socket update to the mini app — mirroring forwardMessage() above.
-async function forwardFileMessage(fromId, toId, fileType, meta, caption = '') {
+async function forwardFileMessage(fromId, toId, fileType, meta, caption = '', parentId = null, srcMessageId = null) {
   const { data: msg, error } = await supabase
     .from('messages')
     .insert({
@@ -985,7 +1073,8 @@ async function forwardFileMessage(fromId, toId, fileType, meta, caption = '') {
       file_size: meta.file_size,
       mime_type: meta.mime_type,
       duration: meta.duration,
-      file_name: meta.file_name
+      file_name: meta.file_name,
+      ...(parentId ? { parent_id: parentId } : {})
     })
     .select()
     .single();
@@ -1025,13 +1114,31 @@ async function forwardFileMessage(fromId, toId, fileType, meta, caption = '') {
     // Forward the actual file using its file_id — Telegram re-serves the
     // same stored bytes, so this costs no extra bandwidth or storage on our side.
     try {
-      const sendOpts = caption ? { caption } : {};
+      const replyTo = await tgIdInChat(parentId, recipient.chat_id);
+      const sendOpts = {
+        ...(caption ? { caption } : {}),
+        ...(replyTo ? { reply_to_message_id: replyTo, allow_sending_without_reply: true } : {})
+      };
+      let sentFile = null;
       switch (fileType) {
-        case 'voice': await bot.sendVoice(recipient.chat_id, meta.file_id, sendOpts); break;
-        case 'audio': await bot.sendAudio(recipient.chat_id, meta.file_id, sendOpts); break;
-        case 'video': await bot.sendVideo(recipient.chat_id, meta.file_id, sendOpts); break;
-        case 'photo': await bot.sendPhoto(recipient.chat_id, meta.file_id, sendOpts); break;
-        case 'document': await bot.sendDocument(recipient.chat_id, meta.file_id, sendOpts); break;
+        case 'voice': sentFile = await bot.sendVoice(recipient.chat_id, meta.file_id, sendOpts); break;
+        case 'audio': sentFile = await bot.sendAudio(recipient.chat_id, meta.file_id, sendOpts); break;
+        case 'video': sentFile = await bot.sendVideo(recipient.chat_id, meta.file_id, sendOpts); break;
+        case 'photo': sentFile = await bot.sendPhoto(recipient.chat_id, meta.file_id, sendOpts); break;
+        case 'document': sentFile = await bot.sendDocument(recipient.chat_id, meta.file_id, sendOpts); break;
+      }
+      // Remember both copies so the recipient (or sender) can reply to this file.
+      if (sentFile || srcMessageId) {
+        const { error: mapErr } = await supabase.from('message_tg_notifications').upsert({
+          message_id: msg.id,
+          chat_id: sentFile?.chat.id ?? null,
+          tg_message_id: sentFile?.message_id ?? null,
+          src_chat_id: srcMessageId ? fromId : null,
+          src_tg_message_id: srcMessageId || null,
+          from_id: fromId,
+          to_id: toId,
+        });
+        if (mapErr) console.warn('[Bot] Could not store file message mapping:', mapErr.message);
       }
     } catch (err) {
       console.error(`[forwardFileMessage] Failed to forward ${fileType} to ${toId}:`, err.message);
@@ -1045,7 +1152,10 @@ async function forwardFileMessage(fromId, toId, fileType, meta, caption = '') {
   if (global.io && global.onlineUsers) {
     const recipientSocket = global.onlineUsers.get(String(toId));
     if (recipientSocket) {
-      global.io.to(recipientSocket).emit('new_message', msg);
+      const payload = { ...msg };
+      const preview = await parentPreviewFor(parentId, fromId, toId);
+      if (preview) payload.parent_preview = preview;
+      global.io.to(recipientSocket).emit('new_message', payload);
       console.log(`[Socket] Real-time ${fileType} message sent to ${toId}`);
     }
   }
@@ -1059,10 +1169,12 @@ async function handleFileMessage(chatId, msg, fileType, state) {
   if (!meta || !meta.file_id) return;
 
   const caption = (msg.caption || '').trim();
-  const targetId = await resolveChatTarget(chatId, state, { type: 'file', fileType, meta, caption });
+  // Swiping "Reply" on a message sends this file to that conversation's partner, threaded.
+  const reply = await resolveReply(chatId, msg);
+  const targetId = reply?.partnerId ?? await resolveChatTarget(chatId, state, { type: 'file', fileType, meta, caption });
   if (!targetId) return;
 
-  await forwardFileMessage(chatId, targetId, fileType, meta, caption);
+  await forwardFileMessage(chatId, targetId, fileType, meta, caption, reply?.parentId || null, msg.message_id);
 }
 
 // ─── Rating System ────────────────────────────────────────────────────────────
@@ -1991,7 +2103,7 @@ function buildMessageNotification(lang, senderName, content, fromId, { edited = 
   return { text, reply_markup };
 }
 
-async function notifyMessage(recipientId, senderName, messageContent, fromId = null, messageId = null) {
+async function notifyMessage(recipientId, senderName, messageContent, fromId = null, messageId = null, parentId = null) {
   const lang = await getUserLang(recipientId);
   const { text, reply_markup } = buildMessageNotification(lang, senderName, messageContent, fromId);
 
@@ -1999,7 +2111,11 @@ async function notifyMessage(recipientId, senderName, messageContent, fromId = n
   // anonymous handles ("Warrior_9XkL2") and raw chat text used to break
   // Markdown ("can't parse entities") and safeSend swallowed the error, so
   // offline recipients silently got no notification.
-  const sent = await safeSend(recipientId, text, { ...HTML, reply_markup });
+  const replyTo = await tgIdInChat(parentId, recipientId);
+  const sent = await safeSend(recipientId, text, {
+    ...HTML, reply_markup,
+    ...(replyTo ? { reply_to_message_id: replyTo, allow_sending_without_reply: true } : {})
+  });
 
   // Remember the Telegram message so app-side edits/deletes can follow it.
   if (sent && messageId) {
@@ -2020,7 +2136,7 @@ async function notifyMessage(recipientId, senderName, messageContent, fromId = n
 // uploaded again) captioned like a text notification, with the same "Open Chat"
 // button. `tgType` is how Telegram stored the file (voice/audio/video/photo/
 // document) and decides which send method accepts the file_id.
-async function notifyFileMessage(recipientId, senderName, fileType, tgType, fileId, caption, fromId = null, messageId = null) {
+async function notifyFileMessage(recipientId, senderName, fileType, tgType, fileId, caption, fromId = null, messageId = null, parentId = null) {
   const lang = await getUserLang(recipientId);
   const icons = { voice: '🎙️', audio: '🎵', video: '🎬', photo: '🖼️', document: '📎' };
   const { reply_markup } = buildMessageNotification(lang, senderName, '', fromId);
@@ -2031,7 +2147,11 @@ async function notifyFileMessage(recipientId, senderName, fileType, tgType, file
     title: lang === 'am' ? `አዲስ መልእክት ከ ${senderName}` : `New message from ${senderName}`,
     quote: caption ? String(caption).slice(0, 700) : '',
   });
-  const opts = { caption: text, parse_mode: 'HTML', reply_markup };
+  const replyTo = await tgIdInChat(parentId, recipientId);
+  const opts = {
+    caption: text, parse_mode: 'HTML', reply_markup,
+    ...(replyTo ? { reply_to_message_id: replyTo, allow_sending_without_reply: true } : {})
+  };
 
   let sent;
   try {
@@ -2046,7 +2166,7 @@ async function notifyFileMessage(recipientId, senderName, fileType, tgType, file
     // E.g. the recipient restricts voice messages from non-contacts. They must
     // still learn that something arrived, so fall back to a plain notification.
     console.warn(`[Bot] Could not forward ${tgType} to ${recipientId}:`, err.message);
-    return notifyMessage(recipientId, senderName, caption ? `${icons[fileType] || '📎'} ${caption}` : (icons[fileType] || '📎'), fromId, messageId);
+    return notifyMessage(recipientId, senderName, caption ? `${icons[fileType] || '📎'} ${caption}` : (icons[fileType] || '📎'), fromId, messageId, parentId);
   }
 
   if (sent && messageId) {
@@ -2884,8 +3004,10 @@ bot.on('message', async (msg) => {
 
   // 🛡️ CHAT SHIELD: Only allow forwarding if NOT in a flow state
   if (!state || state.step === 'chat_active') {
-    const targetId = await resolveChatTarget(chatId, state, { type: 'text', content: text.trim(), srcMessageId: msg.message_id });
-    if (targetId) await forwardMessage(chatId, targetId, text.trim(), msg.message_id);
+    // Swiping "Reply" on a message threads this one under it and goes to the same person.
+    const reply = await resolveReply(chatId, msg);
+    const targetId = reply?.partnerId ?? await resolveChatTarget(chatId, state, { type: 'text', content: text.trim(), srcMessageId: msg.message_id });
+    if (targetId) await forwardMessage(chatId, targetId, text.trim(), msg.message_id, reply?.parentId || null);
   }
 });
 

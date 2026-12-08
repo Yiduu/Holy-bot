@@ -201,12 +201,12 @@ module.exports = function messageRoutes(supabase, requireAuth, io, onlineUsers, 
   // this used to be awaited INSIDE the send request, so every message to an
   // offline user waited on 2 DB queries + a Telegram API call (often 1-3 s,
   // more when Telegram rate-limits) before the sender saw it as sent.
-  function notifyOffline(toId, fromId, content, messageId) {
+  function notifyOffline(toId, fromId, content, messageId, parentId = null) {
     (async () => {
       const name = await getSenderName(fromId);
       if (!name) return;
       const { notifyMessage } = require('../bot');
-      await notifyMessage(toId, name, content, fromId, messageId);
+      await notifyMessage(toId, name, content, fromId, messageId, parentId);
     })().catch((err) => console.error('[messages] offline notification failed:', err.message));
   }
 
@@ -218,7 +218,7 @@ module.exports = function messageRoutes(supabase, requireAuth, io, onlineUsers, 
       const name = await getSenderName(fromId);
       if (!name) return;
       const { notifyFileMessage } = require('../bot');
-      await notifyFileMessage(toId, name, row.file_type, tgType, row.file_id, row.content, fromId, row.id);
+      await notifyFileMessage(toId, name, row.file_type, tgType, row.file_id, row.content, fromId, row.id, row.parent_id || null);
     })().catch((err) => console.error('[messages] offline file notification failed:', err.message));
   }
 
@@ -495,7 +495,7 @@ module.exports = function messageRoutes(supabase, requireAuth, io, onlineUsers, 
     if (parentPreview) payload.parent_preview = parentPreview;
 
     // Real-time push to every device the recipient has open (with fallback).
-    deliverToRecipient(to_id, payload, () => notifyOffline(to_id, from_id, trimmed, msg.id));
+    deliverToRecipient(to_id, payload, () => notifyOffline(to_id, from_id, trimmed, msg.id, msg.parent_id || null));
 
     // Also push to the sender's OTHER devices/tabs. The originating socket is
     // excluded (x-socket-id) — before, it received its own message back over
