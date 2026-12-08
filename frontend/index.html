@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="home-cards.css?v=1.1" />
   <link rel="stylesheet" href="profile.css?v=1.2" />
   <link rel="stylesheet" href="goals.css?v=2.1" />
+  <link rel="stylesheet" href="mentees.css?v=1.0" />
   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
   <link rel="stylesheet" href="chat-media.css?v=1.2" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -1368,27 +1369,17 @@
         <h2 data-i18n="My Mentees">My Mentees</h2>
       </div>
       <div class="page-content">
-        <div id="menteeStats" class="card mb-16 mentee-stats-hero">
-          <div class="mentee-hero-top">
-            <span class="mentee-hero-pill">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-              <span data-i18n="Active Clients">Active Mentees</span>
-            </span>
-          </div>
-          <div class="mentee-hero-main">
-            <span id="activeMenteeCount" class="mentee-hero-number">0</span>
-            <span class="mentee-hero-unit" data-i18n="mentees_count_unit">mentees</span>
-          </div>
-          <div id="menteeFollowupSummary" class="mentee-hero-followup" style="display:none">
-            <span class="mentee-followup-icon">⚠</span>
-            <span class="mentee-followup-text" data-i18n="mentee_followup_summary_label">Need a follow-up:</span>
-            <span id="menteeFollowupCount" class="mentee-followup-badge">0</span>
+        <div id="menteeStats" class="mt-stats">
+          <div class="mt-stat mt-stat-main"><span id="activeMenteeCount" class="mt-stat-num">0</span><span class="mt-stat-label" data-i18n="mentees_count_unit">mentees</span></div>
+          <div class="mt-stat"><span id="menteeOnlineCount" class="mt-stat-num">0</span><span class="mt-stat-label" data-i18n="mentee_stat_online">Online now</span></div>
+          <div id="menteeFollowupSummary" class="mt-stat mt-stat-warn"><span id="menteeFollowupCount" class="mt-stat-num">0</span><span class="mt-stat-label" data-i18n="mentee_stat_followup">Need follow-up</span></div>
+        </div>
+        <div class="mt-toolbar">
+          <input id="menteeSearch" class="mt-search" type="search" autocomplete="off" oninput="setMenteeQuery(this.value)" data-i18n="mentee_search_ph" placeholder="Search mentees" />
+          <div class="mt-chips" role="tablist">
+            <button type="button" class="mt-chip active" data-filter="all" onclick="setMenteeFilter('all')" data-i18n="mentee_filter_all">All</button>
+            <button type="button" class="mt-chip" data-filter="followup" onclick="setMenteeFilter('followup')" data-i18n="mentee_filter_followup">Follow-up</button>
+            <button type="button" class="mt-chip" data-filter="online" onclick="setMenteeFilter('online')" data-i18n="mentee_filter_online">Online</button>
           </div>
         </div>
         <div class="premium-dropdown form-dropdown mb-12" data-dropdown id="menteeSortDropdown">
@@ -2521,8 +2512,8 @@
   </div>
 
   <script src="ethiopian-calendar.js?v=1.0"></script>
-  <script src="locales.js?v=2.4.1"></script>
-  <script src="app.js?v=5.0"></script>
+  <script src="locales.js?v=2.4.2"></script>
+  <script src="app.js?v=5.1"></script>
   <script src="telegram-native.js?v=1.0"></script>
   <script src="goals.js?v=1.9"></script>
   <script src="guest-mode.js?v=1.4"></script>
