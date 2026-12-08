@@ -35,12 +35,12 @@
 .mt-group-head.mt-group-followup { color: #F0A58E; }
 
 #menteesList .mentee-card.mt-card {
-  padding: 0; margin-bottom: 10px; border-radius: 24px; overflow: visible;
+  padding: 0; margin-bottom: 10px; border-radius: 24px; overflow: hidden;
 }
 .mt-card[data-stale="1"] { border-color: rgba(224, 92, 92, 0.35); }
 .mt-row { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px 12px; }
 .mt-toggle {
-  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0;
+  width: 100%; padding: 12px 14px !important; flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0;
   background: transparent; color: var(--text); text-align: left; font: inherit; cursor: pointer;
 }
 .mt-toggle .mentor-avatar { width: 46px; height: 46px; flex: 0 0 46px; }
@@ -78,3 +78,31 @@
 .mt-id .mentee-status-text { font-size: 12px; }
 [data-theme="light"] .mt-stat-warn .mt-stat-num, [data-theme="light"] .mt-stat-warn .mt-stat-label { color: #B4412A; }
 [data-theme="light"] .mt-group-head.mt-group-followup { color: #B4412A; }
+
+.mt-card .mt-toggle:active { background: rgba(232, 201, 107, 0.06); }
+.mt-caret { color: var(--gold-light); }
+
+/* One mentee's own page */
+.md-header { display: flex; align-items: center; gap: 12px; }
+.md-header h2 { margin: 0; font-size: 20px; font-weight: 900; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-back { flex: none; }
+.md-profile { padding: 16px; border-radius: 24px; margin-bottom: 16px; }
+.md-profile-top { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.md-profile-top .mentor-avatar { width: 56px; height: 56px; flex: 0 0 56px; }
+.md-profile-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.md-profile-name { font-size: 18px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-profile-id .mentee-status-line, .md-profile-id .mentee-status-row { margin: 0; padding: 0; justify-content: flex-start; }
+.md-profile .mt-msg-btn { margin-top: 0; flex: none; }
+.md-profile .mentee-topic { margin-top: 12px; }
+.md-profile .mentee-card-stats { margin-top: 12px; }
+.md-section { margin-top: 0; padding-top: 0; border-top: 0; }
+.md-section .goal-toggle-btn { display: none; }
+.md-actions { display: flex; gap: 10px; margin-top: 22px; padding-bottom: 24px; }
+.md-action {
+  flex: 1; min-height: 46px; padding: 0 8px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  background: transparent; border: 1px solid var(--gold-dim); color: var(--gold-light); font: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
+}
+.md-action-danger { border-color: rgba(224, 92, 92, 0.45); color: #F0A58E; }
+[data-theme="light"] .md-action { color: #7A5812; border-color: rgba(150, 120, 40, 0.35); }
+[data-theme="light"] .md-action-danger { color: #B4412A; }
+[data-theme="light"] .md-profile-name { color: #1A1714; }
