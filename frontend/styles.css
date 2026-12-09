@@ -15308,14 +15308,15 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .message-thread.thread-sent + .message-thread.thread-sent,
 .message-thread.thread-received + .message-thread.thread-received {
   /* .chat-messages gap is 14px; pull a run of messages down to 2px */
-  margin-top: -12px;
+  margin-top: -11px;
 }
 
 .message-thread .message-bubble {
-  max-width: 78%;
-  padding: 6px 10px;
+  max-width: 80%;
+  padding: 8px 12px;
   font-size: 1rem;
-  line-height: 1.3125;
+  line-height: 1.4;
+  cursor: pointer;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 .message-thread .message-bubble.sent { border-radius: 18px 18px 0 18px; }
@@ -15329,14 +15330,14 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 
 .message-thread .message-text {
   font-size: 1rem;
-  line-height: 1.3125;
+  line-height: 1.4;
 }
 /* room for the time on the last line */
 .message-bubble:not(.has-media) .message-text > div:last-child::after,
 .message-bubble:not(.has-media) .message-text > .msg-edited::after {
   content: "";
   display: inline-block;
-  width: 62px;
+  width: 68px;
   height: 1px;
 }
 /* "edited" shares the last line instead of dropping below the text */
@@ -15364,8 +15365,8 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .message-footer { display: contents; }
 .message-bubble:not(.has-media) .message-time {
   position: absolute;
-  right: 10px;
-  bottom: 5px;
+  right: 12px;
+  bottom: 7px;
   font-size: 0.6875rem;
   line-height: 14px;
 }
@@ -15378,30 +15379,12 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
   min-height: 0;
 }
 
-/* reply / more buttons sit just outside the bubble so they never add height */
 .msg-footer-actions { display: contents; }
-.message-bubble .msg-action-btn {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  opacity: 0;
-}
-.message-bubble:hover .msg-action-btn,
-.message-bubble:focus-within .msg-action-btn { opacity: 1; }
-.message-bubble.sent .msg-action-btn[aria-label="Reply"] { right: calc(100% + 4px); }
-.message-bubble.sent .msg-action-btn[aria-label="Options"] { right: calc(100% + 32px); }
-.message-bubble.received .msg-action-btn { left: calc(100% + 4px); }
-@media (hover: none) {
-  .message-bubble .msg-action-btn { opacity: 0.55; }
-}
 
 /* reply quote: Telegram proportions */
 .message-thread .reply-quote {
-  margin: 0 0 4px;
-  padding: 3px 8px;
+  margin: 0 0 6px;
+  padding: 5px 10px;
   border-left-width: 2px;
   border-radius: 4px;
 }
