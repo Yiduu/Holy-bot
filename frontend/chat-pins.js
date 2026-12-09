@@ -109,14 +109,24 @@
     try {
       const saved = await apiFetch(`/api/messages/${encodeURIComponent(id)}/pin`, { method: wasPinned ? 'DELETE' : 'POST' });
       if (saved && !wasPinned) applyPin(saved, saved.pinned_at);   // use the server's timestamp
-      if (typeof showToast === 'function') showToast(wasPinned ? tt('unpinned_toast', 'Message unpinned') : tt('pinned_toast', 'Message pinned'), 'success');
+      if (typeof showToast === 'function') {
+        showToast(wasPinned ? tt('unpinned_toast', 'Message unpinned') : tt('pinned_toast', 'Message pinned'), 'success', {
+          actions: [{ label: tt('toast_undo', 'Undo'), onClick: () => togglePinMessage(id) }],   // flips it back
+        });
+      }
     } catch (e) {
       applyPin(msg, wasPinned ? (msg.pinned_at || new Date().toISOString()) : null);   // put it back
       // Say why, so a missing setup step is not mistaken for a broken app.
       const why = e && e.status === 503 ? tt('pin_not_ready', 'Pinning is not set up yet: run the pin migration in Supabase')
         : e && e.status === 404 ? tt('pin_server_old', 'Pinning needs the latest server update')
         : tt('pin_failed', 'Could not update the pin');
-      if (typeof showToast === 'function') showToast(why, 'error');
+      if (typeof showToast === 'function') {
+        const fixable = !(e && (e.status === 503 || e.status === 404));   // a setup problem is not cured by trying again
+        showToast(why, 'error', {
+          title: tt('toast_pin_title', 'Pin not changed'),
+          actions: fixable ? [{ label: tt('toast_retry', 'Retry'), primary: true, onClick: () => togglePinMessage(id) }] : [],
+        });
+      }
     }
   }
   window.togglePinMessage = togglePinMessage;
