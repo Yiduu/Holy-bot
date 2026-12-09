@@ -609,7 +609,7 @@
 
 .cm-prev-name {
   font-size: var(--fs-md);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -889,7 +889,7 @@
 
 .cm-voice-name {
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1025,7 +1025,7 @@
 
 .cm-file-name {
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1125,7 +1125,7 @@
 .chat-float-date span {
   padding: 4px 12px;
   font-size: var(--fs-xs);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text2);
   background: color-mix(in srgb, var(--bg2, var(--bg)) 90%, transparent);
   -webkit-backdrop-filter: blur(8px);

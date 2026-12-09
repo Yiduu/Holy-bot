@@ -6,30 +6,30 @@
   flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 14px 12px;
   border-radius: 20px; background: var(--bg2); border: 1px solid var(--border);
 }
-.mt-stat-num { font-size: 28px; font-weight: 900; line-height: 1; color: var(--text); }
+.mt-stat-num { font-size: var(--fs-2xl); font-weight: 900; line-height: 1; color: var(--text); }
 .mt-stat-main .mt-stat-num { color: var(--gold-light); }
-.mt-stat-label { font-size: 12px; color: var(--text2); line-height: 1.2; }
+.mt-stat-label { font-size: var(--fs-xs); color: var(--text2); line-height: 1.2; }
 .mt-stat-warn { background: rgba(224, 92, 92, 0.1); border-color: rgba(224, 92, 92, 0.35); }
 .mt-stat-warn .mt-stat-num, .mt-stat-warn .mt-stat-label { color: #F0A58E; }
 
 .mt-toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .mt-search {
   width: 100%; box-sizing: border-box; height: 46px; padding: 0 18px; border-radius: 999px;
-  background: var(--bg2); border: 1px solid var(--border); color: var(--text); font: inherit; font-size: 14px;
+  background: var(--bg2); border: 1px solid var(--border); color: var(--text); font: inherit; font-size: var(--fs-md);
 }
 .mt-search:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
 .mt-chips { display: flex; gap: 8px; }
 .mt-chip {
   height: 38px; padding: 0 16px; border-radius: 999px; background: transparent; color: var(--text2);
-  border: 1px solid rgba(255, 255, 255, 0.14); font: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.14); font: inherit; font-size: var(--fs-sm); font-weight: 900; cursor: pointer;
 }
 .mt-chip.active { background: rgba(232, 201, 107, 0.16); border-color: var(--gold); color: var(--gold-light); }
 #page-my-mentees #menteeSortDropdown { margin: 0 0 4px; }
-#page-my-mentees #menteeSortDropdown .premium-dropdown-btn { min-height: 40px; font-size: 13px; }
+#page-my-mentees #menteeSortDropdown .premium-dropdown-btn { min-height: 40px; font-size: var(--fs-sm); }
 
 .mt-group { margin-top: 14px; }
 .mt-group-head {
-  display: flex; gap: 6px; margin: 0 4px 8px; font-size: 12px; font-weight: 900;
+  display: flex; gap: 6px; margin: 0 4px 8px; font-size: var(--fs-xs); font-weight: 900;
   letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold);
 }
 .mt-group-head.mt-group-followup { color: #F0A58E; }
@@ -45,9 +45,9 @@
 }
 .mt-toggle .mentor-avatar { width: 46px; height: 46px; flex: 0 0 46px; }
 .mt-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.mt-name { font-size: 16px; font-weight: 900; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-name { font-size: var(--fs-base); font-weight: 900; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mt-id .mentee-status-line { margin: 0; padding: 0; }
-.mt-sub { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text2); }
+.mt-sub { display: flex; align-items: center; gap: 10px; font-size: var(--fs-xs); color: var(--text2); }
 .mt-sub-item { display: inline-flex; align-items: center; gap: 4px; }
 .mt-sub-streak { color: var(--gold-light); font-weight: 900; }
 .mt-caret { flex: none; color: var(--text2); transition: transform 0.2s ease; display: flex; }
@@ -60,7 +60,7 @@
 .mt-msg-btn {
   display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; margin-top: 12px;
   border: 0; border-radius: 999px; background: linear-gradient(145deg, #E8C96B, #C9A84C); color: #1a1200;
-  font: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
+  font: inherit; font-size: var(--fs-sm); font-weight: 900; cursor: pointer;
 }
 .mt-detail .mentee-card-body { margin-top: 14px; }
 
@@ -75,7 +75,7 @@
 
 /* keep the status readout left-aligned under the name */
 .mt-id .mentee-status-line, .mt-id .mentee-status-row { width: 100%; justify-content: flex-start; align-items: center; text-align: left; margin: 0; padding: 0; }
-.mt-id .mentee-status-text { font-size: 12px; }
+.mt-id .mentee-status-text { font-size: var(--fs-xs); }
 [data-theme="light"] .mt-stat-warn .mt-stat-num, [data-theme="light"] .mt-stat-warn .mt-stat-label { color: #B4412A; }
 [data-theme="light"] .mt-group-head.mt-group-followup { color: #B4412A; }
 
@@ -84,13 +84,13 @@
 
 /* One mentee's own page */
 .md-header { display: flex; align-items: center; gap: 12px; }
-.md-header h2 { margin: 0; font-size: 20px; font-weight: 900; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.md-header h2 { margin: 0; font-size: var(--fs-lg); font-weight: 900; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .md-back { flex: none; }
 .md-profile { padding: 16px; border-radius: 24px; margin-bottom: 16px; }
 .md-profile-top { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
 .md-profile-top .mentor-avatar { width: 56px; height: 56px; flex: 0 0 56px; }
 .md-profile-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.md-profile-name { font-size: 18px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-profile-name { font-size: var(--fs-lg); font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .md-profile-id .mentee-status-line, .md-profile-id .mentee-status-row { margin: 0; padding: 0; justify-content: flex-start; }
 .md-profile .mt-msg-btn { margin-top: 0; flex: none; }
 .md-profile .mentee-topic { margin-top: 12px; }
@@ -100,7 +100,7 @@
 .md-actions { display: flex; gap: 10px; margin-top: 22px; padding-bottom: 24px; }
 .md-action {
   flex: 1; min-height: 46px; padding: 0 8px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 6px;
-  background: transparent; border: 1px solid var(--gold-dim); color: var(--gold-light); font: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
+  background: transparent; border: 1px solid var(--gold-dim); color: var(--gold-light); font: inherit; font-size: var(--fs-sm); font-weight: 900; cursor: pointer;
 }
 .md-action-danger { border-color: rgba(224, 92, 92, 0.45); color: #F0A58E; }
 [data-theme="light"] .md-action { color: #7A5812; border-color: rgba(150, 120, 40, 0.35); }

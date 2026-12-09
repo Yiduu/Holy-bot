@@ -1,5 +1,5 @@
 /* ─── Quick Actions, Profile and Settings ───────────────────────
-   Brand colours only. Sizes are in px because html font-size is 1.15rem. */
+   Brand colours only. Type sizes use the shared --fs-* scale (styles.css). */
 
 .qa, .pf-header, .pf-stats, .pf-week, .pf-list, .pf-group, .pf-group-title, .pf-avatar {
   --pf-line: rgba(201, 168, 76, 0.2);
@@ -21,8 +21,8 @@
 }
 
 .pf-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.pf-title { font-size: 15px; font-weight: 900; line-height: 1.3; }
-.pf-sub { font-size: 12px; line-height: 1.4; color: var(--pf-muted); overflow-wrap: anywhere; }
+.pf-title { font-size: var(--fs-md); font-weight: 900; line-height: 1.3; }
+.pf-sub { font-size: var(--fs-xs); line-height: 1.4; color: var(--pf-muted); overflow-wrap: anywhere; }
 
 .pf-dot { flex: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .pf-dot svg { width: 23px; height: 23px; }
@@ -38,8 +38,8 @@
   border: 1px solid rgba(232, 201, 107, 0.35); border-radius: 26px; background: #20180A; color: #FFFDF6;
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.22);
 }
-.qa-hero .pf-title { font-size: 18px; }
-.qa-hero .pf-sub { font-size: 13px; color: #E9DFC4; }
+.qa-hero .pf-title { font-size: var(--fs-lg); }
+.qa-hero .pf-sub { font-size: var(--fs-sm); color: #E9DFC4; }
 .qa-hero-icon { flex: none; width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #E8C96B, #C9A84C); color: #20180A; }
 .qa-hero-icon svg { width: 30px; height: 30px; }
 .qa-hero-go { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 253, 246, 0.12); border: 1px solid rgba(255, 253, 246, 0.28); }
@@ -69,12 +69,12 @@
 .pf-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .pf-stat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px; text-align: center; border-radius: 22px; border: 1px solid var(--pf-line); background: var(--pf-card); color: var(--pf-text); box-shadow: var(--pf-shadow); }
 .pf-stat svg { width: 24px; height: 24px; color: var(--pf-gold); }
-.pf-stat strong { font-size: 19px; font-weight: 900; }
+.pf-stat strong { font-size: var(--fs-lg); font-weight: 900; }
 
 .pf-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
 .pf-week:empty { display: none; }
-.pf-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 58px; border-radius: 999px; border: 1px solid var(--pf-line); color: var(--pf-muted); font-size: 11px; font-weight: 700; }
-.pf-day strong { font-size: 16px; font-weight: 900; }
+.pf-day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 58px; border-radius: 999px; border: 1px solid var(--pf-line); color: var(--pf-muted); font-size: var(--fs-2xs); font-weight: 700; }
+.pf-day strong { font-size: var(--fs-base); font-weight: 900; }
 .pf-day.is-read { border-color: transparent; background: var(--pf-chip); color: var(--pf-gold); }
 .pf-day.is-today { outline: 2px solid #C9A84C; outline-offset: 1px; }
 .pf-day.is-today.is-read { background: #C9A84C; color: #20180A; }
@@ -84,9 +84,9 @@
 .pf-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; color: var(--pf-text); }
 .pf-list .pf-row { min-height: 66px; padding: 9px 16px 9px 9px; border-radius: 999px; border: 1px solid var(--pf-line); background: var(--pf-card); box-shadow: var(--pf-shadow); }
 .pf-chev { flex: none; width: 16px; height: 16px; color: var(--pf-muted); }
-.pf-value { flex: none; display: flex; align-items: center; font-size: 13px; font-weight: 900; color: var(--pf-gold); }
+.pf-value { flex: none; display: flex; align-items: center; font-size: var(--fs-sm); font-weight: 900; color: var(--pf-gold); }
 
-.pf-group-title { margin: 8px 4px; font-size: 13px; font-weight: 900; color: var(--pf-gold); }
+.pf-group-title { margin: 8px 4px; font-size: var(--fs-sm); font-weight: 900; color: var(--pf-gold); }
 .pf-group { margin-bottom: 14px; overflow: hidden; border-radius: 24px; border: 1px solid var(--pf-line); background: var(--pf-card); box-shadow: var(--pf-shadow); }
 .pf-group .pf-row { min-height: 64px; padding: 9px 14px; border: 0; background: transparent; }
 .pf-group .pf-row + .pf-row { border-top: 1px solid var(--pf-line); }
@@ -96,6 +96,6 @@
 /* Flatten the older hero styles (heavy shadows, floating role pill) */
 #page-settings .profile-hero .avatar-preview-wrap.pf-avatar { background: var(--pf-card); border: 1px solid var(--pf-line); box-shadow: var(--pf-shadow); }
 #page-settings .profile-hero .profile-hero-name { text-shadow: none; }
-#page-settings .profile-hero .profile-pills .profile-role-pill { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 14px !important; line-height: 28px; font-size: 11px; font-weight: 900; letter-spacing: 0.08em; border: 0; background: var(--pf-chip); color: var(--pf-gold); box-shadow: none; cursor: default; }
+#page-settings .profile-hero .profile-pills .profile-role-pill { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 14px !important; line-height: 28px; font-size: var(--fs-2xs); font-weight: 900; letter-spacing: 0.08em; border: 0; background: var(--pf-chip); color: var(--pf-gold); box-shadow: none; cursor: default; }
 #page-settings .profile-hero { --pf-line: rgba(201, 168, 76, 0.2); --pf-chip: rgba(232, 201, 107, 0.14); --pf-gold: #E8C96B; }
 [data-theme="light"] #page-settings .profile-hero { --pf-line: rgba(150, 120, 40, 0.18); --pf-chip: #F3E9CB; --pf-gold: #7A5812; }

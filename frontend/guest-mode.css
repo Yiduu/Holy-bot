@@ -87,14 +87,14 @@ body.guest-mode #app {
 .guest-compose { display: flex; gap: 8px; flex-basis: 100%; min-width: 0; }
 .guest-compose .guest-act { flex: 0 0 auto; }
 .guest-input {
-  flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; min-height: 34px; padding: 4px 12px; border-radius: 999px; font: inherit; font-size: 16px;
+  flex: 1 1 0; width: 0; min-width: 0; box-sizing: border-box; min-height: 34px; padding: 4px 12px; border-radius: 999px; font: inherit; font-size: var(--fs-base);
   color: var(--text); background: transparent; border: 1px solid var(--border-dim);
 }
 .guest-input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .guest-guide-btn { position: relative; }
 .guest-badge {
   position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
-  display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; background: var(--danger, #d9534f); color: #fff;
+  display: grid; place-items: center; font-style: normal; font-size: var(--fs-2xs); font-weight: 700; background: var(--danger, #d9534f); color: #fff;
 }
 
 /* ── Home header: icon buttons + ⋮ menu ── */
@@ -108,7 +108,7 @@ body.guest-mode #app {
 .header-actions .theme-btn .theme-icon-svg svg { width: 20px; height: 20px; stroke-width: 1.75; }
 .header-actions .lang-toggle-btn {
   height: 40px; min-width: 0; padding: 0 12px 0 34px; border-radius: 14px; position: relative;
-  color: var(--text); font-size: 12px; letter-spacing: .06em;
+  color: var(--text); font-size: var(--fs-xs); letter-spacing: .06em;
 }
 .header-actions .lang-toggle-btn::before {
   content: ""; position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); background: currentColor;
@@ -123,16 +123,16 @@ body.guest-mode #app {
 .hdr-menu.hidden { display: none; }
 .hdr-menu-item {
   width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 12px;
-  background: transparent; color: var(--text); font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
+  background: transparent; color: var(--text); font: inherit; font-size: var(--fs-md); font-weight: 700; text-align: left; cursor: pointer;
 }
 .hdr-menu-item.hidden { display: none; }
 .hdr-menu-item:hover { background: var(--surface); }
-.hdr-menu-item small { display: block; font-size: 12px; font-weight: 400; color: var(--text2); }
+.hdr-menu-item small { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--text2); }
 .hdr-menu-item.danger { color: #FF9B8C; }
 [data-theme="light"] .hdr-menu { background: #fff; }
 [data-theme="light"] .hdr-menu-item.danger { color: #B3261E; }
 .hdr-menu-sep { height: 1px; background: var(--border-dim); margin: 6px 8px; }
-.hdr-menu .guest-header-btn { height: auto; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font-size: 15px; gap: 12px; }
+.hdr-menu .guest-header-btn { height: auto; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font-size: var(--fs-md); gap: 12px; }
 .hdr-icon-btn:focus-visible, .hdr-menu-item:focus-visible, .header-actions .theme-btn:focus-visible, .header-actions .lang-toggle-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 359px) { .header-actions { gap: 6px; } .header-actions .lang-toggle-btn { padding-right: 9px; } }
 
