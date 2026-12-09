@@ -15296,3 +15296,114 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 [data-theme="light"] .mpx-st + .mpx-st { border-left-color: rgba(150, 120, 40, 0.2); }
 [data-theme="light"] .mpx-chip { background: #fff; border-color: rgba(150, 120, 40, 0.25); color: #2B2417; }
 [data-theme="light"] .mpx-chip.m { color: #7A5812; background: rgba(201, 168, 76, 0.2); border-color: rgba(150, 120, 40, 0.5); }
+
+/* ═══ Telegram-style message bubbles ═════════════════════════════════
+   Overrides the bubble look above with Telegram's real proportions:
+   16px text, 6px/10px padding, 18px radius, tight 6px corners inside a
+   run of messages, a small tail only on the last message of a run, and
+   the time tucked into the last line (the ::after spacer reserves room
+   for it; if the last line is full the bubble grows a row, like Telegram).
+   Run detection uses sibling selectors + :has(); where :has() is missing
+   every bubble just shows its tail. To undo, delete this whole block. */
+.message-thread.thread-sent + .message-thread.thread-sent,
+.message-thread.thread-received + .message-thread.thread-received {
+  /* .chat-messages gap is 14px; pull a run of messages down to 2px */
+  margin-top: -12px;
+}
+
+.message-thread .message-bubble {
+  max-width: 78%;
+  padding: 6px 10px;
+  font-size: 1rem;
+  line-height: 1.3125;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+.message-thread .message-bubble.sent { border-radius: 18px 18px 0 18px; }
+.message-thread .message-bubble.received { border-radius: 18px 18px 18px 0; }
+
+/* inside a run: 6px on the side facing the neighbours */
+.thread-sent + .thread-sent .message-bubble.sent { border-top-right-radius: 6px; }
+.thread-sent:has(+ .thread-sent) .message-bubble.sent { border-bottom-right-radius: 6px; }
+.thread-received + .thread-received .message-bubble.received { border-top-left-radius: 6px; }
+.thread-received:has(+ .thread-received) .message-bubble.received { border-bottom-left-radius: 6px; }
+
+.message-thread .message-text {
+  font-size: 1rem;
+  line-height: 1.3125;
+}
+/* room for the time on the last line */
+.message-bubble:not(.has-media) .message-text > div:last-child::after,
+.message-bubble:not(.has-media) .message-text > .msg-edited::after {
+  content: "";
+  display: inline-block;
+  width: 62px;
+  height: 1px;
+}
+/* "edited" shares the last line instead of dropping below the text */
+.message-bubble:not(.has-media) .message-text > div:has(+ .msg-edited) { display: inline; }
+.message-bubble:not(.has-media) .message-text > div:has(+ .msg-edited)::after { display: none; }
+
+/* tail */
+.message-bubble::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 9px;
+  height: 12px;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 12'%3E%3Cpath d='M9 0V12H1C.4 12 .1 11.6 .6 11.3C5.4 9.4 8 5 8 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 12'%3E%3Cpath d='M9 0V12H1C.4 12 .1 11.6 .6 11.3C5.4 9.4 8 5 8 0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.message-bubble.received::before { left: -8px; bottom: -1px; background: var(--bg3); }
+.message-bubble.sent::before { right: -8px; transform: scaleX(-1); background: #a87a28; }
+.thread-sent:has(+ .thread-sent) .message-bubble.sent::before,
+.thread-received:has(+ .thread-received) .message-bubble.received::before { display: none; }
+.message-bubble.has-media::before { display: none; }
+
+/* time, tucked bottom-right */
+.message-footer { display: contents; }
+.message-bubble:not(.has-media) .message-time {
+  position: absolute;
+  right: 10px;
+  bottom: 5px;
+  font-size: 0.6875rem;
+  line-height: 14px;
+}
+.message-bubble.received .message-time { color: var(--text2); }
+.message-bubble.sent .message-time { color: rgba(26, 18, 0, 0.72); }
+.message-bubble.has-media .message-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+  min-height: 0;
+}
+
+/* reply / more buttons sit just outside the bubble so they never add height */
+.msg-footer-actions { display: contents; }
+.message-bubble .msg-action-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  opacity: 0;
+}
+.message-bubble:hover .msg-action-btn,
+.message-bubble:focus-within .msg-action-btn { opacity: 1; }
+.message-bubble.sent .msg-action-btn[aria-label="Reply"] { right: calc(100% + 4px); }
+.message-bubble.sent .msg-action-btn[aria-label="Options"] { right: calc(100% + 32px); }
+.message-bubble.received .msg-action-btn { left: calc(100% + 4px); }
+@media (hover: none) {
+  .message-bubble .msg-action-btn { opacity: 0.55; }
+}
+
+/* reply quote: Telegram proportions */
+.message-thread .reply-quote {
+  margin: 0 0 4px;
+  padding: 3px 8px;
+  border-left-width: 2px;
+  border-radius: 4px;
+}
+.message-thread .reply-quote-name { font-size: 0.8125rem; line-height: 17px; }
+.message-thread .reply-quote-text { font-size: 0.875rem; line-height: 18px; }
