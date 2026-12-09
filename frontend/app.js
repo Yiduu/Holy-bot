@@ -1144,6 +1144,8 @@ function showSuccessCheck(msg) {
 }
 
 function showToast(msg, type = 'info', opts = {}) {
+  // Cards with swipe-to-dismiss and buttons live in toast.js; the pill below is only a fallback.
+  if (window.HolyToast) return window.HolyToast.show(msg, type, opts);
   const t = document.createElement('div');
   t.className = `toast toast-${type}`;
   if (opts.iconHtml) t.insertAdjacentHTML('afterbegin', opts.iconHtml);   // trusted inline SVG only
