@@ -611,20 +611,22 @@ function renderThread(messages, isRoot = true) {
           <div class="message-footer">
             <span class="message-time">${formatTime(msg.created_at)}</span>
             <span class="msg-footer-actions">
-              ${showMenu ? `
-                <button class="msg-action-btn" onclick="toggleMsgMenu('${msg.id}', event)" aria-label="Options">${ICON_MORE}</button>
+              ${!msg._local ? `
                 <div class="msg-context-menu" id="msg-menu-${msg.id}">
-                  ${canEdit ? `<button class="msg-menu-item" onclick="editMessageInline('${msg.id}');closeMsgMenu()">
+                  <button class="msg-menu-item" onclick="setReplyTo('${msg.id}');closeMsgMenu()">
+                    ${ICON_REPLY}
+                    Reply
+                  </button>
+                  ${showMenu && canEdit ? `<button class="msg-menu-item" onclick="editMessageInline('${msg.id}');closeMsgMenu()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     Edit
                   </button>` : ''}
-                  <button class="msg-menu-item danger" onclick="deleteMessageInline('${msg.id}');closeMsgMenu()">
+                  ${showMenu ? `<button class="msg-menu-item danger" onclick="deleteMessageInline('${msg.id}');closeMsgMenu()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     Delete
-                  </button>
+                  </button>` : ''}
                 </div>
               ` : ''}
-              <button class="msg-action-btn" onclick="setReplyTo('${msg.id}')" aria-label="Reply">${ICON_REPLY}</button>
             </span>
           </div>
         </div>
@@ -744,6 +746,8 @@ function addMessageToChat(msg) {
 }
 
 /* ── Inline context-menu helpers ────────────────────────────── */
+let _msgMenuOutside = null;
+
 function toggleMsgMenu(msgId, e) {
   e.stopPropagation();
   const menu = document.getElementById(`msg-menu-${msgId}`);
@@ -753,13 +757,32 @@ function toggleMsgMenu(msgId, e) {
   if (!isOpen) {
     menu.classList.add('open');
     // close on next outside tap
-    setTimeout(() => document.addEventListener('click', closeMsgMenu, { once: true }), 0);
+    _msgMenuOutside = () => closeMsgMenu();
+    setTimeout(() => {
+      if (_msgMenuOutside) document.addEventListener('click', _msgMenuOutside, { once: true });
+    }, 0);
   }
 }
 
 function closeMsgMenu() {
   document.querySelectorAll('.msg-context-menu.open').forEach(m => m.classList.remove('open'));
+  if (_msgMenuOutside) {
+    document.removeEventListener('click', _msgMenuOutside);
+    _msgMenuOutside = null;
+  }
 }
+
+// Tap a message bubble (like Telegram) to open its actions: Reply, and
+// Edit / Delete on your own messages. Taps on links, buttons, photos,
+// voice players, reply quotes or selected text keep their own behaviour.
+document.addEventListener('click', (e) => {
+  const bubble = e.target.closest && e.target.closest('#chatMessages .message-bubble');
+  if (!bubble) return;
+  if (e.target.closest('a, button, audio, video, input, textarea, .reply-quote, .msg-photo, .msg-context-menu, [class*="chat-attachment"], [class*="voice"]')) return;
+  if (String(window.getSelection && window.getSelection()).trim()) return;
+  const id = bubble.closest('.message-thread')?.dataset.msgId;
+  if (id) toggleMsgMenu(id, e);
+});
 
 /* ── Chat Partner Dropdown helpers ──────────────────────────── */
 function isUserOnline(lastActive) {
