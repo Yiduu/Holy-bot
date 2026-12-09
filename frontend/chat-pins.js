@@ -112,7 +112,11 @@
       if (typeof showToast === 'function') showToast(wasPinned ? tt('unpinned_toast', 'Message unpinned') : tt('pinned_toast', 'Message pinned'), 'success');
     } catch (e) {
       applyPin(msg, wasPinned ? (msg.pinned_at || new Date().toISOString()) : null);   // put it back
-      if (typeof showToast === 'function') showToast(tt('pin_failed', 'Could not update the pin'), 'error');
+      // Say why, so a missing setup step is not mistaken for a broken app.
+      const why = e && e.status === 503 ? tt('pin_not_ready', 'Pinning is not set up yet: run the pin migration in Supabase')
+        : e && e.status === 404 ? tt('pin_server_old', 'Pinning needs the latest server update')
+        : tt('pin_failed', 'Could not update the pin');
+      if (typeof showToast === 'function') showToast(why, 'error');
     }
   }
   window.togglePinMessage = togglePinMessage;
