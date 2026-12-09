@@ -10606,6 +10606,21 @@ input:focus, textarea:focus, select:focus {
   scroll-padding-bottom: var(--chat-covered, 120px);
 }
 
+/* ─── Chat switching: skeleton + soft swap ──────────────────────
+   Shown for the ~100ms before a conversation's messages arrive, so the pane
+   never looks stuck or shows the previous mentee's bubbles. Opacity only
+   (compositor-friendly); both are skipped for reduced-motion users. */
+.chat-skel { display: flex; flex-direction: column; gap: 10px; width: 100%; pointer-events: none; }
+.chat-skel-b { height: 44px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--border-dim); opacity: 0.55; animation: chatSkelPulse 1.1s ease-in-out infinite; }
+.chat-skel-b.recv { align-self: flex-start; border-bottom-left-radius: 5px; }
+.chat-skel-b.sent { align-self: flex-end; border-bottom-right-radius: 5px; animation-delay: 0.15s; }
+@keyframes chatSkelPulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.7; } }
+.chat-messages.chat-swap { animation: chatSwapIn 0.16s ease-out; }
+@keyframes chatSwapIn { from { opacity: 0.35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .chat-skel-b, .chat-messages.chat-swap { animation: none; }
+}
+
 /* ─── Chat empty state ─────────────────────────────────────────
    Shown inside #chatMessages (a flex column) while the conversation has no
    messages. `margin: auto` centres it both horizontally and vertically in

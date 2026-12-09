@@ -143,6 +143,8 @@
 
   window.openChatFromList = function (tid) {
     haptic('selection');
+    // Fast path: the mentee list is already in memory, so switch right now.
+    if (typeof openChatConversation === 'function' && openChatConversation(tid)) return;
     window.pendingChatPartner = tid;
     window._chatConvoOpen = true;
     loadChat();
@@ -154,6 +156,16 @@
     if (typeof cancelReply === 'function') cancelReply();
     window._chatConvoOpen = false;
     window.pendingChatPartner = null;
+    // Show the list immediately from memory, then refresh it quietly (it used
+    // to wait for a network round trip before anything changed).
+    const known = (window._menteesList && window._menteesList.length) ? window._menteesList : mentees;
+    if (known.length) {
+      const backBtn = document.getElementById('chatBackBtn');
+      if (backBtn) backBtn.style.display = 'none';
+      window.showChatList(known);
+      window.refreshChatList();
+      return;
+    }
     loadChat();
   };
 

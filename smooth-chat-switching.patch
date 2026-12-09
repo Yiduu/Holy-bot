@@ -1,0 +1,339 @@
+diff --git a/frontend/app.js b/frontend/app.js
+index 4ae1891..fb65c87 100644
+--- a/frontend/app.js
++++ b/frontend/app.js
+@@ -1711,6 +1711,7 @@ function connectSocket() {
+     // Confirms receipt; the server falls back to a Telegram notification if
+     // it doesn't get this (dead connection).
+     if (typeof ack === 'function') ack();
++    chatCachePush(msg.from_id, msg);          // keep that conversation's cached copy current
+     if (currentPage === 'chat' && window.chatState?.with && String(window.chatState.with) === String(msg.from_id)) {
+       addMessageToChat(msg);
+       // Mark as read. This used to call GET /api/messages/:id — downloading
+@@ -5528,6 +5529,19 @@ async function loadChat() {
+     const targetId = window.pendingChatPartner;
+     window.pendingChatPartner = null;
+ 
++    // A mentee was just chosen: download its messages in parallel with the
++    // partner lookup below (they used to run one after the other), and swap
++    // the pane to it now instead of showing the previous conversation.
++    let earlyMessages = null;
++    if (targetId) {
++      earlyMessages = apiFetch(`/api/messages/${targetId}`);
++      earlyMessages.catch(() => { });          // handled where it is used
++      const box = $('chatMessages');
++      if (box && box.dataset.chatWith !== String(targetId)) {
++        if (!paintChatFromCache(targetId)) showChatSkeleton();
++      }
++    }
++
+     const res = await apiFetch('/api/users/chat-partner');
+     const partnerWrapper = $('chatPartnerWrapper');
+     const backBtn = $('chatBackBtn');
+@@ -5550,7 +5564,7 @@ async function loadChat() {
+       window.chatPeerLoggedOut = !!res.partner.logged_out;
+       setChatPeerHeader(res.partner.display_name, res.partner.last_active, res.partner.telegram_id, res.partner.photo_file_id, res.partner.photo_updated_at);
+       window.chatState = { with: res.partner.telegram_id, name: res.partner.display_name || res.partner.anonymous_id };
+-      loadMessages(res.partner.telegram_id);
++      loadMessagesWithRetry(res.partner.telegram_id);
+     } else {
+       window._menteesList = res.mentees;
+       // A mentor with several mentees lands on the chat list; tapping a mentee
+@@ -5612,7 +5626,8 @@ async function loadChat() {
+       window.chatPeerLoggedOut = false;
+       setChatPeerHeader(partner.display_name, partner.last_active, partner.telegram_id, partner.photo_file_id, partner.photo_updated_at);
+       window.chatState = { with: partner.telegram_id, name: partner.display_name || partner.anonymous_id };
+-      loadMessages(partner.telegram_id);
++      pinChatToBottom();
++      loadMessagesWithRetry(partner.telegram_id, 0, String(partner.telegram_id) === String(targetId) ? earlyMessages : null);
+     }
+ 
+     toggleChatInput(true);
+@@ -5668,36 +5683,140 @@ async function refreshChatPartnerBadges() {
+   } catch { }
+ }
+ 
+-async function switchChatPartner(tid) {
+-  if (!tid || String(window.chatState?.with) === String(tid)) return;
+-  haptic('selection');
++// <fast-chat-switch>
++// ─── Fast chat switching ──────────────────────────────────────────────────
++// Opening another mentee's conversation used to (1) re-download the mentee
++// list the app already holds, (2) THEN download the messages, and (3) keep the
++// previous mentee's bubbles on screen the whole time. Now: the header and
++// pane update in the same frame (cached messages, or a skeleton), and the
++// messages are refreshed quietly behind them. The cache is in memory only,
++// per signed-in user, and every open still revalidates against the server.
++const _chatCache = new Map();
++const CHAT_CACHE_MAX = 8;
++function _chatCacheKey(id) { return `${currentUser?.telegram_id || 0}:${id}`; }
++function chatCacheSet(id, messages) {
++  if (!Array.isArray(messages)) return;
++  const k = _chatCacheKey(id);
++  _chatCache.delete(k);
++  _chatCache.set(k, messages);
++  while (_chatCache.size > CHAT_CACHE_MAX) _chatCache.delete(_chatCache.keys().next().value);
++}
++function chatCacheGet(id) { return _chatCache.get(_chatCacheKey(id)); }
++function chatCacheDelete(id) { _chatCache.delete(_chatCacheKey(id)); }
++function chatCachePush(id, msg) {
++  const list = chatCacheGet(id);
++  if (!list || !msg || list.some(m => String(m.id) === String(msg.id))) return;
++  chatCacheSet(id, list.concat(msg).slice(-100));
++}
++
++function chatSwapAnimate(c) {
++  if (!c || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
++  c.classList.remove('chat-swap');
++  void c.offsetWidth;                       // restart the animation
++  c.classList.add('chat-swap');
++}
++
++// Photos load after the pane has scrolled to the bottom and push the content
++// down. For a moment after opening a conversation, keep it pinned to the
++// bottom as each photo arrives; any touch/scroll by the user releases the pin.
++function pinChatToBottom(ms = 2500) {
++  const c = $('chatMessages');
++  if (!c) return;
++  if (!c._pinInstalled) {
++    c._pinInstalled = true;
++    c.addEventListener('load', e => {
++      if (c._pinUntil > Date.now() && e.target?.classList?.contains('msg-photo-img')) c.scrollTop = c.scrollHeight;
++    }, true);
++    const release = () => { c._pinUntil = 0; };
++    c.addEventListener('touchstart', release, { passive: true });
++    c.addEventListener('wheel', release, { passive: true });
++  }
++  c._pinUntil = Date.now() + ms;
++}
++
++function showChatSkeleton() {
++  const c = $('chatMessages');
++  if (!c) return;
++  const rows = [['recv', 62], ['sent', 48], ['recv', 74], ['sent', 38], ['recv', 55]];
++  c.innerHTML = `<div class="chat-skel" aria-hidden="true">${rows.map(([s, w]) => `<div class="chat-skel-b ${s}" style="width:${w}%"></div>`).join('')}</div>`;
++  delete c.dataset.chatWith;                // so the real render counts as a fresh conversation
++  c.scrollTop = 0;
++  chatSwapAnimate(c);
++}
++
++function paintChatFromCache(with_id) {
++  const c = $('chatMessages');
++  const cached = chatCacheGet(with_id);
++  if (!c || !cached) return false;
++  try {
++    window._chatEarliestDate = cached.length ? cached[0].created_at : null;
++    window._hasEarlierMessages = cached.length >= 100;
++    if (!window._chatMessagesMap) window._chatMessagesMap = new Map();
++    indexChatMessages(cached);
++    window.chatState = Object.assign({}, window.chatState, { with: window.chatState?.with ?? with_id });
++    const html = renderThread(cached);
++    c.innerHTML = html ? getLoadEarlierHtml() + html : chatEmptyStateHtml();
++    hydratePhotoMessages(c);
++    c.dataset.chatWith = String(with_id);
++    c.scrollTop = c.scrollHeight;
++    chatSwapAnimate(c);
++    return true;
++  } catch (e) {
++    console.error('[Chat] cache paint failed', e);
++    return false;
++  }
++}
++
++// Opens a conversation using the mentee list already in memory. Returns false
++// (and does nothing) when that list isn't loaded yet, so callers can fall back
++// to the full loadChat().
++function openChatConversation(tid) {
++  const id = String(tid);
++  const partner = (window._menteesList || []).find(m => String(m.telegram_id) === id);
++  if (!partner) return false;
++
+   cancelEditMessage();
+   cancelReply();
+-  window.chatState.with = tid;
++  window.pendingChatPartner = null;
++  window._chatConvoOpen = true;
++  if (typeof hideChatList === 'function') hideChatList();
++  const backBtn = $('chatBackBtn'); if (backBtn) backBtn.style.display = '';
++  const wrap = $('chatPartnerWrapper'); if (wrap) wrap.style.display = 'none';
++  const title = $('chatWith'); if (title) { title.style.display = 'block'; title.textContent = partner.display_name; }
++  const nameEl = $('chatPartnerSelectedName'); if (nameEl) nameEl.textContent = partner.display_name;
++
++  window.chatPeerLoggedOut = false;
++  setChatPeerHeader(partner.display_name, partner.last_active, partner.telegram_id, partner.photo_file_id, partner.photo_updated_at);
++  window.chatState = { with: partner.telegram_id, name: partner.display_name || partner.anonymous_id };
++  setLastChatPartner(currentUser?.telegram_id, partner.telegram_id);
++  partner.unread_count = 0;                 // opening it marks everything read
+   toggleChatInput(true);
+-  setLastChatPartner(currentUser?.telegram_id, tid);
+ 
+-  // Update selected partner in memory and header immediately
+-  let partner = (window._menteesList || []).find(m => String(m.telegram_id) === String(tid));
+-  if (!partner) {
++  // Never leave the previous mentee's bubbles on screen under the new name.
++  const box = $('chatMessages');
++  if (box && box.dataset.chatWith !== id) {
++    if (!paintChatFromCache(id)) showChatSkeleton();
++  }
++  pinChatToBottom();
++
++  loadMessagesWithRetry(id).then(() => {
++    if (String(window.chatState?.with) === id) refreshChatPartnerBadges();
++  });
++  return true;
++}
++
++async function switchChatPartner(tid) {
++  if (!tid || String(window.chatState?.with) === String(tid)) return;
++  haptic('selection');
++  if (!(window._menteesList || []).some(m => String(m.telegram_id) === String(tid))) {
+     try {
+       const res = await apiFetch('/api/users/chat-partner');
+-      if (res.type === 'multiple') {
+-        window._menteesList = res.mentees;
+-        partner = res.mentees.find(m => String(m.telegram_id) === String(tid));
+-      }
++      if (res.type === 'multiple') window._menteesList = res.mentees;
+     } catch { }
+   }
++  if (!openChatConversation(tid)) return;
+ 
+-  if (partner) {
+-    const selectedNameEl = $('chatPartnerSelectedName');
+-    if (selectedNameEl) selectedNameEl.textContent = partner.display_name;
+-    window.chatPeerLoggedOut = false;
+-    setChatPeerHeader(partner.display_name, partner.last_active, partner.telegram_id, partner.photo_file_id, partner.photo_updated_at);
+-    window.chatState.name = partner.display_name || partner.anonymous_id;
+-  }
+-
+-  // Update active item styling in the custom dropdown menu
++  // Highlight the selected item in the custom dropdown menu
+   const menu = $('chatPartnerDropdownMenu');
+   if (menu) {
+     menu.querySelectorAll('.msg-menu-item').forEach(btn => {
+@@ -5705,14 +5824,11 @@ async function switchChatPartner(tid) {
+       btn.style.background = isSelected ? 'var(--surface)' : '';
+       btn.style.color = isSelected ? 'var(--gold)' : '';
+       const span = btn.querySelector('span');
+-      if (span) span.style.fontWeight = isSelected ? '700' : '500';
++      if (span) span.style.fontWeight = isSelected ? '700' : '400';
+     });
+   }
+-
+-  // Load messages directly for the newly selected mentee
+-  await loadMessages(tid);
+-  refreshChatPartnerBadges();
+ }
++// </fast-chat-switch>
+ 
+ function openChat(partnerId) {
+   window.pendingChatPartner = partnerId;
+@@ -5809,7 +5925,8 @@ async function loadMessages(with_id, opts = {}) {
+   const container = $('chatMessages');
+ 
+   try {
+-    const messages = await apiFetch(`/api/messages/${with_id}`);
++    const messages = await (opts.prefetched || apiFetch(`/api/messages/${with_id}`));
++    chatCacheSet(with_id, messages);
+     if (!container) return;
+ 
+     // A slow response for a conversation the user has already switched away
+@@ -5889,6 +6006,8 @@ async function loadMessages(with_id, opts = {}) {
+ 
+     container.dataset.chatWith = String(with_id);
+     container.scrollTop = (!sameChat || wasNearBottom || opts.force) ? container.scrollHeight : prevTop;
++    if (!sameChat || opts.force) pinChatToBottom();
++    if (!sameChat) chatSwapAnimate(container);
+     // The GET endpoint marks messages as read on the backend, so refresh the
+     // badge immediately — no page reload required.
+     updateMessageBadge();
+@@ -5899,19 +6018,23 @@ async function loadMessages(with_id, opts = {}) {
+ }
+ 
+ // ─── Load messages with retry (new function, does not replace loadMessages) ──
+-async function loadMessagesWithRetry(with_id, retryCount = 0) {
++async function loadMessagesWithRetry(with_id, retryCount = 0, prefetched = null) {
+   const container = document.getElementById('chatMessages');
+   if (!container) return;
+ 
+   try {
+     // Call the existing loadMessages function
+-    await loadMessages(with_id);
++    await loadMessages(with_id, prefetched ? { prefetched } : {});
+     window._chatRetryCount = 0; // reset on success
+   } catch (e) {
+     console.error('[loadMessages] Error:', e);
+ 
++    // The user may have opened another conversation while this one was loading.
++    if (window.chatState?.with && String(window.chatState.with) !== String(with_id)) return;
++
+     // If it's a 403 (no active mentorship), show a friendly message
+     if (e.message.includes('403') || e.message.includes('No active mentorship')) {
++      chatCacheDelete(with_id);
+       container.innerHTML = `
+         <div class="empty-state">
+           <span>${t('no_active_mentorship_with_user')}</span>
+@@ -5968,6 +6091,7 @@ async function clearChatHistory() {
+       box.scrollTop = 0;
+     }
+     window._chatMessagesMap?.clear();
++    chatCacheDelete(window.chatState.with);
+     window._chatEarliestDate = null;
+     window._hasEarlierMessages = false;
+     // Then reconcile with the server (e.g. a message that arrived meanwhile).
+diff --git a/frontend/chat-list.js b/frontend/chat-list.js
+index 36d6eb2..b30842f 100644
+--- a/frontend/chat-list.js
++++ b/frontend/chat-list.js
+@@ -143,6 +143,8 @@
+ 
+   window.openChatFromList = function (tid) {
+     haptic('selection');
++    // Fast path: the mentee list is already in memory, so switch right now.
++    if (typeof openChatConversation === 'function' && openChatConversation(tid)) return;
+     window.pendingChatPartner = tid;
+     window._chatConvoOpen = true;
+     loadChat();
+@@ -154,6 +156,16 @@
+     if (typeof cancelReply === 'function') cancelReply();
+     window._chatConvoOpen = false;
+     window.pendingChatPartner = null;
++    // Show the list immediately from memory, then refresh it quietly (it used
++    // to wait for a network round trip before anything changed).
++    const known = (window._menteesList && window._menteesList.length) ? window._menteesList : mentees;
++    if (known.length) {
++      const backBtn = document.getElementById('chatBackBtn');
++      if (backBtn) backBtn.style.display = 'none';
++      window.showChatList(known);
++      window.refreshChatList();
++      return;
++    }
+     loadChat();
+   };
+ 
+diff --git a/frontend/styles.css b/frontend/styles.css
+index dc01792..9c02cfa 100644
+--- a/frontend/styles.css
++++ b/frontend/styles.css
+@@ -10603,6 +10603,21 @@ input:focus, textarea:focus, select:focus {
+   scroll-padding-bottom: var(--chat-covered, 120px);
+ }
+ 
++/* ─── Chat switching: skeleton + soft swap ──────────────────────
++   Shown for the ~100ms before a conversation's messages arrive, so the pane
++   never looks stuck or shows the previous mentee's bubbles. Opacity only
++   (compositor-friendly); both are skipped for reduced-motion users. */
++.chat-skel { display: flex; flex-direction: column; gap: 10px; width: 100%; pointer-events: none; }
++.chat-skel-b { height: 44px; border-radius: 20px; background: var(--bg3); border: 1px solid var(--border-dim); opacity: 0.55; animation: chatSkelPulse 1.1s ease-in-out infinite; }
++.chat-skel-b.recv { align-self: flex-start; border-bottom-left-radius: 5px; }
++.chat-skel-b.sent { align-self: flex-end; border-bottom-right-radius: 5px; animation-delay: 0.15s; }
++@keyframes chatSkelPulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.7; } }
++.chat-messages.chat-swap { animation: chatSwapIn 0.16s ease-out; }
++@keyframes chatSwapIn { from { opacity: 0.35; } to { opacity: 1; } }
++@media (prefers-reduced-motion: reduce) {
++  .chat-skel-b, .chat-messages.chat-swap { animation: none; }
++}
++
+ /* ─── Chat empty state ─────────────────────────────────────────
+    Shown inside #chatMessages (a flex column) while the conversation has no
+    messages. `margin: auto` centres it both horizontally and vertically in
