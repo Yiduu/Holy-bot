@@ -1,0 +1,22 @@
+/* Pinned message bar — sits under the chat header, above the message list. */
+.chat-top-bars { flex: 0 0 auto; display: flex; flex-direction: column; background: var(--bg2, #141720); }
+#page-chat.chat-list-mode > .chat-top-bars { display: none; }
+
+.chat-pin-bar { display: none; align-items: stretch; min-height: 46px; border-bottom: 1px solid var(--border-dim, rgba(201,168,76,0.14)); background: var(--bg2, #141720); }
+.chat-pin-bar.is-open { display: flex; }
+
+.chat-pin-bar .cp-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 4px 6px 14px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.chat-pin-bar .cp-main:active { background: rgba(201,168,76,0.08); }
+.chat-pin-bar .cp-ticks { display: flex; flex-direction: column; gap: 2px; align-self: stretch; justify-content: center; }
+.chat-pin-bar .cp-ticks i { width: 3px; flex: 1; max-height: 12px; min-height: 3px; border-radius: 2px; background: rgba(201,168,76,0.28); }
+.chat-pin-bar .cp-ticks i.on { background: var(--gold, #C9A84C); }
+.chat-pin-bar .cp-icon { flex: 0 0 auto; color: var(--gold, #C9A84C); }
+.chat-pin-bar .cp-body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.chat-pin-bar .cp-title { font-size: var(--fs-xs, 12px); font-weight: 700; color: var(--gold-light, #E8C96B); line-height: 1.2; }
+.chat-pin-bar .cp-text { font-size: var(--fs-sm, 14px); color: var(--text2, #A8A49A); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-pin-bar .cp-text * { display: inline; white-space: nowrap; }
+.chat-pin-bar .cp-unpin { flex: 0 0 auto; width: 46px; display: flex; align-items: center; justify-content: center; background: none; border: 0; color: var(--text2, #A8A49A); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.chat-pin-bar .cp-unpin:active { color: var(--gold, #C9A84C); }
+
+/* Small pin next to the time inside a pinned bubble */
+.message-time .msg-pin-mark { display: inline-block; vertical-align: -1px; margin-right: 4px; opacity: 0.8; }

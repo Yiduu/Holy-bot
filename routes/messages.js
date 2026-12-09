@@ -665,6 +665,88 @@ module.exports = function messageRoutes(supabase, requireAuth, io, onlineUsers, 
   }));
 
   // PATCH /api/messages/:id – edit a message
+  // ── Pinned messages ──────────────────────────────────────────────────────
+  // Like Telegram's "pin for both": either person in a conversation can pin or
+  // unpin a message and both see it. Needs messages.pinned_at / pinned_by
+  // (migrations/20261209_message_pins.sql). Until that is applied, listing
+  // returns [] and pinning answers 503, so the rest of the chat is unaffected.
+  const isMissingPinColumn = (err) =>
+    !!err && (err.code === '42703' || /pinned_(at|by)/i.test(String(err.message || '')));
+  const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+  // GET /api/messages/pinned/:with – pinned messages of one conversation, newest pin first
+  router.get('/pinned/:with', requireAuth, wrap(async (req, res) => {
+    const { id: my_id } = req.telegramUser;
+    const other_id = parseInt(req.params.with, 10);
+    if (!Number.isSafeInteger(other_id)) return res.status(400).json({ error: 'Invalid partner ID' });
+
+    const [allowed, pinsRes] = await Promise.all([
+      hasActiveMentorship(my_id, other_id),
+      supabase
+        .from('messages')
+        .select('*')
+        .or(`and(from_id.eq.${my_id},to_id.eq.${other_id}),and(from_id.eq.${other_id},to_id.eq.${my_id})`)
+        .or('is_deleted.eq.false,is_deleted.is.null')
+        .not('pinned_at', 'is', null)
+        .order('pinned_at', { ascending: false })
+        .limit(50),
+    ]);
+    if (!allowed) return res.status(403).json({ error: 'No active mentorship with this user' });
+    if (pinsRes.error) {
+      if (isMissingPinColumn(pinsRes.error)) return res.json([]);
+      throw pinsRes.error;
+    }
+    res.json(pinsRes.data || []);
+  }));
+
+  async function setPinned(req, res, pinned) {
+    const { id: user_id } = req.telegramUser;
+    const messageId = req.params.id;
+    if (!UUID_RE.test(messageId)) return res.status(400).json({ error: 'Invalid message ID' });
+
+    const { data: msg, error: fetchErr } = await supabase
+      .from('messages')
+      .select('from_id, to_id, is_deleted')
+      .eq('id', messageId)
+      .single();
+    if (fetchErr || !msg) return res.status(404).json({ error: 'Message not found' });
+    if (msg.from_id !== user_id && msg.to_id !== user_id) return res.status(403).json({ error: 'Not your conversation' });
+    if (msg.is_deleted) return res.status(400).json({ error: 'Message was deleted' });
+
+    const other_id = msg.from_id === user_id ? msg.to_id : msg.from_id;
+    if (!(await hasActiveMentorship(user_id, other_id))) {
+      return res.status(403).json({ error: 'No active mentorship with this user' });
+    }
+
+    const patch = pinned
+      ? { pinned_at: new Date().toISOString(), pinned_by: user_id }
+      : { pinned_at: null, pinned_by: null };
+    const { data, error } = await supabase
+      .from('messages')
+      .update(patch)
+      .eq('id', messageId)
+      .select()
+      .single();
+    if (error) {
+      if (isMissingPinColumn(error)) return res.status(503).json({ error: 'Pinning is not set up yet' });
+      return res.status(500).json({ error: error.message });
+    }
+
+    io.to([userRoom(msg.to_id), userRoom(msg.from_id)]).emit('message_pinned', {
+      id: messageId,
+      pinned_at: data.pinned_at || null,
+      pinned_by: data.pinned_by || null,
+      from_id: msg.from_id,
+      to_id: msg.to_id,
+      message: data,
+    });
+    res.json(data);
+  }
+
+  // POST /api/messages/:id/pin and DELETE /api/messages/:id/pin
+  router.post('/:id/pin', requireAuth, wrap((req, res) => setPinned(req, res, true)));
+  router.delete('/:id/pin', requireAuth, wrap((req, res) => setPinned(req, res, false)));
+
   router.patch('/:id', requireAuth, wrap(async (req, res) => {
     const { id: user_id } = req.telegramUser;
     const { content } = req.body;

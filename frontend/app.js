@@ -575,6 +575,9 @@ function getDateGroupHeader(dateStr) {
   }
 }
 
+const ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>';
+const PIN_MARK_HTML = '<svg class="msg-pin-mark" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-label="Pinned" role="img"><path d="M14.5 2.5l7 7-1.6 1.6-1.2-.4-3.3 3.3.5 4.1-1.5 1.5-4.2-4.2-5.6 5.6-1.4-1.4 5.6-5.6-4.2-4.2 1.5-1.5 4.1.5 3.3-3.3-.4-1.2z"/></svg>';
+
 function renderThread(messages, isRoot = true) {
   if (!messages || !messages.length) return '';
 
@@ -609,13 +612,17 @@ function renderThread(messages, isRoot = true) {
           ${renderReplyQuote(msg)}
           <div class="message-text">${msg.file_type ? renderFileAttachment(msg) : ''}${msg.content ? `<div class="${msg.file_type ? 'message-caption' : ''}">${escapeHtml(msg.content)}</div>` : ''}${editedMark}</div>
           <div class="message-footer">
-            <span class="message-time">${formatTime(msg.created_at)}</span>
+            <span class="message-time">${msg.pinned_at ? PIN_MARK_HTML : ''}${formatTime(msg.created_at)}</span>
             <span class="msg-footer-actions">
               ${!msg._local ? `
                 <div class="msg-context-menu" id="msg-menu-${msg.id}">
                   <button class="msg-menu-item" onclick="setReplyTo('${msg.id}');closeMsgMenu()">
                     ${ICON_REPLY}
                     Reply
+                  </button>
+                  <button class="msg-menu-item" data-pin-item onclick="togglePinMessage('${msg.id}');closeMsgMenu()">
+                    ${ICON_PIN}
+                    <span data-pin-label>${msg.pinned_at ? t('unpin_message') : t('pin_message')}</span>
                   </button>
                   ${showMenu && canEdit ? `<button class="msg-menu-item" onclick="editMessageInline('${msg.id}');closeMsgMenu()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -755,6 +762,8 @@ function toggleMsgMenu(msgId, e) {
   const isOpen = menu.classList.contains('open');
   closeMsgMenu(); // close any other open menu first
   if (!isOpen) {
+    const pinLbl = menu.querySelector('[data-pin-label]');
+    if (pinLbl) pinLbl.textContent = window._chatMessagesMap?.get(String(msgId))?.pinned_at ? t('unpin_message') : t('pin_message');
     placeMsgMenu(menu);
     menu.classList.add('open');
     // close on next outside tap
@@ -1011,6 +1020,45 @@ async function deleteMessageInline(msgId) {
 
 // Turns the main composer into a reply box for `messageId`, Telegram-style:
 // shows the reply banner above the textarea instead of a per-message form.
+// Remember where the person was reading before a reply opens. Opening a reply
+// shows the keyboard and the reply banner, both of which used to shove the list
+// to the newest message; cancelling then left them far from where they were.
+function captureReplyAnchor(messageId) {
+  const list = $('chatMessages');
+  const thread = list?.querySelector(`.message-thread[data-msg-id="${CSS.escape(String(messageId))}"]`);
+  if (!list || !thread) { window._replyAnchor = null; return; }
+  window._replyAnchor = {
+    id: String(messageId),
+    offset: thread.getBoundingClientRect().top - list.getBoundingClientRect().top,
+    wasAtBottom: list.scrollHeight - list.scrollTop - list.clientHeight < 80,
+  };
+}
+
+// Put the list back so the anchored message sits where it was on screen.
+function restoreReplyAnchor() {
+  const a = window._replyAnchor;
+  const list = $('chatMessages');
+  if (!a || !list) return;
+  if (a.wasAtBottom) { list.scrollTop = list.scrollHeight; return; }
+  const thread = list.querySelector(`.message-thread[data-msg-id="${CSS.escape(a.id)}"]`);
+  if (!thread) return;
+  const delta = (thread.getBoundingClientRect().top - list.getBoundingClientRect().top) - a.offset;
+  if (Math.abs(delta) > 1) list.scrollTop += delta;
+}
+
+// The reply banner's X: drop the reply and return to the spot the person was
+// reading. The keyboard and banner animate for a moment, so re-apply a few times.
+function dismissReply() {
+  const hadAnchor = !!window._replyAnchor;
+  cancelReply();
+  if (!hadAnchor) return;
+  const run = () => { syncChatInputHeight(); restoreReplyAnchor(); };
+  requestAnimationFrame(run);
+  [120, 320].forEach(ms => setTimeout(run, ms));
+  setTimeout(() => { window._replyAnchor = null; }, 500);
+}
+window.dismissReply = dismissReply;
+
 function setReplyTo(messageId) {
   // An unsent ("temp_…") bubble has no server id yet, so it can't be a parent.
   if (String(messageId).startsWith('temp_')) return;
@@ -1018,6 +1066,8 @@ function setReplyTo(messageId) {
 
   const msg = window._chatMessagesMap?.get(String(messageId));
   if (!msg) return;
+
+  captureReplyAnchor(messageId);
 
   window.replyToId = messageId;
 
@@ -1880,6 +1930,8 @@ function connectSocket() {
   // Edits and deletes are applied to the bubble in place. They used to reload
   // and rebuild the entire conversation (for BOTH participants, and even when
   // the event belonged to a different chat).
+  socket.on('message_pinned', (ev) => { try { window.onMessagePinned?.(ev); } catch (e) { console.error('[pin]', e); } });
+
   socket.on('message_edited', (editedMsg) => {
     if (!editedMsg?.id) return;
     const cached = window._chatMessagesMap?.get(String(editedMsg.id));
@@ -1902,6 +1954,7 @@ function connectSocket() {
   socket.on('message_deleted', ({ id } = {}) => {
     if (!id) return;
     window._chatMessagesMap?.delete(String(id));
+    window.onPinnedMessageGone?.(id);
     // The sender may unsend a message before the receiver ever opens the
     // chat. The server no longer counts it as unread, so re-sync the nav
     // badge (and the mentor's per-mentee badges) no matter which page is open.
@@ -2116,6 +2169,22 @@ function toggleChatInput(visible) {
 // updated here from the row's *actual* rendered height (reply banner
 // shown/hidden, multi-line message typed, hidden entirely, etc) rather
 // than a guessed constant, so it always exactly matches.
+// Show/hide a bar under the chat header (voice player, pinned message) without
+// the list jumping: stay glued to the newest message if that is where you were.
+function setChatBarVisible(el, show) {
+  if (!el) return;
+  const on = !!show;
+  if (el.classList.contains('is-open') === on) return;
+  const list = $('chatMessages');
+  const atBottom = !!list && list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  el.classList.toggle('is-open', on);
+  if (list) {
+    syncChatInputHeight();
+    if (atBottom) list.scrollTop = list.scrollHeight;
+  }
+}
+window.setChatBarVisible = setChatBarVisible;
+
 function syncChatInputHeight() {
   const row = $('chatInputRow');
   const messages = $('chatMessages');
@@ -2170,7 +2239,10 @@ function updateChatKeyboard() {
   requestAnimationFrame(() => {                       // nav gone / back: re-measure, keep the newest message in view
     syncChatInputHeight();
     const m = $('chatMessages');
-    if (open && m) m.scrollTop = m.scrollHeight;
+    if (!m) return;
+    const a = window._replyAnchor;
+    if (a && !a.wasAtBottom && (window.replyToId || !open)) restoreReplyAnchor();   // replying to an older message: stay there
+    else if (open) m.scrollTop = m.scrollHeight;
   });
 }
 {
@@ -6005,6 +6077,7 @@ async function loadMessages(with_id, opts = {}) {
     }
 
     container.dataset.chatWith = String(with_id);
+    window.loadChatPins?.(with_id, !!opts.force);
     container.scrollTop = (!sameChat || wasNearBottom || opts.force) ? container.scrollHeight : prevTop;
     if (!sameChat || opts.force) pinChatToBottom();
     if (!sameChat) chatSwapAnimate(container);
@@ -6164,6 +6237,7 @@ async function sendMessage() {
   // Capture reply target now and clear the reply banner immediately, so the
   // NEXT message isn't accidentally sent as a reply too.
   const replyParentId = window.replyToId || null;
+  window._replyAnchor = null;     // sending is allowed to go to the newest message
   cancelReply();
 
   const toId = window.chatState.with;
