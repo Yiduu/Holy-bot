@@ -3,7 +3,8 @@
 #page-chat.chat-list-mode > .chat-messages { display: none; }
 .chat-list-view { padding: 0 0 90px; }
 
-.cl-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 20px 12px; }
+/* Keep the title and search button below Telegram's own top buttons (Back, Close, menu). */
+.cl-head { display: flex; align-items: center; justify-content: space-between; padding: calc(10px + var(--safe-top)) 16px 12px 20px; }
 .cl-title { margin: 0; font-size: 28px; font-weight: 900; line-height: 1.1; }
 .cl-count { font-size: 13px; color: var(--text2); margin-left: 10px; }
 .cl-head-left { display: flex; align-items: baseline; }
