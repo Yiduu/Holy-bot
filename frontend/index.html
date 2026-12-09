@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="profile.css?v=1.2" />
   <link rel="stylesheet" href="goals.css?v=2.1" />
   <link rel="stylesheet" href="mentees.css?v=1.1" />
+  <link rel="stylesheet" href="chat-list.css?v=1.0" />
   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
   <link rel="stylesheet" href="chat-media.css?v=1.2" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -1118,6 +1119,9 @@
     <!-- ── Page: Chat ─────────────────────────────────────────────── -->
     <div id="page-chat" class="page">
       <div class="app-header chat-header">
+        <button type="button" id="chatBackBtn" class="icon-btn chat-back-btn" style="display:none" onclick="backToChatList()" aria-label="Back to chats">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        </button>
         <div class="peer" id="chatPeer">
           <div class="avatar" id="chatPeerAvatar" onclick="viewAvatar(this)">?</div>
           <div class="peer-meta">
@@ -1181,6 +1185,25 @@
             </div>
           </div>
         </div>
+      </div>
+      <div id="chatListView" class="chat-list-view" style="display:none">
+        <div class="cl-head">
+          <div class="cl-head-left"><h1 class="cl-title" data-i18n="Chat">Chat</h1><span id="chatListCount" class="cl-count"></span></div>
+          <button type="button" class="cl-icon-btn" onclick="toggleChatListSearch()" aria-label="Search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          </button>
+        </div>
+        <div id="chatListSearchWrap" class="cl-search" style="display:none">
+          <input id="chatListSearch" type="search" autocomplete="off" oninput="setChatListQuery(this.value)" data-i18n="mentee_search_ph" placeholder="Search mentees" />
+        </div>
+        <div id="chatListStripLabel" class="cl-label" data-i18n="mentee_stat_online">Online now</div>
+        <div id="chatListStrip" class="cl-strip"></div>
+        <div id="chatListBanner" class="cl-banner" style="display:none">
+          <span id="chatListBannerText"></span>
+          <button id="chatListBannerBtn" type="button" onclick="toggleChatListFollowUp()"></button>
+        </div>
+        <div class="cl-label" style="padding-top:16px" data-i18n="chat_list_recent">Recent</div>
+        <div id="chatListRows"></div>
       </div>
       <div id="chatMessages" class="chat-messages"></div>
       <div id="chatInputRow" class="chat-input-row">
@@ -2523,8 +2546,9 @@
   </div>
 
   <script src="ethiopian-calendar.js?v=1.0"></script>
-  <script src="locales.js?v=2.4.2"></script>
-  <script src="app.js?v=5.2"></script>
+  <script src="locales.js?v=2.4.3"></script>
+  <script src="app.js?v=5.3"></script>
+  <script src="chat-list.js?v=1.0"></script>
   <script src="telegram-native.js?v=1.0"></script>
   <script src="goals.js?v=1.9"></script>
   <script src="guest-mode.js?v=1.4"></script>

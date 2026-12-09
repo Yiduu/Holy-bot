@@ -1164,6 +1164,7 @@ function handleTelegramBack() {
   if (currentPage === 'new-ticket') { toggleNewTicketModal(false); return; }
   if (currentPage === 'apply-mentor') { closeApplyModal(); return; }
   if (currentPage === 'goal-new' && window.HolyGoals?.back()) return;
+  if (currentPage === 'chat' && window._chatConvoOpen && $('chatBackBtn')?.style.display !== 'none') { backToChatList(); return; }
   if (currentPage === 'mentee-detail') { closeMenteeDetail(); return; }
   if (currentPage === 'preferences') { navigate('settings'); return; }
   if (currentPage !== 'dashboard') navigate('dashboard');
@@ -1954,7 +1955,7 @@ function navigate(page) {
       loadMentors();        // load mentors (filter will work)
       break;
     case 'sessions': loadSessions(); break;
-    case 'chat': loadChat(); requestAnimationFrame(syncChatInputHeight); break;
+    case 'chat': window._chatConvoOpen = !!window.pendingChatPartner; loadChat(); requestAnimationFrame(syncChatInputHeight); break;
     case 'support': loadUserTickets(); break;
     case 'requests': loadRequests(); break;
     case 'settings': loadSettings(); loadProfileStreak(); break;
@@ -5459,6 +5460,9 @@ async function loadChat() {
 
     const res = await apiFetch('/api/users/chat-partner');
     const partnerWrapper = $('chatPartnerWrapper');
+    const backBtn = $('chatBackBtn');
+    if (backBtn) backBtn.style.display = 'none';
+    if (res.type !== 'multiple' && typeof hideChatList === 'function') hideChatList();
 
     if (res.type === 'none') {
       $('chatMessages').innerHTML = `<div class="empty-state"><span>${t('no_active_mentorship')}</span></div>`;
@@ -5479,8 +5483,18 @@ async function loadChat() {
       loadMessages(res.partner.telegram_id);
     } else {
       window._menteesList = res.mentees;
-      $('chatWith').style.display = 'none';
-      if (partnerWrapper) partnerWrapper.style.display = 'block';
+      // A mentor with several mentees lands on the chat list; tapping a mentee
+      // (or arriving with an explicit target) opens that conversation.
+      if (!targetId && !window._chatConvoOpen && typeof showChatList === 'function') {
+        showChatList(res.mentees);
+        return;
+      }
+      window._chatConvoOpen = true;
+      if (typeof hideChatList === 'function') hideChatList();
+      if (backBtn) backBtn.style.display = '';
+      $('chatWith').style.display = 'block';
+      // The back arrow and chat list replace the old mentee dropdown.
+      if (partnerWrapper) partnerWrapper.style.display = 'none';
 
       // Priority: an explicit target (user just tapped a mentee) > the
       // mentor's last-viewed mentee from a previous visit > the first mentee.
@@ -5488,6 +5502,8 @@ async function loadChat() {
       const selectedId = targetId || storedId || res.mentees[0].telegram_id;
       const partner = res.mentees.find(m => String(m.telegram_id) === String(selectedId)) || res.mentees[0];
       setLastChatPartner(currentUser?.telegram_id, partner.telegram_id);
+
+      $('chatWith').textContent = partner.display_name;
 
       // Update selected partner name in custom dropdown button
       const selectedNameEl = $('chatPartnerSelectedName');
@@ -5551,6 +5567,7 @@ async function loadChat() {
 // it never marks anything as read or disturbs the open conversation.
 async function refreshChatPartnerBadges() {
   if (currentPage !== 'chat') return;
+  if (window.chatListVisible && typeof refreshChatList === 'function') return refreshChatList();
   try {
     const res = await apiFetch('/api/users/chat-partner');
     if (res.type !== 'multiple') return;
