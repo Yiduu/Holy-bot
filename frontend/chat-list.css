@@ -1,0 +1,64 @@
+/* Mentor chat list (design D). Shown only for mentors with several mentees. */
+#page-chat.chat-list-mode > .chat-header,
+#page-chat.chat-list-mode > .chat-messages { display: none; }
+.chat-list-view { padding: 0 0 90px; }
+
+.cl-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 20px 12px; }
+.cl-title { margin: 0; font-size: 28px; font-weight: 900; line-height: 1.1; }
+.cl-count { font-size: 13px; color: var(--text2); margin-left: 10px; }
+.cl-head-left { display: flex; align-items: baseline; }
+.cl-icon-btn {
+  width: 44px; height: 44px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--bg2); border: 1px solid var(--border); color: var(--text); cursor: pointer;
+}
+.cl-search { margin: 0 16px 12px; }
+.cl-search input {
+  width: 100%; box-sizing: border-box; height: 46px; padding: 0 18px; border-radius: 999px; font: inherit; font-size: 14px;
+  background: var(--bg2); border: 1px solid var(--border); color: var(--text);
+}
+.cl-search input:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); }
+
+.cl-label { padding: 4px 20px 8px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.cl-strip { display: flex; gap: 16px; padding: 0 20px 16px; overflow-x: auto; scrollbar-width: none; }
+.cl-strip::-webkit-scrollbar { display: none; }
+.cl-story { flex: none; width: 62px; display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.cl-story-ring { position: relative; width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(255,255,255,.14); padding: 3px; box-sizing: border-box; }
+.cl-story-ring.unread { border-color: var(--gold-light); }
+.cl-story-ring .mentor-avatar { width: 100%; height: 100%; font-size: 20px; }
+.cl-dot { position: absolute; right: -1px; bottom: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--success, #6FCF97); border: 3px solid var(--bg, #0D0F14); }
+.cl-story-name { font-size: 12px; max-width: 62px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.cl-banner {
+  margin: 0 16px; padding: 12px 16px; border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: rgba(224,92,92,.1); border: 1px solid rgba(224,92,92,.35); color: #F0A58E;
+}
+.cl-banner span { font-size: 14px; font-weight: 900; }
+.cl-banner button { min-height: 44px; padding: 0 6px; background: none; border: 0; color: inherit; font: inherit; font-size: 13px; font-weight: 900; text-decoration: underline; cursor: pointer; }
+
+.cl-row {
+  width: 100%; display: flex; align-items: center; gap: 14px; padding: 11px 20px; background: none; border: 0;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.cl-row:active { background: rgba(232,201,107,.06); }
+.cl-row .mentor-avatar { width: 50px; height: 50px; flex: 0 0 50px; font-size: 20px; }
+.cl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cl-top, .cl-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cl-name { font-size: 16px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-time { flex: none; font-size: 12px; color: var(--text2); }
+.cl-time.unread { color: var(--gold-light); }
+.cl-preview { font-size: 14px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-badge {
+  flex: none; min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px;
+  background: linear-gradient(145deg, #E8C96B, #C9A84C); color: #1a1200; font-size: 12px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+}
+.cl-tick { flex: none; color: var(--text2); }
+.cl-tick.read { color: var(--gold-light); }
+
+/* Back arrow in the conversation header (mentors with several mentees) */
+.chat-back-btn { flex: none; }
+
+[data-theme="light"] .cl-title { color: #1A1714; }
+[data-theme="light"] .cl-label { color: #7A5812; }
+[data-theme="light"] .cl-time.unread, [data-theme="light"] .cl-tick.read { color: #A87C2A; }
+[data-theme="light"] .cl-banner { color: #B4412A; }

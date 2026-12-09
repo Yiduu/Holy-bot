@@ -295,8 +295,40 @@ module.exports = function userRoutes(supabase, requireAuth) {
           }
         });
       } else {
-        const unread = await unreadCountsFrom(mentees.map(m => m.user.telegram_id));
+        const ids = mentees.map(m => m.user.telegram_id);
+        const unread = await unreadCountsFrom(ids);
+
+        // Latest message of each conversation, for the mentor's chat list. One
+        // query over the most recent messages with these mentees; the first row
+        // seen per mentee is the newest. Mentees quiet for longer than that
+        // window simply show no preview.
+        const lastByPartner = {};
+        try {
+          const idList = ids.join(',');
+          const { data: recent } = await supabase
+            .from('messages')
+            .select('from_id, to_id, content, file_type, created_at, is_read, is_deleted')
+            .or(`and(from_id.eq.${telegram_id},to_id.in.(${idList})),and(to_id.eq.${telegram_id},from_id.in.(${idList}))`)
+            .order('created_at', { ascending: false })
+            .limit(300);
+          for (const r of recent || []) {
+            if (r.is_deleted) continue;
+            const partner = String(r.from_id) === String(telegram_id) ? r.to_id : r.from_id;
+            if (lastByPartner[partner]) continue;
+            lastByPartner[partner] = {
+              content: r.content || '',
+              file_type: r.file_type || null,
+              mine: String(r.from_id) === String(telegram_id),
+              is_read: !!r.is_read,
+              created_at: r.created_at
+            };
+          }
+        } catch (e) {
+          console.warn('[chat-partner] last message lookup failed:', e.message);
+        }
+
         const list = mentees.map(m => ({
+          last_message: lastByPartner[m.user.telegram_id] || null,
           telegram_id: m.user.telegram_id,
           anonymous_id: m.user.anonymous_id,
           display_name: m.user.user_settings?.display_name || m.user.anonymous_id,
