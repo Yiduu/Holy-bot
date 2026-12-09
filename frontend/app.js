@@ -755,6 +755,7 @@ function toggleMsgMenu(msgId, e) {
   const isOpen = menu.classList.contains('open');
   closeMsgMenu(); // close any other open menu first
   if (!isOpen) {
+    placeMsgMenu(menu);
     menu.classList.add('open');
     // close on next outside tap
     _msgMenuOutside = () => closeMsgMenu();
@@ -764,8 +765,54 @@ function toggleMsgMenu(msgId, e) {
   }
 }
 
+// Keep the actions menu fully on screen wherever the message sits: above the
+// bubble if there is room, else below it, else centred in the visible chat
+// area (never under the header, the input bar or the nav). Sideways it stays
+// inside the screen too. The menu is absolutely positioned inside its bubble,
+// so everything is computed relative to the bubble's box.
+function placeMsgMenu(menu) {
+  const bubble = menu.closest('.message-bubble');
+  if (!bubble) return;
+  const list = document.getElementById('chatMessages');
+  const b = bubble.getBoundingClientRect();
+  const w = menu.offsetWidth;
+  const h = menu.offsetHeight;
+  const gap = 6;
+  const edge = 8;
+
+  let vTop = 0;
+  let vBottom = window.innerHeight;
+  if (list) {
+    const c = list.getBoundingClientRect();
+    const covered = parseFloat(getComputedStyle(list).paddingBottom) || 0;
+    vTop = Math.max(vTop, c.top);
+    vBottom = Math.min(vBottom, c.bottom - covered);
+  }
+
+  let top;
+  if (b.top - vTop >= h + gap + edge) {
+    top = b.top - gap - h;
+  } else if (vBottom - b.bottom >= h + gap + edge) {
+    top = b.bottom + gap;
+  } else {
+    top = vTop + Math.max(edge, (vBottom - vTop - h) / 2);
+  }
+
+  const sent = bubble.classList.contains('sent');
+  let left = sent ? b.right - w : b.left;
+  left = Math.min(Math.max(left, edge), window.innerWidth - w - edge);
+
+  menu.style.top = `${Math.round(top - b.top - bubble.clientTop)}px`;
+  menu.style.bottom = 'auto';
+  menu.style.left = `${Math.round(left - b.left - bubble.clientLeft)}px`;
+  menu.style.right = 'auto';
+}
+
 function closeMsgMenu() {
-  document.querySelectorAll('.msg-context-menu.open').forEach(m => m.classList.remove('open'));
+  document.querySelectorAll('.msg-context-menu.open').forEach(m => {
+    m.classList.remove('open');
+    m.style.top = m.style.bottom = m.style.left = m.style.right = '';
+  });
   if (_msgMenuOutside) {
     document.removeEventListener('click', _msgMenuOutside);
     _msgMenuOutside = null;

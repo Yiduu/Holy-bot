@@ -15314,7 +15314,7 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .message-thread .message-bubble {
   max-width: 80%;
   padding: 8px 12px;
-  font-size: 1rem;
+  font-size: 0.9375rem;
   line-height: 1.4;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
@@ -15329,7 +15329,7 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .thread-received:has(+ .thread-received) .message-bubble.received { border-bottom-left-radius: 6px; }
 
 .message-thread .message-text {
-  font-size: 1rem;
+  font-size: 0.9375rem;
   line-height: 1.4;
 }
 /* room for the time on the last line */
