@@ -22,7 +22,8 @@
   <link rel="stylesheet" href="mentees.css?v=1.1" />
   <link rel="stylesheet" href="chat-list.css?v=1.1" />
   <link rel="stylesheet" href="guest-mode.css?v=1.4" />
-  <link rel="stylesheet" href="chat-media.css?v=1.2" />
+  <link rel="stylesheet" href="chat-media.css?v=1.3" />
+  <link rel="stylesheet" href="chat-pins.css?v=1.0" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
@@ -1186,6 +1187,32 @@
           </div>
         </div>
       </div>
+      <div id="chatTopBars" class="chat-top-bars">
+        <div id="cmVoiceBar" class="cm-voice-bar" role="region" aria-label="Voice message player">
+          <button type="button" id="cmVbPlay" class="cm-vb-btn" onclick="cmVoiceBarToggle()" aria-label="Pause">
+            <svg class="cm-vb-ic-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+            <svg class="cm-vb-ic-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+          </button>
+          <button type="button" id="cmVbInfo" class="cm-vb-info" onclick="cmVoiceBarGoTo()">
+            <span id="cmVbTitle" class="cm-vb-title"></span>
+            <span id="cmVbSub" class="cm-vb-sub"></span>
+          </button>
+          <button type="button" class="cm-vb-btn cm-vb-close" onclick="cmVoiceBarClose()" aria-label="Close player">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+          <div class="cm-vb-progress" aria-hidden="true"><i id="cmVbFill"></i></div>
+        </div>
+        <div id="chatPinBar" class="chat-pin-bar">
+          <button type="button" id="chatPinGo" class="cp-main" onclick="chatPinBarTap()">
+            <span id="chatPinTicks" class="cp-ticks" aria-hidden="true"></span>
+            <svg class="cp-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>
+            <span class="cp-body"><span id="chatPinTitle" class="cp-title"></span><span id="chatPinText" class="cp-text"></span></span>
+          </button>
+          <button type="button" class="cp-unpin" onclick="chatPinBarUnpin()" id="chatPinUnpin" aria-label="Unpin">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </div>
       <div id="chatListView" class="chat-list-view" style="display:none">
         <div class="cl-head">
           <div class="cl-head-left"><h1 class="cl-title" data-i18n="Chat">Chat</h1><span id="chatListCount" class="cl-count"></span></div>
@@ -1217,7 +1244,7 @@
             <span id="replyIndicatorLabel" class="reply-indicator-label">Replying to...</span>
             <span id="replyText" class="reply-indicator-preview"></span>
           </div>
-          <button class="reply-cancel" onclick="cancelReply()" aria-label="Cancel reply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <button class="reply-cancel" onclick="dismissReply()" aria-label="Cancel reply"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div id="editIndicator" class="edit-indicator hidden">
           <svg class="edit-indicator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -2552,7 +2579,8 @@
   <script src="telegram-native.js?v=1.0"></script>
   <script src="goals.js?v=1.9"></script>
   <script src="guest-mode.js?v=1.4"></script>
-  <script src="chat-media.js?v=1.0"></script>
+  <script src="chat-media.js?v=1.1"></script>
+  <script src="chat-pins.js?v=1.0"></script>
   <script src="audio-call.js?v=1.0"></script>
   <script src="session-room.js?v=1.8"></script>
 
@@ -2633,15 +2661,25 @@
     window.addEventListener('resize', window.updateScrollToBottomBtn);
     window.visualViewport?.addEventListener('resize', window.updateScrollToBottomBtn);
 
-    /* ── Swipe-left on chat messages to reply ────────────────── */
-    let swipeStartX = 0, swipeTarget = null;
+    /* ── Swipe-left on chat messages to reply ──────────────────
+       Only a deliberate, mostly-sideways, quick swipe on a bubble counts.
+       A diagonal scroll, a drag on a voice waveform / video / link, or a
+       long press used to open a reply by accident. */
+    let swipeStartX = 0, swipeStartY = 0, swipeStartT = 0, swipeTarget = null, swipeMulti = false;
+    const swipeBlocked = 'a, button, input, textarea, audio, video, .cm-voice, .cm-wave, .cm-video, .msg-context-menu, .reply-quote';
     document.getElementById('chatMessages')?.addEventListener('touchstart', e => {
+      swipeMulti = e.touches.length > 1;
       swipeStartX = e.touches[0].clientX;
-      swipeTarget = e.target.closest('.message-row, .msg-bubble, [data-msg-id]');
+      swipeStartY = e.touches[0].clientY;
+      swipeStartT = Date.now();
+      swipeTarget = e.target.closest(swipeBlocked) ? null : e.target.closest('.message-row, .msg-bubble, [data-msg-id]');
     }, { passive: true });
     document.getElementById('chatMessages')?.addEventListener('touchend', e => {
-      const dx = swipeStartX - e.changedTouches[0].clientX;
-      if (dx > 60 && swipeTarget) {
+      const t = e.changedTouches[0];
+      const dx = swipeStartX - t.clientX;
+      const dy = Math.abs(swipeStartY - t.clientY);
+      const quick = Date.now() - swipeStartT < 600;
+      if (swipeTarget && !swipeMulti && quick && dx > 70 && dy < 28 && dy < dx * 0.4) {
         const msgId = swipeTarget.dataset?.msgId ||
           swipeTarget.closest('[data-msg-id]')?.dataset?.msgId;
         if (msgId && window.setReplyTo) {

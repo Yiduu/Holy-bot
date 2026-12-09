@@ -320,6 +320,7 @@ function cmPaintWaveProgress(box, fraction) {
 }
 
 function cmPlayerPaint() {
+  cmVoiceBarUpdate();
   const { audio, el } = cmPlayer;
   if (!audio || !el || !el.isConnected) return;
   if (cmScrub.active && cmScrub.target === 'voice' && cmScrub.box === el) return;
@@ -355,7 +356,84 @@ function cmStopVoice() {
   if (audio) { audio.pause(); audio.removeAttribute('src'); audio.load?.(); }
   cmPlayerReset(el);
   cmPlayer.audio = null; cmPlayer.el = null; cmPlayer.fileId = null;
+  cmVoiceBarHideSoon();
 }
+
+/* ═══ Voice player bar: stays at the top of the chat while a voice message plays ═══
+   Like Telegram: play/pause, who sent it and the time, tap to jump to the message,
+   X to stop. It follows the audio, so it also survives the list re-rendering. */
+let cmVbTimer = 0;
+const cmVbEl = (id) => document.getElementById(id);
+
+function cmVbBox() {                                   // the live bubble for the audio now playing
+  let el = cmPlayer.el;
+  if (el && el.isConnected) return el;
+  if (!cmPlayer.fileId) return el || null;
+  const found = document.querySelector(`#chatMessages .cm-voice[data-file-id="${CSS.escape(String(cmPlayer.fileId))}"]`);
+  if (found) {                                         // the list was re-drawn: pick the new bubble up again
+    cmPlayer.el = found;
+    found.classList.toggle('is-playing', !!(cmPlayer.audio && !cmPlayer.audio.paused));
+    return found;
+  }
+  return el || null;
+}
+
+function cmVoiceBarShow() {
+  clearTimeout(cmVbTimer);
+  window.setChatBarVisible?.(cmVbEl('cmVoiceBar'), true);
+  cmVoiceBarUpdate();
+}
+
+function cmVoiceBarHideSoon() {                        // short delay: a voice message rolling into the next one must not blink the bar
+  clearTimeout(cmVbTimer);
+  cmVbTimer = setTimeout(() => {
+    if (cmPlayer.fileId) return;
+    window.setChatBarVisible?.(cmVbEl('cmVoiceBar'), false);
+  }, 160);
+}
+
+function cmVoiceBarUpdate() {
+  const bar = cmVbEl('cmVoiceBar');
+  if (!bar || !bar.classList.contains('is-open')) return;
+  const box = cmVbBox();
+  const a = cmPlayer.audio;
+  const total = (a && isFinite(a.duration) && a.duration > 0) ? a.duration : (Number(box?.dataset?.duration) || 0);
+  const now = a ? a.currentTime : 0;
+  const sent = !!box?.closest('.message-thread')?.classList.contains('thread-sent');
+  const who = sent ? cmT('cm_you', 'You') : (window.chatState?.name || '');
+  const title = cmVbEl('cmVbTitle');
+  if (title) title.textContent = who || cmT('cm_voice_message', 'Voice message');
+  const sub = cmVbEl('cmVbSub');
+  if (sub) sub.textContent = `${cmT('cm_voice_message', 'Voice message')} · ${cmFmtDur(now)}${total ? ' / ' + cmFmtDur(total) : ''}`;
+  const fill = cmVbEl('cmVbFill');
+  if (fill) fill.style.transform = `scaleX(${total ? Math.min(1, now / total) : 0})`;
+  const paused = !a || a.paused;
+  bar.classList.toggle('is-paused', paused);
+  const btn = cmVbEl('cmVbPlay');
+  if (btn) btn.setAttribute('aria-label', paused ? cmT('cm_play', 'Play') : cmT('cm_pause', 'Pause'));
+}
+
+function cmVoiceBarToggle() {
+  const a = cmPlayer.audio;
+  if (!a) return;                                      // still loading: nothing to pause yet
+  if (a.paused) a.play().catch(() => { }); else a.pause();
+}
+
+function cmVoiceBarClose() {
+  cmStopVoice();
+  clearTimeout(cmVbTimer);
+  window.setChatBarVisible?.(cmVbEl('cmVoiceBar'), false);
+  haptic('light');
+}
+
+function cmVoiceBarGoTo() {
+  const box = cmVbBox();
+  const id = box?.closest('.message-thread')?.dataset?.msgId;
+  if (id && typeof scrollToMessage === 'function') scrollToMessage(id);
+}
+window.cmVoiceBarToggle = cmVoiceBarToggle;
+window.cmVoiceBarClose = cmVoiceBarClose;
+window.cmVoiceBarGoTo = cmVoiceBarGoTo;
 
 function cmSeekVoice(box, fraction) {
   const fileId = box?.dataset?.fileId;
@@ -465,6 +543,7 @@ async function cmToggleVoice(box, startAt) {
   cmPlayer.el = box;
   cmPlayer.fileId = fileId;
   box.classList.add('is-loading');
+  cmVoiceBarShow();
   let url;
   try {
     url = await cmGetMediaUrl(fileId, box.dataset.mime || 'audio/ogg', p => { if (cmPlayer.token === token) cmVoiceLoadPaint(box, p); }, undefined, Number(box.dataset.size) || 0);
@@ -486,9 +565,10 @@ async function cmToggleVoice(box, startAt) {
   cmPlayer.audio = a;
   a.addEventListener('play', () => {
     if (cmPlayer.audio !== a) { a.pause(); return; }      // never let a stray element keep playing
-    cmPlayer.el?.classList.add('is-playing');
+    cmVbBox()?.classList.add('is-playing');
+    cmVoiceBarShow();
   });
-  a.addEventListener('pause', () => { if (cmPlayer.audio === a) cmPlayer.el?.classList.remove('is-playing'); });
+  a.addEventListener('pause', () => { if (cmPlayer.audio === a) { cmVbBox()?.classList.remove('is-playing'); cmVoiceBarUpdate(); } });
   a.addEventListener('timeupdate', cmPlayerPaint);
   a.addEventListener('error', () => {
     if (cmPlayer.audio !== a) return;
