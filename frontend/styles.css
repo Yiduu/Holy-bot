@@ -15460,3 +15460,13 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 /* Sheets and toasts */
 .sr-sheet { border-radius: 26px 26px 0 0; background: #151A22; border-top: 1px solid rgba(201, 168, 76, .25); }
 .sr-toast { border-radius: 999px; }
+
+/* Live session lists: glass cards, round gold icon, pill chips and buttons (visual only) */
+.profile-tab { border-radius: 999px; }
+.session-item.sc { border-radius: 24px; border: 1px solid rgba(201, 168, 76, .2);
+  background: linear-gradient(180deg, #181d28, #141720); box-shadow: 0 12px 28px rgba(0, 0, 0, .32); }
+.session-item.sc.is-live { border-color: rgba(201, 168, 76, .6); box-shadow: 0 0 0 1px rgba(201, 168, 76, .25), 0 14px 32px rgba(0, 0, 0, .4); }
+.session-item .session-icon { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--gold); background: rgba(201, 168, 76, .12); }
+.session-item .session-title { font-family: var(--font-heading, 'Cinzel', serif); letter-spacing: .02em; }
+.session-item .sc-chip > * { border-radius: 999px; }
+.session-item .btn, .session-item .btn-sm { border-radius: 999px; min-height: 44px; }
