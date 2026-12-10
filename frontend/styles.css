@@ -15390,3 +15390,54 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 }
 .message-thread .reply-quote-name { font-size: 0.8125rem; line-height: 17px; }
 .message-thread .reply-quote-text { font-size: 0.875rem; line-height: 18px; }
+
+/* ═══ Live session redesign (visual only: every id, class and handler is unchanged) ═══
+   Delete this whole block to return to the previous look. */
+
+/* Waiting room card: softer, roomier, gold glow behind the hero */
+.sr-card { border-radius: 24px; border-color: rgba(201, 168, 76, .28);
+  background: linear-gradient(180deg, #181c27 0%, var(--bg2, #141720) 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .35); }
+.sr-lobby { gap: 16px; padding: 28px 22px 20px; }
+.sr-hero { width: 124px; height: 124px; border: 0;
+  background: radial-gradient(circle, rgba(201, 168, 76, .22), rgba(201, 168, 76, 0) 70%); }
+.sr-hero-core { width: 84px; height: 84px; border: 2px solid var(--gold); background: rgba(201, 168, 76, .12); }
+.sr-hero--ok { background: radial-gradient(circle, rgba(91, 208, 138, .22), rgba(91, 208, 138, 0) 70%); }
+.sr-hero--ok .sr-hero-core { border-color: #5BD08A; }
+.sr-lobby .sr-title { font-family: var(--font-heading, 'Cinzel', serif); letter-spacing: .02em; }
+.sr-lobby .sr-sub { font-size: var(--fs-sm); }
+.sr-lobby .sr-toggle { border-radius: 999px; min-height: 48px; background: rgba(255, 255, 255, .05); }
+.sr-lobby .sr-toggle.on { background: rgba(201, 168, 76, .16); }
+.sr-primary { min-height: 52px; border-radius: 999px; }
+.sr-secondary { min-height: 48px; border-radius: 999px; }
+
+/* In-call: glass status pill on top, floating glass control pill at the bottom */
+.call-stage.in-call { background: #000; }
+.call-stage.in-call .call-status {
+  align-self: flex-start; margin: 8px 12px; padding: 6px 12px; border-radius: 999px;
+  background: rgba(12, 16, 23, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, .1); font-size: var(--fs-xs);
+}
+.call-stage.in-call .call-status .call-spacer { display: none; }
+.call-stage.in-call .call-min-btn { margin: -8px -6px -8px 4px; width: 36px; height: 36px; min-width: 36px;
+  background: transparent; border-color: transparent; color: #fff; }
+.call-stage.in-call #jitsiContainer { border-radius: 22px; margin: 0 8px; }
+.call-controls {
+  margin: 10px 12px calc(12px + var(--safe-bottom)); padding: 8px 10px; gap: 8px; align-self: center;
+  width: calc(100% - 24px); max-width: 420px; border-radius: 999px;
+  background: rgba(21, 26, 34, .82); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 12px 30px rgba(0, 0, 0, .5);
+}
+.ctl { max-width: 64px; min-height: 52px; border-radius: 999px; border-color: transparent; background: rgba(255, 255, 255, .08); box-shadow: none; }
+.ctl .ctl-lbl { font-size: .6rem; }
+.ctl.off { background: rgba(224, 92, 92, .2); border-color: transparent; }
+.ctl-leave { max-width: 76px; min-height: 56px; background: #E5534B; box-shadow: 0 6px 16px rgba(229, 83, 75, .45); }
+
+/* Mini window keeps its own rounded frame */
+.call-stage.in-call.is-min { border-radius: 18px; }
+.call-stage.is-min #jitsiContainer { margin: 0; border-radius: 0; }
+.call-stage.is-min .call-status { margin: 0; border-radius: 0; background: rgba(0, 0, 0, .6); border: 0; align-self: stretch; }
+
+/* Sheets and toasts */
+.sr-sheet { border-radius: 26px 26px 0 0; background: #151A22; border-top: 1px solid rgba(201, 168, 76, .25); }
+.sr-toast { border-radius: 999px; }
