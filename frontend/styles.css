@@ -7868,7 +7868,7 @@ textarea.form-control {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 16px 0;
+  margin: 8px 0 4px;
   position: relative;
 }
 
@@ -7884,8 +7884,9 @@ textarea.form-control {
 
 .chat-date-divider span {
   background: var(--bg);
-  padding: 4px 12px;
+  padding: 1px 10px;
   font-size: var(--fs-xs);
+  line-height: 16px;
   font-weight: 700;
   color: var(--text3);
   border-radius: 12px;

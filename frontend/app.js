@@ -692,8 +692,19 @@ function chatEmptyStateHtml() {
 
 // Keep the placeholder in step with what is on screen: gone as soon as there is
 // a message, back if the last one is deleted.
+// A date label ("Today") only makes sense above at least one message. After a
+// delete, drop any label that has nothing under it before the next label.
+function pruneEmptyDateDividers(container = $('chatMessages')) {
+  if (!container) return;
+  container.querySelectorAll(':scope > .chat-date-divider').forEach(d => {
+    const next = d.nextElementSibling;
+    if (!next || next.classList.contains('chat-date-divider') || !next.classList.contains('message-thread')) d.remove();
+  });
+}
+
 function syncChatEmptyState(container = $('chatMessages')) {
   if (!container) return;
+  pruneEmptyDateDividers(container);
   const hasMessages = !!container.querySelector('.message-thread');
   const empty = container.querySelector(':scope > .chat-empty');
   if (hasMessages && empty) empty.remove();
