@@ -15509,3 +15509,39 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 
 /* Streak week: round day dots, dashed for days still to come */
 .streak-week-dot { border-radius: 50%; }
+
+/* ═══ Onboarding welcome: gold-to-dark gradient (dark theme; visual only) ═══
+   Same markup and ids, so the steps, language/theme buttons and the chat
+   animation keep working. Delete this block to go back. */
+:root:not([data-theme="light"]) #onboarding.on-welcome {
+  background:
+    radial-gradient(120% 60% at 85% 0%, #E3B94F 0%, #A8771F 26%, #4A3310 50%, rgba(13, 15, 20, 0) 70%),
+    linear-gradient(180deg, #2A1D08 0%, #0D0F14 60%);
+}
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-bg-orb { opacity: .35; }
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-welcome-art {
+  background: rgba(255, 255, 255, .16);
+  border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: 0 22px 50px rgba(30, 18, 0, .45);
+  border-radius: 32px;
+}
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-welcome-art img { mix-blend-mode: normal; }
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-welcome-title { font-weight: 800; color: #fff; letter-spacing: -.01em; }
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-welcome-body { color: #D9D2C0; }
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-btn-next {
+  min-height: 56px; border-radius: 999px; font-weight: 800;
+  background: linear-gradient(180deg, #F5DB88, #D4AE4A); color: #20180A;
+  box-shadow: 0 14px 30px rgba(212, 174, 74, .4);
+}
+:root:not([data-theme="light"]) #onboarding.on-welcome .lang-toggle-btn,
+:root:not([data-theme="light"]) #onboarding.on-welcome .theme-btn {
+  background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); color: #fff; border-radius: 999px;
+}
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-login-link { color: #F0D27A; }
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-returning-q { color: #E9E2CF; }
+
+/* Welcome headline highlight (gold chip behind the key word) */
+#onboarding .ob-welcome-title .ob-hl {
+  display: inline-block; padding: 0 .35em .04em; border-radius: .4em;
+  background: #F0D27A; color: #20180A;
+}
