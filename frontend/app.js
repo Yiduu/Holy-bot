@@ -606,7 +606,7 @@ function renderThread(messages, isRoot = true) {
 
     const isSent = msg.from_id === currentUser?.telegram_id;
     const editedMark = msg.edited_at
-      ? '<span class="msg-edited">edited</span>'
+      ? `<span class="msg-edited">${t('edited')}</span>`
       : '';
 
     // An attachment that is still uploading has no server id yet, so it gets no
@@ -627,7 +627,7 @@ function renderThread(messages, isRoot = true) {
                 <div class="msg-context-menu" id="msg-menu-${msg.id}">
                   <button class="msg-menu-item" onclick="setReplyTo('${msg.id}');closeMsgMenu()">
                     ${ICON_REPLY}
-                    Reply
+                    ${t('Reply')}
                   </button>
                   <button class="msg-menu-item" data-pin-item onclick="togglePinMessage('${msg.id}');closeMsgMenu()">
                     ${ICON_PIN}
@@ -635,11 +635,11 @@ function renderThread(messages, isRoot = true) {
                   </button>
                   ${showMenu && canEdit ? `<button class="msg-menu-item" onclick="editMessageInline('${msg.id}');closeMsgMenu()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                    Edit
+                    ${t('Edit')}
                   </button>` : ''}
                   ${showMenu ? `<button class="msg-menu-item danger" onclick="deleteMessageInline('${msg.id}');closeMsgMenu()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                    Delete
+                    ${t('Delete')}
                   </button>` : ''}
                 </div>
               ` : ''}
@@ -1095,7 +1095,7 @@ function setReplyTo(messageId) {
   const previewHtml = getReplyPreviewHtml(msg, 60);
 
   const label = $('replyIndicatorLabel');
-  if (label) label.textContent = `Replying to ${senderLabel}`;
+  if (label) label.textContent = t('replying_to', { name: senderLabel });
   const replyText = $('replyText');
   if (replyText) replyText.innerHTML = previewHtml;
 
@@ -1131,7 +1131,7 @@ function editMessage() {
 
 async function deleteMessage() {
   if (!currentMessageId) return;
-  if (!confirm('Delete this message for everyone?')) return;
+  if (!confirm(t('delete_msg_confirm'))) return;
   const deletingId = currentMessageId;
   try {
     await apiFetch(`/api/messages/${deletingId}`, { method: 'DELETE' });
@@ -1967,7 +1967,7 @@ function connectSocket() {
     if (captionEl) {
       captionEl.textContent = editedMsg.content;
     } else if (textEl) {
-      textEl.innerHTML = escapeHtml(editedMsg.content) + '<span class="msg-edited">edited</span>';
+      textEl.innerHTML = escapeHtml(editedMsg.content) + `<span class="msg-edited">${t('edited')}</span>`;
     } else {
       loadMessages(window.chatState.with).catch(() => { });
     }
@@ -6224,7 +6224,7 @@ async function sendMessage() {
         } else {
           const textEl = threadEl.querySelector('.message-text');
           if (textEl) {
-            textEl.innerHTML = escapeHtml(content) + '<span class="msg-edited">edited</span>';
+            textEl.innerHTML = escapeHtml(content) + `<span class="msg-edited">${t('edited')}</span>`;
           }
         }
       }
