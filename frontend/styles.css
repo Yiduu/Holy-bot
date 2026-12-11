@@ -15545,3 +15545,36 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
   display: inline-block; padding: 0 .35em .04em; border-radius: .4em;
   background: #F0D27A; color: #20180A;
 }
+
+/* ═══ Onboarding welcome picture: tilted photo-style cards (dark theme) ═══
+   Built from the same illustration, cropped three ways. The animated chat
+   picture stays for the light theme. Delete this block to go back. */
+.ob-collage { display: none; }
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-welcome-art {
+  height: 340px; background: transparent; border: 0; box-shadow: none; border-radius: 0; overflow: visible;
+}
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-welcome-art > picture,
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-welcome-art > .ob-talk { display: none; }
+:root:not([data-theme="light"]) #onboarding.on-welcome .ob-collage {
+  display: block; position: relative; width: 342px; max-width: 100%; height: 340px; margin: 0 auto;
+}
+.ob-card {
+  position: absolute; border-radius: 30px; background-color: #F4E6CB;
+  background-image: url("onboarding-counseling.webp?v=4"); background-repeat: no-repeat; background-size: 400px auto;
+  border: 2px solid rgba(255, 255, 255, .35); box-shadow: 0 20px 40px rgba(30, 18, 0, .45);
+}
+.ob-card-b { left: 172px; top: 0; width: 158px; height: 176px; background-position: -192px -8px; transform: rotate(7deg); }
+.ob-card-a { left: 2px; top: 38px; width: 150px; height: 190px; background-position: -8px -100px; transform: rotate(-8deg); }
+.ob-card-c { left: 146px; top: 142px; width: 168px; height: 196px; background-position: -210px -140px; transform: rotate(6deg); }
+.ob-badge { position: absolute; display: grid; place-items: center; border-radius: 50%; }
+.ob-badge svg { width: 55%; height: 55%; }
+.ob-badge-chat { left: 114px; top: 94px; width: 56px; height: 56px; color: #20180A; border: 3px solid #fff;
+  background: linear-gradient(180deg, #F5DB88, #D4AE4A); box-shadow: 0 10px 24px rgba(30, 18, 0, .4); }
+.ob-badge-lock { left: 298px; top: 152px; width: 44px; height: 44px; color: #F0D27A;
+  background: rgba(13, 15, 20, .7); border: 1px solid rgba(255, 255, 255, .3); }
+.ob-badge-heart { left: 22px; top: 248px; width: 52px; height: 52px; color: #B5601F;
+  background: rgba(255, 255, 255, .92); box-shadow: 0 10px 24px rgba(30, 18, 0, .4); }
+@media (max-height: 740px) {
+  :root:not([data-theme="light"]) #onboarding.on-welcome .ob-welcome-art { height: 270px; }
+  :root:not([data-theme="light"]) #onboarding.on-welcome .ob-collage { transform: scale(.8); transform-origin: top center; }
+}
