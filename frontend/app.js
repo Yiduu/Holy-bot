@@ -217,16 +217,25 @@ async function fetchAuthedBlob(path) {
 const avatarUrlCache = new Map();
 const avatarInflight = new Map();
 
+// A stable colour per person, so mentors without a photo are not all the same gold.
+function avatarTone(m, letter) {
+  const key = String(m?.telegram_id ?? m?.id ?? letter ?? '?');
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return 'av-tone-' + (h % 6);
+}
+
 function renderAvatar(m, letter) {
   const safeLetter = escapeHtml(letter || '?');
+  const tone = avatarTone(m, letter);
   if (m?.photo_file_id) {
     const cachedUrl = avatarUrlCache.get(`${m.telegram_id}:${m.photo_updated_at || ''}`);
     if (cachedUrl) {
-      return `<div class="mentor-avatar has-photo avatar-loaded" data-avatar-tid="${m.telegram_id}" data-avatar-v="${m.photo_updated_at || ''}" onclick="viewAvatar(this)"><img alt="" src="${cachedUrl}" onerror="this.parentNode.classList.remove('avatar-loaded','has-photo');this.parentNode.textContent='${safeLetter}'"></div>`;
+      return `<div class="mentor-avatar ${tone} has-photo avatar-loaded" data-avatar-tid="${m.telegram_id}" data-avatar-v="${m.photo_updated_at || ''}" onclick="viewAvatar(this)"><img alt="" src="${cachedUrl}" onerror="this.parentNode.classList.remove('avatar-loaded','has-photo');this.parentNode.textContent='${safeLetter}'"></div>`;
     }
-    return `<div class="mentor-avatar has-photo" data-avatar-tid="${m.telegram_id}" data-avatar-v="${m.photo_updated_at || ''}" onclick="viewAvatar(this)">${safeLetter}</div>`;
+    return `<div class="mentor-avatar ${tone} has-photo" data-avatar-tid="${m.telegram_id}" data-avatar-v="${m.photo_updated_at || ''}" onclick="viewAvatar(this)">${safeLetter}</div>`;
   }
-  return `<div class="mentor-avatar">${safeLetter}</div>`;
+  return `<div class="mentor-avatar ${tone}">${safeLetter}</div>`;
 }
 
 async function loadAvatarUrl(tid, v) {
@@ -3944,7 +3953,7 @@ function renderHaloAvatar(m, letter, isOnline = false, percent = 0, isAccepting 
   const photoAttr = m?.photo_file_id
     ? `data-avatar-tid="${m.telegram_id}" data-avatar-v="${m.photo_updated_at || ''}" onclick="viewAvatar(this)"`
     : '';
-  const hasPhotoClass = m?.photo_file_id ? 'has-photo' : '';
+  const hasPhotoClass = (m?.photo_file_id ? 'has-photo ' : '') + avatarTone(m, letter);
 
   return `
     <div class="halo-avatar">
