@@ -8202,6 +8202,17 @@ function applyLanguage() {
       el.textContent = translated;
     }
   });
+  // Welcome headline: put the key word on a gold highlight (text nodes only, no innerHTML).
+  document.querySelectorAll('.ob-welcome-title').forEach(h => {
+    const full = t('ob_welcome_title'), hl = t('ob_welcome_hl');
+    const i = hl && hl !== 'ob_welcome_hl' ? full.indexOf(hl) : -1;
+    if (i < 0) return;
+    const mark = document.createElement('span');
+    mark.className = 'ob-hl';
+    mark.textContent = hl;
+    h.textContent = '';
+    h.append(full.slice(0, i), mark, full.slice(i + hl.length));
+  });
   $$('#languageSegmented .segmented-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.lang === currentLanguage);
   });

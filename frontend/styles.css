@@ -15539,3 +15539,9 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 }
 :root:not([data-theme="light"]) #onboarding.on-welcome .ob-login-link { color: #F0D27A; }
 :root:not([data-theme="light"]) #onboarding.on-welcome .ob-returning-q { color: #E9E2CF; }
+
+/* Welcome headline highlight (gold chip behind the key word) */
+#onboarding .ob-welcome-title .ob-hl {
+  display: inline-block; padding: 0 .35em .04em; border-radius: .4em;
+  background: #F0D27A; color: #20180A;
+}
