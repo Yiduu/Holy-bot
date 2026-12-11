@@ -15485,3 +15485,27 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .mentor-avatar.av-tone-5 { background: rgba(240,150,80, .22); color: #F5B782; border-color: rgba(240,150,80, .55); }
 .halo-inner.av-tone-5 { background: rgba(240,150,80, .22); color: #F5B782; border-color: rgba(240,150,80, .55); }
 [data-theme="light"] .mentor-avatar[class*="av-tone-"]:not(.has-photo), [data-theme="light"] .halo-inner[class*="av-tone-"]:not(.has-photo) { filter: saturate(1.1) brightness(.78); }
+
+/* ═══ Warm redesign (visual only; no ids, classes or handlers changed) ═══
+   Delete this block to go back. Mentors list, bottom nav, streak week row. */
+
+/* Mentor cards: roomier, rounder, pill buttons, bigger avatar */
+.mc-card, .mc-mine { border-radius: 24px; padding: 16px; box-shadow: 0 10px 26px rgba(0, 0, 0, .3); }
+[data-theme="light"] .mc-card, [data-theme="light"] .mc-mine { box-shadow: 0 8px 22px rgba(120, 90, 20, .12); }
+.mc-name { font-size: var(--fs-base); font-weight: 700; }
+.mc-card .halo-avatar { transform: scale(1.06); }
+.mc-card .btn, .mc-mine .btn, .mc-card .mc-icon-btn { border-radius: 999px; min-height: 44px; }
+.mc-card .btn-primary { padding-left: 20px; padding-right: 20px; font-weight: 700; }
+.mc-status { border-radius: 999px; }
+
+/* Bottom nav: the active tab is a solid gold circle-pill like the design */
+.nav-item { border-radius: 999px; }
+.nav-item.active {
+  color: var(--espresso);
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  box-shadow: 0 6px 16px rgba(201, 168, 76, .4);
+}
+[data-theme="light"] .nav-item.active { color: var(--espresso); }
+
+/* Streak week: round day dots, dashed for days still to come */
+.streak-week-dot { border-radius: 50%; }
