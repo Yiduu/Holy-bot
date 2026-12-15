@@ -8,7 +8,7 @@
   --hc-scrim: 32, 20, 6; --hc-scrim-a: 0.55; --hc-scrim-b: 0.88;
   --hc-glass: rgba(22, 15, 5, 0.5); --hc-glass-line: rgba(232, 201, 107, 0.45); --hc-pill-text: #F5DFA0;
   --hc-dot: rgba(255, 253, 246, 0.45); --hc-dot-on: #F0D27A;
-  position: relative; overflow: hidden; margin-bottom: 16px; height: var(--hc-h, 360px); transition: height .35s ease;
+  position: relative; overflow: hidden; margin-bottom: 16px; height: var(--hc-h, 360px); transition: height .5s cubic-bezier(.4, 0, .2, 1); contain: layout paint;
   border-radius: 28px; border: 1px solid rgba(232, 201, 107, 0.4);
   background: #20180A; color: var(--hc-text);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
@@ -27,12 +27,13 @@
 .hc-slide {
   position: absolute; inset: 0;
   opacity: 0; visibility: hidden; transform: translateX(14px);
-  transition: opacity .7s ease, transform .7s ease, visibility 0s linear .7s;
+  transition: opacity .6s ease, transform .6s ease, visibility 0s linear .6s;
+  will-change: opacity, transform;
 }
 .hc-slide.is-on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .hc-instant .hc-slide { transition: none; }
 
-.hc-art { position: absolute; inset: 0; overflow: hidden; }
+.hc-art { position: absolute; left: 0; right: 0; top: 0; height: 360px; overflow: hidden; } /* fixed size: the picture never rescales while the card grows */
 .hc-art svg { display: block; width: 100%; height: 100%; }
 /* The verse picture sits higher so the hills fill the top and the words get a calm ground */
 .hc-slide[data-kind="verse"] .hc-art svg { height: calc(100% + 70px); transform: translateY(-70px); }
@@ -88,3 +89,7 @@
   .hc-slide { transition: none; transform: none; }
   .hc-dot::before, .hc .hc-share, .hc .vs-read-btn { transition: none; }
 }
+
+/* Theme switch: a soft cross-fade instead of a flash */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: ease-in-out; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*) { animation: none; } }

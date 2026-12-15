@@ -1238,19 +1238,29 @@ function toggleTheme() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { flip(); return; }
 
   _themeBusy = true;
+  // Best case: a real cross-fade between the two themes (View Transitions, in current
+  // Telegram WebViews). Older WebViews fall back to the veil below.
+  if (typeof document.startViewTransition === 'function') {
+    try {
+      const vt = document.startViewTransition(() => { flip(); });
+      const done = () => { _themeBusy = false; };
+      vt.finished.then(done, done);
+      return;
+    } catch (_) { /* fall through to the veil */ }
+  }
   const veil = document.createElement('div');
   veil.className = 'theme-veil';
   veil.style.background = THEME_BG[next];
   document.body.appendChild(veil);
   void veil.offsetWidth;
-  veil.style.transition = 'opacity .12s ease-out';
+  veil.style.transition = 'opacity .2s ease-in-out';
   veil.style.opacity = '1';
   setTimeout(() => {
     flip();
-    veil.style.transition = 'opacity .18s ease-in';
+    veil.style.transition = 'opacity .34s ease-in-out';
     veil.style.opacity = '0';
-    setTimeout(() => { veil.remove(); _themeBusy = false; }, 220);
-  }, 130);
+    setTimeout(() => { veil.remove(); _themeBusy = false; }, 380);
+  }, 210);
 }
 setTheme(isThemeManual() ? (localStorage.getItem('theme') || 'dark') : (telegramScheme() || localStorage.getItem('theme') || 'dark'));
 
