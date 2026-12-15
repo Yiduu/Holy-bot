@@ -5,18 +5,18 @@
 .hc {
   --hc-text: #FFFDF6; --hc-accent: #F0D27A; --hc-caption: #F6E8C0;
   --hc-shadow: 0 1px 10px rgba(22, 15, 5, 0.6);
-  --hc-scrim: 32, 20, 6; --hc-scrim-a: 0.42; --hc-scrim-b: 0.78;
+  --hc-scrim: 32, 20, 6; --hc-scrim-a: 0.55; --hc-scrim-b: 0.88;
   --hc-glass: rgba(22, 15, 5, 0.5); --hc-glass-line: rgba(232, 201, 107, 0.45); --hc-pill-text: #F5DFA0;
   --hc-dot: rgba(255, 253, 246, 0.45); --hc-dot-on: #F0D27A;
-  position: relative; overflow: hidden; margin-bottom: 16px; height: 360px;
+  position: relative; overflow: hidden; margin-bottom: 16px; height: var(--hc-h, 360px); transition: height .35s ease;
   border-radius: 28px; border: 1px solid rgba(232, 201, 107, 0.4);
   background: #20180A; color: var(--hc-text);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
 }
 [data-theme="light"] .hc {
   --hc-text: #20180A; --hc-accent: #7A5A10; --hc-caption: #4A3A18;
-  --hc-shadow: 0 1px 8px rgba(251, 244, 225, 0.75);
-  --hc-scrim: 255, 250, 235; --hc-scrim-a: 0.5; --hc-scrim-b: 0.86;
+  --hc-shadow: none;
+  --hc-scrim: 255, 250, 235; --hc-scrim-a: 0.8; --hc-scrim-b: 0.97;
   --hc-glass: rgba(251, 244, 225, 0.72); --hc-glass-line: rgba(122, 90, 16, 0.4); --hc-pill-text: #5A3E0A;
   --hc-dot: rgba(32, 24, 10, 0.35); --hc-dot-on: #5A3E0A;
   background: #FBF4E1; border-color: rgba(122, 90, 16, 0.4);
@@ -34,9 +34,11 @@
 
 .hc-art { position: absolute; inset: 0; overflow: hidden; }
 .hc-art svg { display: block; width: 100%; height: 100%; }
+/* The verse picture sits higher so the hills fill the top and the words get a calm ground */
+.hc-slide[data-kind="verse"] .hc-art svg { height: calc(100% + 70px); transform: translateY(-70px); }
 .hc-scrim {
   position: absolute; left: 0; right: 0; top: 150px; bottom: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(var(--hc-scrim), 0) 0%, rgba(var(--hc-scrim), var(--hc-scrim-a)) 38%, rgba(var(--hc-scrim), var(--hc-scrim-b)) 100%);
+  background: linear-gradient(180deg, rgba(var(--hc-scrim), 0) 0%, rgba(var(--hc-scrim), var(--hc-scrim-a)) 34%, rgba(var(--hc-scrim), var(--hc-scrim-b)) 100%);
 }
 
 .hc-body { position: absolute; left: 18px; right: 18px; top: 196px; bottom: 74px; overflow: hidden; text-shadow: var(--hc-shadow); }
@@ -44,11 +46,10 @@
 .hc-verse {
   font-family: var(--font-body); font-size: clamp(16px, 4.8vw, 18px); line-height: 1.36;
   color: var(--hc-text); text-wrap: pretty;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 .hc-am .hc-verse { font-size: clamp(14px, 4.2vw, 16px); line-height: 1.4; }
-.hc-verse.is-long { font-size: 14.5px; line-height: 1.35; -webkit-line-clamp: 4; }
-.hc-am .hc-verse.is-long { font-size: 14px; }
+.hc-verse.is-long { font-size: 15px; line-height: 1.4; }
+.hc-am .hc-verse.is-long { font-size: 14.5px; }
 .hc-ref { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: var(--fs-sm); font-weight: 700; color: var(--hc-accent); }
 .hc-ref::before { content: ''; width: 32px; height: 3px; border-radius: 2px; background: var(--hc-accent); }
 
@@ -83,6 +84,7 @@
 .hc:not(.is-verse) .vs-read-btn { opacity: 0; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
+  .hc { transition: none; }
   .hc-slide { transition: none; transform: none; }
   .hc-dot::before, .hc .hc-share, .hc .vs-read-btn { transition: none; }
 }

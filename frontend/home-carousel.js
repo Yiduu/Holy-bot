@@ -99,6 +99,20 @@
     if (btn) { btn.tabIndex = isVerse ? 0 : -1; btn.setAttribute('aria-hidden', isVerse ? 'false' : 'true'); }
     if (instant) root.classList.add('hc-instant');
     else root.classList.remove('hc-instant');
+    fit();
+  }
+
+  // The card grows to fit the whole verse, so a long one is never cut off.
+  function fit() {
+    const root = $('homeCarousel');
+    if (!root || !state.built) return;
+    let h = 360;
+    if (ORDER[state.i] === 'verse') {
+      const v = root.querySelector('.hc-slide[data-key="verse"] .hc-verse');
+      const r = root.querySelector('.hc-slide[data-key="verse"] .hc-ref');
+      if (v && r) h = Math.max(360, Math.ceil(196 + v.offsetHeight + r.offsetHeight + 6 + 14 + 74));
+    }
+    root.style.setProperty('--hc-h', h + 'px');
   }
 
   function schedule() {
@@ -145,6 +159,8 @@
       }
     }, { passive: true });
     root.addEventListener('touchcancel', () => { tracking = false; hold(false); }, { passive: true });
+    window.addEventListener('resize', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
     // Theme switch: redraw the pictures in the other palette.
     new MutationObserver(() => { if (state.built && state.theme !== theme()) build(); })
@@ -164,6 +180,7 @@
       el.querySelector('.hc-verse').textContent = state.verse.text;
       el.querySelector('.hc-verse').classList.toggle('is-long', state.verse.text.length > 100);
       el.querySelector('.hc-ref').textContent = state.verse.ref;
+      fit();
     }
   }
 
