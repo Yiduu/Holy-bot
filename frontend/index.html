@@ -17,6 +17,7 @@
   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
   <link rel="stylesheet" href="styles.css?v=5.4" />
   <link rel="stylesheet" href="home-cards.css?v=1.1" />
+  <link rel="stylesheet" href="home-carousel.css?v=1.0" />
   <link rel="stylesheet" href="profile.css?v=1.2" />
   <link rel="stylesheet" href="goals.css?v=2.1" />
   <link rel="stylesheet" href="mentees.css?v=1.1" />
@@ -576,20 +577,12 @@
         </div>
       </div>
       <div class="page-content">
-        <!-- Daily Verse: dusk-over-the-highlands card (styles in home-cards.css) -->
-        <div class="verse-card verse-sunset">
-          <div class="vs-top">
-            <div class="vs-title">
-              <span class="verse-badge" aria-hidden="true">
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 5.5C4 4 7 3.3 12 4.5c5-1.2 8-.5 10 1v13c-2-1.5-5-2.2-10-1-5-1.2-8-.5-10 1z" />
-                <path d="M12 4.5v13" />
-              </svg>
-            </span>
-              <span class="verse-eyebrow" data-i18n="Today's Verse">Today's Verse</span>
-            </div>
-            <button type="button" class="verse-share-btn" onclick="shareVerse()" aria-label="Share verse">
+        <!-- Home carousel: verse + community numbers (styles in home-carousel.css, logic in home-carousel.js) -->
+        <section id="homeCarousel" class="hc is-verse" aria-roledescription="carousel" aria-label="Verse and community">
+          <div class="hc-stage" aria-live="off"></div>
+          <div class="hc-top">
+            <span class="hc-pill" aria-hidden="true"></span>
+            <button type="button" class="hc-share" onclick="shareVerse()" aria-label="Share verse">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
                 stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
@@ -597,39 +590,12 @@
               </svg>
             </button>
           </div>
-
-          <div class="vs-body">
-            <div id="verseText" class="verse-text">Loading today's verse...</div>
-            <div id="verseRef" class="verse-ref">...</div>
-          </div>
-
-          <svg class="vs-art" viewBox="0 100 358 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-            <defs>
-              <linearGradient id="vsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9A84C" stop-opacity="0" /><stop offset="0.55" stop-color="#C9922F" stop-opacity="0.85" /><stop offset="1" stop-color="#F5DFA0" /></linearGradient>
-              <radialGradient id="vsSun"><stop offset="0" stop-color="#FFF6D6" stop-opacity="0.9" /><stop offset="1" stop-color="#FFF6D6" stop-opacity="0" /></radialGradient>
-              <symbol id="vsPine" viewBox="0 0 60 120"><path d="M30 0L36 16H33L43 34L37 32L49 53L41 51L54 74L45 70L58 95L34 89V120H26V89L2 95L15 70L6 74L19 51L11 53L23 32L17 34L27 16H24Z" /></symbol>
-            </defs>
-            <rect y="100" width="358" height="90" fill="url(#vsSky)" />
-            <circle cx="232" cy="124" r="24" fill="url(#vsSun)" />
-            <circle cx="232" cy="124" r="13" fill="#FFF3C9" />
-            <g transform="translate(0 66.5) scale(1 0.65)">
-            <path d="M0 112L38 86L62 98L104 66L140 96L172 84L214 112L262 80L296 98L322 82L358 100V190H0Z" fill="#9A6D20" fill-opacity="0.8" />
-            <path d="M0 138C40 118 74 124 112 134C160 147 196 112 246 124C290 134 322 118 358 122V190H0Z" fill="#664512" />
-            <path d="M0 164C60 146 112 168 180 160C250 150 300 138 358 154V190H0Z" fill="#20180A" />
-            </g>
-            <g fill="#20180A">
-              <use href="#vsPine" x="-6" y="108" width="38" height="76" />
-              <use href="#vsPine" x="26" y="138" width="22" height="44" />
-              <use href="#vsPine" x="298" y="134" width="22" height="44" />
-              <use href="#vsPine" x="322" y="104" width="38" height="76" />
-            </g>
-          </svg>
-
-          <div class="vs-foot">
+          <div class="hc-dots" role="group"></div>
+          <div class="hc-foot">
             <button id="markReadBtn" type="button" class="vs-read-btn" onclick="markStreakRead()"
               data-i18n="btn_mark_read">Mark Read</button>
           </div>
-        </div>
+        </section>
 
         <!-- Stats -->
         <div class="section-title" data-i18n="My Progress">My Progress</div>
@@ -716,22 +682,6 @@
           </div>
           <div class="my-goals-viewport">
             <div id="myGoalsList" class="my-goals-list"></div>
-          </div>
-        </div>
-
-        <div class="section-title" data-i18n="Community">Community</div>
-        <div class="stats-grid mb-16">
-          <div class="stat-card">
-            <div id="statUsers" class="stat-num">–</div>
-            <div class="stat-label" data-i18n="Members">Members</div>
-          </div>
-          <div class="stat-card">
-            <div id="statMentors" class="stat-num">–</div>
-            <div class="stat-label" data-i18n="Mentors">Mentors</div>
-          </div>
-          <div class="stat-card">
-            <div id="statSessions" class="stat-num">–</div>
-            <div class="stat-label" data-i18n="Sessions Today">Sessions Today</div>
           </div>
         </div>
 
@@ -2576,7 +2526,8 @@
   <script src="ethiopian-calendar.js?v=1.0"></script>
   <script src="locales.js?v=2.4.5"></script>
   <script src="toast.js?v=1.0"></script>
-  <script src="app.js?v=5.7"></script>
+  <script src="app.js?v=5.8"></script>
+  <script src="home-carousel.js?v=1.0"></script>
   <script src="chat-list.js?v=1.0"></script>
   <script src="telegram-native.js?v=1.0"></script>
   <script src="goals.js?v=1.9"></script>

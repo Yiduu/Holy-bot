@@ -2932,9 +2932,10 @@ function keepAlive() {
 // ─── Dashboard ────────────────────────────────────────────────
 // Share today's verse: native share sheet, then Telegram share link, then clipboard.
 window.shareVerse = async function shareVerse() {
-  const text = $('verseText')?.textContent?.trim();
-  const ref = $('verseRef')?.textContent?.trim();
-  if (!text || !ref || ref === '...') return;
+  const cur = window.HomeCarousel?.currentVerse?.();
+  const text = cur?.text;
+  const ref = cur?.ref;
+  if (!text || !ref || cur?.pending) return;
   const msg = `${text}\n— ${ref}`;
   try {
     if (navigator.share) { await navigator.share({ text: msg }); return; }
@@ -2948,10 +2949,10 @@ window.shareVerse = async function shareVerse() {
 };
 
 window.loadDashboard = async function loadDashboard() {
+  window.HomeCarousel?.render();
   try {
     const verse = await apiFetch('/api/auth/verse');
-    $('verseText').textContent = verse.text;
-    $('verseRef').textContent = verse.reference;
+    window.HomeCarousel?.setVerse(verse);
 
     // Once-a-day invitation to actually read the verse, gated purely
     // on the calendar date so it never shows more than once per day.
@@ -2974,7 +2975,7 @@ window.loadDashboard = async function loadDashboard() {
           // of making the user tap "Mark as Read" a second time.
           if (currentPage !== 'dashboard') navigate('dashboard');
           requestAnimationFrame(() => {
-            $('verseText')?.closest('.verse-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            $('homeCarousel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           });
           // Refresh first so we know whether today is already marked
           // (markStreakRead() does nothing when the button is disabled).
@@ -2991,9 +2992,7 @@ window.loadDashboard = async function loadDashboard() {
 
   try {
     const stats = await apiFetch('/api/users/stats');
-    $('statUsers').textContent = stats.total_users;
-    $('statMentors').textContent = stats.active_mentors;
-    $('statSessions').textContent = stats.sessions_today;
+    window.HomeCarousel?.setStats(stats);
   } catch { }
 
   loadStreak();
