@@ -1,0 +1,71 @@
+/* ─── Home carousel: verse + community numbers in one self-swapping card ───
+   Navy and gold, same in dark and light (the card is its own dark surface).
+   Sizes use the shared --fs-* scale from styles.css. */
+.hc {
+  position: relative; overflow: hidden; margin-bottom: 16px;
+  border-radius: 28px; border: 1px solid rgba(232, 207, 132, 0.28);
+  background: linear-gradient(180deg, #171B2A 0%, #0D0F14 100%);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+  color: #F3EEE2;
+}
+[data-theme="light"] .hc { box-shadow: 0 14px 30px rgba(30, 36, 66, 0.28); }
+
+.hc-stage { position: relative; height: 364px; }
+.hc-slide {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  opacity: 0; visibility: hidden; transform: translateX(14px);
+  transition: opacity .7s ease, transform .7s ease, visibility 0s linear .7s;
+}
+.hc-slide.is-on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.hc-instant .hc-slide { transition: none; }
+
+.hc-art { flex: none; height: 196px; overflow: hidden; }
+.hc-art svg { display: block; width: 100%; height: 196px; }
+.hc-art::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 140px; height: 56px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(13, 15, 20, 0), rgba(13, 15, 20, 0.85));
+}
+
+.hc-body { flex: 1; min-height: 0; padding: 12px 18px 0; overflow: hidden; }
+.hc-verse {
+  font-family: var(--font-body); font-size: clamp(16px, 4.8vw, 19px); line-height: 1.38;
+  color: #F3EEE2; text-wrap: pretty;
+  display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+}
+.hc-am .hc-verse { font-size: clamp(15px, 4.4vw, 17px); line-height: 1.4; }
+.hc-ref { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: var(--fs-sm); color: #E8CF84; }
+.hc-ref::before { content: ''; width: 32px; height: 3px; border-radius: 2px; background: #E8CF84; }
+
+.hc-kicker { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #E8CF84; }
+.hc-num { margin-top: 2px; font-size: 52px; line-height: 1.05; font-weight: 700; color: #F3EEE2; font-variant-numeric: tabular-nums; }
+.hc-cap { margin-top: 4px; font-size: var(--fs-base); color: #B5B0A4; }
+
+/* Top row: label pill (left) and share (right), laid over the picture */
+.hc-top { position: absolute; z-index: 2; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.hc-pill {
+  pointer-events: none; padding: 7px 14px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 700;
+  background: rgba(13, 15, 20, 0.55); border: 1px solid rgba(232, 207, 132, 0.4); color: #E8CF84;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+.hc .hc-share {
+  pointer-events: auto; width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; cursor: pointer; color: #F3EEE2;
+  background: rgba(13, 15, 20, 0.55); border: 1px solid rgba(243, 238, 226, 0.3);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  opacity: 0; visibility: hidden; transition: opacity .3s ease;
+}
+.hc.is-verse .hc-share { opacity: 1; visibility: visible; }
+
+.hc-dots { position: absolute; z-index: 2; top: 170px; left: 0; right: 0; display: flex; justify-content: center; gap: 0; }
+.hc-dot { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.hc-dot::before { content: ''; width: 7px; height: 7px; border-radius: 4px; background: rgba(243, 238, 226, 0.4); transition: width .3s ease, background .3s ease; }
+.hc-dot.is-on::before { width: 20px; background: #E8CF84; }
+
+.hc-foot { height: 68px; padding: 6px 14px 14px; }
+.hc .vs-read-btn { transition: opacity .3s ease, transform var(--dur-fast) var(--ease-std); }
+.hc:not(.is-verse) .vs-read-btn { opacity: 0; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-slide { transition: none; transform: none; }
+  .hc-dot::before, .hc .hc-share, .hc .vs-read-btn { transition: none; }
+}

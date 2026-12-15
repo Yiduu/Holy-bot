@@ -6,7 +6,7 @@ const { closeAssignment, recordMentorRating, notifyMentorWaitlist } = require('.
 // ─── Stats cache (1 hour TTL) ─────────────────────────────────────────────────
 let statsCache = null;
 let statsCacheTime = 0;
-const STATS_TTL = 60 * 60 * 1000; // 1 hour
+const STATS_TTL = 60 * 1000; // 1 minute: "live now" on the home card has to stay fresh
 
 module.exports = function userRoutes(supabase, requireAuth) {
   const router = express.Router();
@@ -28,16 +28,23 @@ module.exports = function userRoutes(supabase, requireAuth) {
 
     const today = new Date(); today.setHours(0, 0, 0, 0);
 
-    const [usersRes, mentorsRes, sessionsRes] = await Promise.all([
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+
+    const [usersRes, mentorsRes, sessionsRes, liveRes, weekRes] = await Promise.all([
       supabase.from('users').select('telegram_id', { count: 'exact', head: true }).eq('is_banned', false),
       supabase.from('users').select('telegram_id', { count: 'exact', head: true }).eq('role', 'mentor').eq('is_banned', false),
       supabase.from('video_sessions').select('id', { count: 'exact', head: true }).eq('status', 'ended').gte('ended_at', today.toISOString()),
+      // Live right now, and sessions that ran in the last 7 days (the home card shows both).
+      supabase.from('video_sessions').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+      supabase.from('video_sessions').select('id', { count: 'exact', head: true }).eq('status', 'ended').gte('ended_at', weekAgo.toISOString()),
     ]);
 
     statsCache = {
       total_users: usersRes.count || 0,
       active_mentors: mentorsRes.count || 0,
       sessions_today: sessionsRes.count || 0,
+      live_now: liveRes.count || 0,
+      sessions_week: (weekRes.count || 0) + (liveRes.count || 0),
     };
     statsCacheTime = Date.now();
 
