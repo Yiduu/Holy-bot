@@ -2935,7 +2935,7 @@ window.shareVerse = async function shareVerse() {
   const cur = window.HomeCarousel?.currentVerse?.();
   const text = cur?.text;
   const ref = cur?.ref;
-  if (!text || !ref) return;
+  if (!text || !ref || cur?.pending) return;
   const msg = `${text}\n— ${ref}`;
   try {
     if (navigator.share) { await navigator.share({ text: msg }); return; }
@@ -2952,6 +2952,7 @@ window.loadDashboard = async function loadDashboard() {
   window.HomeCarousel?.render();
   try {
     const verse = await apiFetch('/api/auth/verse');
+    window.HomeCarousel?.setVerse(verse);
 
     // Once-a-day invitation to actually read the verse, gated purely
     // on the calendar date so it never shows more than once per day.

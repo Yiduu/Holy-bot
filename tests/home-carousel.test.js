@@ -17,14 +17,21 @@ const on = () => $('.hc-slide.is-on').dataset.key;
 
 H.setStats({ total_users: 1248, live_now: 2, sessions_week: 14 });
 H.render();
-assert.strictEqual($$('.hc-slide').length, 6, 'six slides');
-assert.strictEqual($$('.hc-dot').length, 6, 'six dots');
-assert.strictEqual(on(), 'v0', 'starts on the first verse');
+assert.strictEqual($$('.hc-slide').length, 4, 'four slides: verse, members, live, sessions');
+assert.strictEqual($$('.hc-dot').length, 4);
+assert.strictEqual(on(), 'verse', 'starts on the verse');
 assert.ok($('#homeCarousel').classList.contains('is-verse'), 'verse state shows the button');
 assert.strictEqual($('.hc-pill').textContent, 'Verse of the day');
-assert.strictEqual(H.currentVerse().ref, 'Ecclesiastes 4:10');
 
-// Community slides use the real numbers, and the picture matches the slide.
+// Until the server answers, the verse says it is loading and cannot be shared.
+assert.ok(H.currentVerse().pending, 'loading placeholder');
+H.setVerse({ text: 'Be still, and know that I am God.', reference: 'Psalm 46:10' });
+assert.strictEqual($('.hc-slide[data-key="verse"] .hc-verse').textContent, 'Be still, and know that I am God.');
+assert.strictEqual($('.hc-slide[data-key="verse"] .hc-ref').textContent, 'Psalm 46:10');
+assert.strictEqual(H.currentVerse().ref, 'Psalm 46:10');
+assert.ok(!H.currentVerse().pending);
+
+// Community slides use the real numbers; the button hides.
 H.show(1);
 assert.strictEqual(on(), 'members');
 assert.ok(!$('#homeCarousel').classList.contains('is-verse'), 'button hidden on a number slide');
@@ -32,44 +39,37 @@ assert.strictEqual($('.hc-pill').textContent, 'Community');
 assert.strictEqual($('[data-stat="members"]').textContent, '1,248');
 assert.strictEqual($('[data-stat="live"]').textContent, '2');
 assert.strictEqual($('[data-stat="sessions"]').textContent, '14');
-assert.ok(/Five people/.test($('.hc-slide[data-key="members"] .hc-art').innerHTML) === false, 'art is decorative (aria-hidden)');
 assert.strictEqual($('#markReadBtn').getAttribute('aria-hidden'), 'true');
 
-// Stats arriving later update the numbers without a rebuild.
 H.setStats({ total_users: 1300, live_now: 0, sessions_week: 15 });
 assert.strictEqual($('[data-stat="members"]').textContent, '1,300');
 assert.strictEqual($('[data-stat="live"]').textContent, '0');
 
-// Wraps around, in the planned order.
+// Order and wrap-around.
 const seen = [];
-for (let i = 0; i < 7; i++) { H.show(i); seen.push(on()); }
-assert.deepStrictEqual(seen, ['v0', 'members', 'v1', 'live', 'v2', 'sessions', 'v0']);
+for (let i = 0; i < 5; i++) { H.show(i); seen.push(on()); }
+assert.deepStrictEqual(seen, ['verse', 'members', 'live', 'sessions', 'verse']);
 
-// Share sends the verse that is on screen.
-H.show(2);
-assert.strictEqual(H.currentVerse().ref, 'Matthew 18:20');
-
-// Amharic: verses, labels and pill switch language.
+// Amharic labels; a verse already loaded survives a language switch.
 w.eval('currentLanguage = "am";');
 H.render();
 H.show(0);
-assert.strictEqual($('.hc-slide[data-key="v0"] .hc-ref').textContent, 'መክብብ 4፥10');
 assert.strictEqual($('.hc-pill').textContent, 'የዕለቱ ጥቅስ');
+assert.strictEqual($('.hc-slide[data-key="verse"] .hc-ref').textContent, 'Psalm 46:10');
 H.show(1);
 assert.strictEqual($('.hc-slide[data-key="members"] .hc-kicker').textContent, 'አባላት');
-assert.strictEqual($('[data-stat="members"]').textContent, '1,300', 'numbers survive a language switch');
+assert.strictEqual($('[data-stat="members"]').textContent, '1,300');
 
-// Dots jump to a slide; a sideways swipe moves one slide.
-$$('.hc-dot')[3].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+// Dots jump; sideways swipe moves one slide; vertical scroll does not.
+$$('.hc-dot')[2].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 assert.strictEqual(on(), 'live');
 const touch = (type, x, y) => { const e = new w.Event(type, { bubbles: true }); const pt = { clientX: x, clientY: y }; e.touches = [pt]; e.changedTouches = [pt]; $('#homeCarousel').dispatchEvent(e); };
 touch('touchstart', 200, 100); touch('touchend', 80, 105);
-assert.strictEqual(on(), 'v2', 'swipe left goes forward');
+assert.strictEqual(on(), 'sessions', 'swipe left goes forward');
 touch('touchstart', 80, 100); touch('touchend', 200, 100);
 assert.strictEqual(on(), 'live', 'swipe right goes back');
 touch('touchstart', 200, 100); touch('touchend', 190, 260);
-assert.strictEqual(on(), 'live', 'a mostly vertical drag (scrolling) does not swap');
+assert.strictEqual(on(), 'live', 'a mostly vertical drag does not swap');
 
-H.show(0);
 console.log('home-carousel: OK');
 process.exit(0);
