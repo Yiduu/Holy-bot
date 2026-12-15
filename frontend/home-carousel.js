@@ -37,7 +37,7 @@
       const v = currentVerse();
       return '<div class="hc-slide" data-key="verse" data-kind="verse">' +
         '<div class="hc-art">' + ART.verse + '</div>' +
-        '<div class="hc-body"><div class="hc-verse">' + esc(v.text) + '</div>' +
+        '<div class="hc-body"><div class="hc-verse' + (v.text.length > 100 ? ' is-long' : '') + '">' + esc(v.text) + '</div>' +
         '<div class="hc-ref">' + esc(v.ref) + '</div></div></div>';
     }
     const [kicker, caption] = L[key];
@@ -93,11 +93,11 @@
   function schedule() {
     clearInterval(state.timer);
     state.timer = null;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     state.timer = setInterval(() => {
       if (state.held || document.hidden) return;
       const page = $('page-dashboard');
       if (page && !page.classList.contains('active')) return;
+      if (!$('homeCarousel')?.isConnected) return;
       show(state.i + 1);
     }, INTERVAL);
   }
@@ -112,8 +112,10 @@
       const d = e.target.closest('.hc-dot');
       if (d) { show(Number(d.dataset.i)); schedule(); }
     });
-    root.addEventListener('mouseenter', () => hold(true));
-    root.addEventListener('mouseleave', () => hold(false));
+    // Pause on hover for a mouse only. A touch tap fires a fake mouseenter with no mouseleave,
+    // which would freeze the card for good.
+    root.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hold(true); });
+    root.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hold(false); });
     // Swipe: a short sideways drag moves one slide and restarts the timer.
     let sx = 0, sy = 0, st = 0, tracking = false;
     root.addEventListener('touchstart', e => {
@@ -146,6 +148,7 @@
     const el = document.querySelector('#homeCarousel .hc-slide[data-key="verse"]');
     if (el) {
       el.querySelector('.hc-verse').textContent = state.verse.text;
+      el.querySelector('.hc-verse').classList.toggle('is-long', state.verse.text.length > 100);
       el.querySelector('.hc-ref').textContent = state.verse.ref;
     }
   }
