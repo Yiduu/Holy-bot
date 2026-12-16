@@ -15545,3 +15545,71 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
   display: inline-block; padding: 0 .35em .04em; border-radius: .4em;
   background: #F0D27A; color: #20180A;
 }
+
+/* ─── Floating pill nav (from the reference): icon-only tabs, the active tab is a
+   gold pill with its label. Appended last so removing this block restores the old bar. ─── */
+:root { --nav-h: 80px; }
+.bottom-nav {
+  left: 16px; right: 16px;
+  bottom: calc(var(--safe-bottom) + 10px);
+  height: 64px;
+  padding: 0 8px;
+  gap: 2px;
+  justify-content: space-around;
+  align-items: center;
+  border-radius: 32px;
+  background: rgba(28, 32, 48, 0.84);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  backdrop-filter: blur(22px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 22px 40px -14px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.nav-item {
+  flex: 0 1 44px;
+  width: 44px; min-width: 34px; height: 44px;
+  margin: 0; padding: 0;
+  align-self: center;
+  flex-direction: row;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 22px;
+  color: rgb(144, 140, 128);
+  background: none;
+  box-shadow: none;
+  position: relative;
+  transition: flex-basis .28s var(--ease-std), width .28s var(--ease-std), background-color .2s, color .2s;
+}
+.nav-item svg { width: 22px; height: 22px; stroke-width: 1.6; flex: none; }
+/* labels stay for screen readers, visible only on the active tab */
+.nav-item span:not(.nav-badge) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.nav-item.active {
+  flex: 0 0 auto;
+  width: auto; min-width: 44px;
+  padding: 0 14px;
+  white-space: nowrap;
+  color: rgb(26, 18, 0);
+  background-image: linear-gradient(145deg, rgb(232, 207, 132), rgb(181, 138, 47));
+  box-shadow: 0 6px 16px -6px rgba(201, 168, 76, 0.55);
+}
+.nav-item.active svg { stroke-width: 1.8; }
+.nav-item.active span:not(.nav-badge) {
+  position: static; width: auto; height: auto; overflow: visible; clip: auto;
+  font-size: 13px; font-weight: 900; letter-spacing: 0; color: rgb(26, 18, 0);
+}
+.nav-item .nav-badge {
+  position: absolute; top: 0; right: -2px;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgb(201, 168, 76); color: rgb(26, 18, 0);
+  font-size: 10px; font-weight: 900;
+}
+[data-theme="light"] .bottom-nav {
+  background: rgba(255, 252, 244, 0.9);
+  border-color: rgba(150, 120, 40, 0.22);
+  box-shadow: 0 18px 34px -14px rgba(60, 45, 10, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+[data-theme="light"] .nav-item { color: #8A8372; }
+[data-theme="light"] .nav-item.active { color: rgb(26, 18, 0); }
