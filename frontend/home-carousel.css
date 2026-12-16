@@ -99,3 +99,4 @@
 .hc-wide { position: absolute; inset: 0; background: radial-gradient(circle at 60% 35%, #A8741A 0%, #6B470B 55%, #4A3006 100%); }
 .hc-wide.is-light { background: radial-gradient(circle at 60% 35%, #FFF1C2 0%, #F8D77A 55%, #F1BC4A 100%); }
 .hc-wide-img { position: absolute; top: 34px; right: 14px; width: auto; height: 250px; }
+.hc-members .hc-wide-img { height: 232px; right: 50%; transform: translateX(50%); top: 40px; }
