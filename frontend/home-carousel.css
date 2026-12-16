@@ -35,6 +35,7 @@
 
 .hc-art { position: absolute; left: 0; right: 0; top: 0; height: 360px; overflow: hidden; } /* fixed size: the picture never rescales while the card grows */
 .hc-art svg { display: block; width: 100%; height: 100%; }
+.hc-art .hc-photo { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
 /* The verse picture sits higher so the hills fill the top and the words get a calm ground */
 .hc-slide[data-kind="verse"] .hc-art svg { height: calc(100% + 70px); transform: translateY(-70px); }
 .hc-scrim {
