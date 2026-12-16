@@ -95,7 +95,7 @@
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: ease-in-out; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*) { animation: none; } }
 
-/* Live slide: a wide illustration on a brand-gold field, fading into it at the bottom */
-.hc-wide { position: absolute; inset: 0; background: #7A520D; }
-.hc-wide.is-light { background: #F7B53A; }
-.hc-wide-img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); margin-top: 52px; }
+/* Live slide: illustration (transparent) on a brand-gold field, sitting up and to the right so the number stays clear */
+.hc-wide { position: absolute; inset: 0; background: radial-gradient(circle at 60% 35%, #A8741A 0%, #6B470B 55%, #4A3006 100%); }
+.hc-wide.is-light { background: radial-gradient(circle at 60% 35%, #FFF1C2 0%, #F8D77A 55%, #F1BC4A 100%); }
+.hc-wide-img { position: absolute; top: 34px; right: 14px; width: auto; height: 250px; }
