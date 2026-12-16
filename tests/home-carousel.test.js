@@ -15,10 +15,10 @@ const $ = s => w.document.querySelector(s);
 const $$ = s => [...w.document.querySelectorAll(s)];
 const on = () => $('.hc-slide.is-on').dataset.key;
 
-H.setStats({ total_users: 1248, live_now: 2, sessions_week: 14 });
+H.setStats({ total_users: 1248, active_mentors: 36, live_now: 2, sessions_week: 14 });
 H.render();
-assert.strictEqual($$('.hc-slide').length, 4, 'four slides: verse, members, live, sessions');
-assert.strictEqual($$('.hc-dot').length, 4);
+assert.strictEqual($$('.hc-slide').length, 5, 'five slides: verse, members, mentors, live, sessions');
+assert.strictEqual($$('.hc-dot').length, 5);
 assert.strictEqual(on(), 'verse', 'starts on the verse');
 assert.ok($('#homeCarousel').classList.contains('is-verse'), 'verse state shows the button');
 assert.strictEqual($('.hc-pill').textContent, 'Verse of the day');
@@ -38,6 +38,7 @@ assert.ok(!$('#homeCarousel').classList.contains('is-verse'), 'button hidden on 
 assert.strictEqual($('.hc-pill').textContent, 'Community');
 assert.strictEqual($('[data-stat="members"]').textContent, '1,248');
 assert.strictEqual($('[data-stat="live"]').textContent, '2');
+assert.strictEqual($('[data-stat="mentors"]').textContent, '36');
 assert.strictEqual($('[data-stat="sessions"]').textContent, '14');
 assert.strictEqual($('#markReadBtn').getAttribute('aria-hidden'), 'true');
 
@@ -48,7 +49,7 @@ assert.strictEqual($('[data-stat="live"]').textContent, '0');
 // Order and wrap-around.
 const seen = [];
 for (let i = 0; i < 5; i++) { H.show(i); seen.push(on()); }
-assert.deepStrictEqual(seen, ['verse', 'members', 'live', 'sessions', 'verse']);
+assert.deepStrictEqual(seen, ['verse', 'members', 'mentors', 'live', 'sessions']);
 
 // Amharic labels; a verse already loaded survives a language switch.
 w.eval('currentLanguage = "am";');
@@ -61,7 +62,7 @@ assert.strictEqual($('.hc-slide[data-key="members"] .hc-kicker').textContent, 'á
 assert.strictEqual($('[data-stat="members"]').textContent, '1,300');
 
 // Dots jump; sideways swipe moves one slide; vertical scroll does not.
-$$('.hc-dot')[2].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+$$('.hc-dot')[3].dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
 assert.strictEqual(on(), 'live');
 const touch = (type, x, y) => { const e = new w.Event(type, { bubbles: true }); const pt = { clientX: x, clientY: y }; e.touches = [pt]; e.changedTouches = [pt]; $('#homeCarousel').dispatchEvent(e); };
 touch('touchstart', 200, 100); touch('touchend', 80, 105);
