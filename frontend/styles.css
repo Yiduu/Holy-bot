@@ -2566,7 +2566,7 @@ textarea.form-control {
 
 .halo-inner {
   position: absolute;
-  inset: 5px;
+  inset: 2px;
   border-radius: 50%;
   overflow: hidden;
   display: flex;
@@ -15632,3 +15632,28 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .rating-review label { display: block; margin-bottom: 6px; font-size: .8rem; font-weight: 700; color: var(--text-muted, #908C80); }
 .rating-review textarea { width: 100%; resize: none; }
 .review-note { margin-top: 5px; font-size: .72rem; color: var(--text-muted, #908C80); }
+
+/* Mentor profile hero, light theme: the photo area was dark in both themes. */
+[data-theme="light"] .mpx-hero,
+[data-theme="light"] .mpx-photo { background: linear-gradient(180deg, #FFF9EC, #EBDCB4); }
+[data-theme="light"] .mpx-photo { color: #7A5812; }
+[data-theme="light"] .mpx-scrim { display: none; }
+[data-theme="light"] #page-mentor-profile .mp-header::before { display: none; }
+[data-theme="light"] #page-mentor-profile .mp-header .profile-pill { background: #fff; color: #2B2417; border-color: rgba(150, 120, 40, 0.3); }
+[data-theme="light"] #page-mentor-profile .mp-header .mp-save.saved { background: #F3E9CB; }
+
+/* Your own review: edit / remove */
+.mp-review-mine { border-color: rgba(201,168,76,.5); display: grid; gap: 8px; }
+.mp-review-mine .mp-review-top { margin-bottom: 0; }
+.mp-review-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.mp-review-actions .btn { min-height: 40px; }
+.mp-review-remove { color: var(--danger); border-color: rgba(224,92,92,.55); }
+.mp-review-pick { display: flex; }
+.mp-review-pick button { width: 44px; height: 44px; padding: 8px; border: 0; background: none; color: var(--gold, #C9A84C); cursor: pointer; }
+.mp-review-pick svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.mp-review-pick button.on svg { fill: currentColor; }
+.mp-review-mine textarea { width: 100%; resize: none; }
+.mp-review-mine .mp-review-stars svg { width: 13px; height: 13px; }
+[data-theme="light"] #page-mentor-profile .mp-header .profile-pill svg { color: #2B2417; }
+[data-theme="light"] #page-mentor-profile .mp-header .mp-save.saved svg { color: #7A5812; }
+[data-theme="light"] .halo-inner { box-shadow: none; }

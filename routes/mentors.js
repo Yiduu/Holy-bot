@@ -1,7 +1,7 @@
 'use strict';
 
 const express = require('express');
-const { emitToUserRoom, closeAssignment, recordMentorRating } = require('../utils');
+const { emitToUserRoom, closeAssignment, recordMentorRating, editMentorRating, deleteMentorRating } = require('../utils');
 const { isGoalPastDue } = require('../utils/goalRules');
 
 // PostgREST caps a response at 1000 rows and very long `in (...)` lists can
@@ -1423,26 +1423,80 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
     }
   });
 
-  // GET /api/mentors/:mentor_id/reviews – what mentees wrote after their mentorship
-  // ended. Anonymous on purpose: only stars, text and month are returned, never who wrote it.
+  // GET /api/mentors/:mentor_id/reviews – what mentees wrote about this mentor.
+  // Anonymous on purpose: only stars, text and month are returned, never who wrote it.
+  // The caller also gets their own review (`mine`) so they can edit or remove it.
   router.get('/:mentor_id/reviews', requireAuth, async (req, res) => {
+    const { id: user_id } = req.telegramUser;
     const mentorId = String(req.params.mentor_id || '').replace(/\D/g, '');
     if (!mentorId) return res.status(400).json({ error: 'mentor_id required' });
     const limit = Math.min(parseInt(req.query.limit, 10) || 20, 50);
-    const { data, error } = await supabase
-      .from('mentor_ratings')
-      .select('stars, comment, created_at')
-      .eq('mentor_id', mentorId)
-      .not('comment', 'is', null)
-      .eq('comment_hidden', false)
-      .order('created_at', { ascending: false })
-      .limit(limit);
-    if (error) {
-      // Column not migrated yet: no reviews to show, not an error for the app.
-      if (/comment/i.test(error.message || '')) return res.json({ reviews: [] });
-      return res.status(500).json({ error: error.message });
+
+    const own = (columns) => supabase.from('mentor_ratings').select(columns)
+      .eq('mentor_id', mentorId).eq('user_id', user_id).maybeSingle();
+    let [{ data, error }, mineRes, { data: paired }] = await Promise.all([
+      supabase
+        .from('mentor_ratings')
+        .select('user_id, stars, comment, created_at')
+        .eq('mentor_id', mentorId)
+        .not('comment', 'is', null)
+        .eq('comment_hidden', false)
+        .order('created_at', { ascending: false })
+        .limit(limit),
+      own('stars, comment'),
+      supabase.from('mentorship_assignments').select('id')
+        .eq('user_id', user_id).eq('mentor_id', mentorId).limit(1).maybeSingle(),
+    ]);
+    // Column not migrated yet: no written reviews, but stars can still be edited.
+    if (mineRes.error && /comment/i.test(mineRes.error.message || '')) mineRes = await own('stars');
+    if (error && !/comment/i.test(error.message || '')) return res.status(500).json({ error: error.message });
+
+    const mine = mineRes.data ? { stars: mineRes.data.stars, comment: mineRes.data.comment || '' } : null;
+    res.json({
+      reviews: (data || []).filter(r => (r.comment || '').trim()).map(r => ({
+        stars: r.stars, comment: r.comment, created_at: r.created_at,
+        ...(String(r.user_id) === String(user_id) ? { mine: true } : {}),
+      })),
+      mine,
+      can_review: !!paired,
+    });
+  });
+
+  // PUT /api/mentors/:mentor_id/reviews/mine  { stars, comment } – edit your review.
+  router.put('/:mentor_id/reviews/mine', requireAuth, async (req, res) => {
+    const { id: user_id } = req.telegramUser;
+    const mentorId = String(req.params.mentor_id || '').replace(/\D/g, '');
+    const stars = Number(req.body?.stars);
+    if (!mentorId) return res.status(400).json({ error: 'mentor_id required' });
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
+      return res.status(400).json({ error: 'stars must be an integer between 1 and 5' });
     }
-    res.json({ reviews: (data || []).filter(r => (r.comment || '').trim()).map(r => ({ stars: r.stars, comment: r.comment, created_at: r.created_at })) });
+    try {
+      const r = await editMentorRating(supabase, mentorId, user_id, stars, req.body.comment);
+      if (!r) return res.status(404).json({ error: 'You have not reviewed this mentor.' });
+      res.json({ success: true, ...r });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
+  });
+
+  // DELETE /api/mentors/:mentor_id/reviews/mine – remove your review (stars and text).
+  router.delete('/:mentor_id/reviews/mine', requireAuth, async (req, res) => {
+    const { id: user_id } = req.telegramUser;
+    const mentorId = String(req.params.mentor_id || '').replace(/\D/g, '');
+    if (!mentorId) return res.status(400).json({ error: 'mentor_id required' });
+    try {
+      const r = await deleteMentorRating(supabase, mentorId, user_id);
+      if (!r) return res.status(404).json({ error: 'You have not reviewed this mentor.' });
+      // Removing a review must not bring the "rate your mentor" popup back.
+      const { error: skipErr } = await supabase.from('mentorship_assignments')
+        .update({ rating_skipped_at: new Date().toISOString() })
+        .eq('user_id', user_id).eq('mentor_id', mentorId).eq('is_active', false);
+      if (skipErr) console.error('[mentors] could not mark rating skipped:', skipErr.message);
+      res.json({ success: true, ...r });
+    } catch (e) {
+      res.status(500).json({ error: e.message });
+    }
   });
 
   // DELETE /api/mentors/end-mentorship/:assignment_id

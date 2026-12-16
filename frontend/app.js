@@ -1697,6 +1697,7 @@ async function submitMentorRating(mentorId) {
   try {
     const comment = (document.getElementById('ratingReview')?.value || '').trim();
     await apiFetch('/api/mentors/rate', { method: 'POST', body: { mentor_id: mentorId, stars, comment } });
+    mentorReviewsCache.delete(String(mentorId));
     haptic('success');
     showToast(t('rating_submitted') || 'Thanks for your feedback!', 'success');
     closeRatingModal();
@@ -3958,12 +3959,6 @@ function applyMentorFiltersFromModal() {
 
 function renderHaloAvatar(m, letter, isOnline = false, percent = 0, isAccepting = true) {
   const safeLetter = escapeHtml(letter || '?');
-  const r = 25;
-  const c = 2 * Math.PI * r; // ~157.08
-  const pct = Math.min(Math.max(percent, 0), 1);
-  const isFull = pct >= 1;
-  const strokeColor = !isAccepting ? 'rgba(201, 168, 76, 0.2)' : (isFull ? 'rgba(255,255,255,0.2)' : 'var(--gold, #CBA05C)');
-  const dashoffset = c * (1 - pct);
 
   const photoAttr = m?.photo_file_id
     ? `data-avatar-tid="${m.telegram_id}" data-avatar-v="${m.photo_updated_at || ''}" onclick="viewAvatar(this)"`
@@ -3972,12 +3967,6 @@ function renderHaloAvatar(m, letter, isOnline = false, percent = 0, isAccepting 
 
   return `
     <div class="halo-avatar">
-      <svg class="halo-ring" viewBox="0 0 60 60">
-        <circle cx="30" cy="30" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="2.2" />
-        <circle cx="30" cy="30" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="2.2" stroke-linecap="round"
-          stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${dashoffset.toFixed(2)}"
-          transform="rotate(-90 30 30)" />
-      </svg>
       <div class="halo-inner ${hasPhotoClass}" ${photoAttr}>
         ${safeLetter}
       </div>
@@ -4143,7 +4132,7 @@ const MC_ICON_USER = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none
 const MC_ICON_CHEV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
 
 function mentorMatchBadge(n) {
-  return n ? `<div class="mc-match">✦ ${t('match_topics', { n })}</div>` : '';
+  return n ? `<div class="mc-match">${t('match_topics', { n })}</div>` : '';
 }
 
 function mentorCardHtml(m) {
@@ -4183,7 +4172,6 @@ function mentorCardHtml(m) {
       </div>
       <div class="mc-footer">
         <div class="mc-quiet">
-          <button class="mc-icon-btn mc-msg" onclick="openChat('${id}')" aria-label="${t('btn_message')}">${MC_ICON_MSG}</button>
           <button type="button" class="mc-view" onclick="openMentorSheet(${id})">
             <span class="mc-view-label">${t('btn_view_profile')}</span>
             <span class="mc-view-arrow">${MC_ICON_CHEV}</span>
@@ -4274,6 +4262,40 @@ function mpInfoCard({ icon, label, text, gold = false, duo = false, trailing = '
 // Reviews mentees wrote when their mentorship ended (anonymous). Cached per mentor so
 // re-rendering the profile (language, save, etc.) doesn't refetch every time.
 const mentorReviewsCache = new Map();
+let mentorReviewDraft = null;   // { id, stars, text }: survives profile redraws while typing
+const REVIEW_STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>';
+
+// The signed-in mentee's own review: shown with Edit / Remove, at any time.
+function myReviewHtml(data, id) {
+  const { mine, canReview } = data;
+  const draft = mentorReviewDraft && mentorReviewDraft.id === String(id) ? mentorReviewDraft : null;
+  if (draft) {
+    return `<div class="mp-review mp-review-mine">
+      <div class="mp-review-pick" role="group" aria-label="${escapeHtml(t('review_your_rating'))}">${[1, 2, 3, 4, 5].map(n =>
+        `<button type="button" data-pick="${n}" class="${n <= draft.stars ? 'on' : ''}" aria-label="${n} / 5" aria-pressed="${n === draft.stars}">${REVIEW_STAR}</button>`).join('')}</div>
+      <textarea class="form-control" rows="3" maxlength="300" aria-label="${escapeHtml(t('review_label'))}" placeholder="${escapeHtml(t('review_placeholder'))}">${escapeHtml(draft.text)}</textarea>
+      <div class="mp-review-actions">
+        <button type="button" class="btn btn-outline btn-sm" data-review="cancel">${escapeHtml(t('review_cancel'))}</button>
+        <button type="button" class="btn btn-primary btn-sm" data-review="save" ${draft.stars ? '' : 'disabled'}>${escapeHtml(t('review_save'))}</button>
+      </div>
+    </div>`;
+  }
+  if (mine) {
+    return `<article class="mp-review mp-review-mine">
+      <div class="mp-review-top">
+        <span class="mp-review-who">${escapeHtml(t('review_yours'))}</span>
+        <span class="mp-review-stars" aria-label="${mine.stars} / 5">${REVIEW_STAR.repeat(Math.max(1, Math.min(5, mine.stars || 0)))}</span>
+      </div>
+      ${mine.comment ? `<p>${escapeHtml(mine.comment)}</p>` : ''}
+      <div class="mp-review-actions">
+        <button type="button" class="btn btn-outline btn-sm" data-review="edit">${escapeHtml(t('review_edit'))}</button>
+        <button type="button" class="btn btn-outline btn-sm mp-review-remove" data-review="remove">${escapeHtml(t('review_remove'))}</button>
+      </div>
+    </article>`;
+  }
+  return canReview ? `<button type="button" class="btn btn-outline btn-sm" data-review="edit">${escapeHtml(t('review_write'))}</button>` : '';
+}
+
 function reviewsHtml(list, showAll) {
   const head = `<div class="mp-reviews-head"><h2>${escapeHtml(t('reviews_title'))}</h2><span>${list.length}</span></div>`;
   if (!list.length) return head + `<p class="mp-reviews-empty">${escapeHtml(t('reviews_empty'))}</p>`;
@@ -4294,21 +4316,107 @@ function reviewsHtml(list, showAll) {
 async function loadMentorReviews(id) {
   const box = $('mpReviews');
   if (!box) return;
-  const paint = (list, all) => {
-    const el = $('mpReviews'); if (!el) return;
-    el.innerHTML = reviewsHtml(list, all);
-    el.querySelector('[data-more]')?.addEventListener('click', () => paint(list, true));
-  };
   const key = String(id);
-  if (mentorReviewsCache.has(key)) return paint(mentorReviewsCache.get(key), false);
+  if (mentorReviewsCache.has(key)) return paintMentorReviews(key, false);
   box.innerHTML = `<p class="mp-reviews-empty">${escapeHtml(t('reviews_loading'))}</p>`;
   try {
     const r = await apiFetch(`/api/mentors/${encodeURIComponent(id)}/reviews`);
-    const list = (r && r.reviews) || [];
-    mentorReviewsCache.set(key, list);
-    if (String(openMentorSheetId) === key) paint(list, false);
+    mentorReviewsCache.set(key, { list: (r && r.reviews) || [], mine: (r && r.mine) || null, canReview: !!(r && r.can_review) });
+    if (String(openMentorSheetId) === key) paintMentorReviews(key, false);
   } catch (_) {
     box.innerHTML = '';
+  }
+}
+
+function paintMentorReviews(id, showAll) {
+  const el = $('mpReviews');
+  const data = mentorReviewsCache.get(id);
+  if (!el || !data) return;
+  // Your own review has its own card above, so it is not repeated in the list.
+  const others = data.list.filter(r => !r.mine);
+  const own = myReviewHtml(data, id);
+  el.innerHTML = own + (others.length || !own ? reviewsHtml(others, showAll) : '');
+  el.querySelector('[data-more]')?.addEventListener('click', () => paintMentorReviews(id, true));
+
+  el.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+    mentorReviewDraft.stars = Number(b.dataset.pick);
+    haptic('light');
+    paintMentorReviews(id, showAll);
+  }));
+  const box = el.querySelector('textarea');
+  box?.addEventListener('input', () => { mentorReviewDraft.text = box.value; });
+
+  el.querySelector('[data-review="edit"]')?.addEventListener('click', () => {
+    mentorReviewDraft = { id, stars: data.mine?.stars || 0, text: data.mine?.comment || '' };
+    paintMentorReviews(id, showAll);
+  });
+  el.querySelector('[data-review="cancel"]')?.addEventListener('click', () => {
+    mentorReviewDraft = null;
+    paintMentorReviews(id, showAll);
+  });
+  el.querySelector('[data-review="save"]')?.addEventListener('click', (e) => saveMyReview(id, e.currentTarget));
+  el.querySelector('[data-review="remove"]')?.addEventListener('click', () => confirmRemoveReview(id));
+}
+
+// New average from the server: update the cards, then reload the reviews.
+function applyReviewChange(id, r) {
+  for (const m of [...(mentorsCache || []), activeMentorData]) {
+    if (m && String(m.telegram_id) === id && r && r.rating_count != null) {
+      m.rating = r.rating;
+      m.rating_count = r.rating_count;
+    }
+  }
+  mentorReviewsCache.delete(id);
+  renderActiveMentorCard();
+  renderMentorsList();   // also redraws the profile page when it is open
+}
+
+async function saveMyReview(id, btn) {
+  const draft = mentorReviewDraft;
+  if (!draft || !draft.stars) return;
+  btn.disabled = true;
+  const isEdit = !!mentorReviewsCache.get(id)?.mine;
+  const body = { stars: draft.stars, comment: draft.text.trim() };
+  try {
+    const r = isEdit
+      ? await apiFetch(`/api/mentors/${encodeURIComponent(id)}/reviews/mine`, { method: 'PUT', body })
+      : await apiFetch('/api/mentors/rate', { method: 'POST', body: { mentor_id: id, ...body } });
+    mentorReviewDraft = null;
+    haptic('success');
+    showToast(t('review_saved'), 'success');
+    applyReviewChange(id, r);
+  } catch (e) {
+    btn.disabled = false;
+    haptic('error');
+    showToast(e.message, 'error');
+  }
+}
+
+function confirmRemoveReview(id) {
+  const body = $('mentorSheetBody');
+  if (!body) return;
+  haptic('light');
+  body.innerHTML = `
+    <div class="hb-confirm">
+      <div class="modal-title">${escapeHtml(t('review_remove_title'))}</div>
+      <p class="hb-text">${escapeHtml(t('review_remove_body'))}</p>
+      <div class="hb-actions">
+        <button class="btn btn-outline" onclick="closeMentorSheet()">${escapeHtml(t('review_cancel'))}</button>
+        <button class="btn btn-danger" onclick="closeMentorSheet();removeMyReview('${id}')">${escapeHtml(t('review_remove'))}</button>
+      </div>
+    </div>`;
+  $('mentorSheet')?.classList.add('open');
+}
+
+async function removeMyReview(id) {
+  try {
+    const r = await apiFetch(`/api/mentors/${encodeURIComponent(id)}/reviews/mine`, { method: 'DELETE' });
+    haptic('success');
+    showToast(t('review_removed'), 'success');
+    applyReviewChange(id, r);
+  } catch (e) {
+    haptic('error');
+    showToast(e.message, 'error');
   }
 }
 

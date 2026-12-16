@@ -291,6 +291,53 @@ async function endMenteeSideOnPromotion(supabase, telegramId) {
  * Push an event to every device a user has open (their `user:<id>` room).
  * emitToUser() above only reaches the most recent socket. Best-effort, like it.
  */
+/** Recompute users.rating / rating_count after one mentee's score changes or goes away. */
+async function shiftMentorAverage(supabase, mentorId, oldStars, newStars) {
+  const { data: mentor, error } = await supabase
+    .from('users').select('rating, rating_count').eq('telegram_id', mentorId).single();
+  if (error || !mentor) throw new Error('Mentor not found');
+  const count = mentor.rating_count || 0;
+  const total = (mentor.rating || 0) * count - oldStars + (newStars || 0);
+  const rating_count = newStars ? Math.max(count, 1) : Math.max(count - 1, 0);
+  const rating = rating_count ? Math.min(5, Math.max(0, total / rating_count)) : 0;
+  const { error: updErr } = await supabase
+    .from('users').update({ rating, rating_count }).eq('telegram_id', mentorId);
+  if (updErr) throw new Error(updErr.message);
+  return { rating, rating_count };
+}
+
+/**
+ * Change the caller's own review. An empty comment removes the text and keeps
+ * the stars. created_at is left alone. Returns null when there is no review.
+ */
+async function editMentorRating(supabase, mentorId, userId, stars, comment) {
+  const { data: existing } = await supabase
+    .from('mentor_ratings').select('stars')
+    .eq('mentor_id', mentorId).eq('user_id', userId).maybeSingle();
+  if (!existing) return null;
+
+  const text = cleanReviewComment(comment);
+  const write = (patch) => supabase.from('mentor_ratings').update(patch).eq('mentor_id', mentorId).eq('user_id', userId);
+  let { error } = await write({ stars, comment: text || null });
+  if (error && /comment/i.test(error.message || '')) {
+    if (text) throw new Error('Written reviews are not set up yet. Please try again later.');
+    ({ error } = await write({ stars }));
+  }
+  if (error) throw new Error(error.message);
+  return shiftMentorAverage(supabase, mentorId, existing.stars, stars);
+}
+
+/** Delete the caller's own review, stars and text. Returns null when there is none. */
+async function deleteMentorRating(supabase, mentorId, userId) {
+  const { data: removed, error } = await supabase
+    .from('mentor_ratings').delete()
+    .eq('mentor_id', mentorId).eq('user_id', userId)
+    .select('stars');
+  if (error) throw new Error(error.message);
+  if (!removed || !removed.length) return null;
+  return shiftMentorAverage(supabase, mentorId, removed[0].stars, 0);
+}
+
 function emitToUserRoom(telegram_id, event, payload) {
   const io = global.io || global._io;
   if (!io || !telegram_id) return;
@@ -300,7 +347,8 @@ function emitToUserRoom(telegram_id, event, payload) {
 module.exports = {
   generateJitsiJWT, JITSI_DOMAIN, isPublicJitsi, supabaseQuery, emitToUser, emitToUserRoom,
   closeAssignment, notifyMentorWaitlist, recordMentorRating, endMenteeSideOnPromotion,
-  cleanReviewComment, REVIEW_COMMENT_MAX
+  cleanReviewComment, REVIEW_COMMENT_MAX,
+  editMentorRating, deleteMentorRating
 };
 
 
