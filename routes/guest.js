@@ -203,6 +203,7 @@ module.exports = (supabase, requireAuth, mentorsRouter) => {
   router.get('/mentors/my-requests', (req, res) => res.json([]));
   router.get('/mentors/referrals', (req, res) => res.json([]));
   router.post('/mentors/rate', (req, res) => res.json({ success: true }));
+  router.get('/mentors/:id/reviews', (req, res) => res.json({ reviews: [] }));
 
   // ── goals (mentee view + the "act as my mentor" composer) ──────────────
   router.get('/goals/mine', (req, res) => res.json(req.sbx.assignment ? sandbox.listGoals(req.sbx) : []));

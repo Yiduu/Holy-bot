@@ -1602,6 +1602,11 @@ function openRatingModal(mentorId, mentorName, assignmentId, endReason, historyA
       <div class="rating-modal-sub">${(t('rate_mentor_sub') || 'Your mentorship with {name} just ended. Tap a star to rate your experience.').replace('{name}', escapeHtml(mentorName))}</div>
       ${endReason ? `<div class="rating-end-reason"><b>${escapeHtml(t('end_reason_from_mentor') || 'Why it ended')}</b><span>${escapeHtml(endReason)}</span></div>` : ''}
       <div class="big-stars" id="ratingBigStars"></div>
+      <div class="rating-review">
+        <label for="ratingReview">${escapeHtml(t('review_label'))}</label>
+        <textarea id="ratingReview" class="form-control" rows="3" maxlength="300" placeholder="${escapeHtml(t('review_placeholder'))}"></textarea>
+        <div class="review-note">${escapeHtml(t('review_note'))}</div>
+      </div>
       ${assignmentId ? historyShareRowHTML('ratingKeepHistory') : ''}
       <div class="card-actions" style="display:flex;gap:8px;margin-top:4px;">
         <button class="btn btn-outline btn-sm flex-1" id="ratingSkipBtn">${t('btn_skip') || 'Skip'}</button>
@@ -1690,7 +1695,8 @@ async function submitMentorRating(mentorId) {
   if (!stars) return;
   haptic('medium');
   try {
-    await apiFetch('/api/mentors/rate', { method: 'POST', body: { mentor_id: mentorId, stars } });
+    const comment = (document.getElementById('ratingReview')?.value || '').trim();
+    await apiFetch('/api/mentors/rate', { method: 'POST', body: { mentor_id: mentorId, stars, comment } });
     haptic('success');
     showToast(t('rating_submitted') || 'Thanks for your feedback!', 'success');
     closeRatingModal();
@@ -4265,6 +4271,47 @@ function mpInfoCard({ icon, label, text, gold = false, duo = false, trailing = '
     </div>`;
 }
 
+// Reviews mentees wrote when their mentorship ended (anonymous). Cached per mentor so
+// re-rendering the profile (language, save, etc.) doesn't refetch every time.
+const mentorReviewsCache = new Map();
+function reviewsHtml(list, showAll) {
+  const head = `<div class="mp-reviews-head"><h2>${escapeHtml(t('reviews_title'))}</h2><span>${list.length}</span></div>`;
+  if (!list.length) return head + `<p class="mp-reviews-empty">${escapeHtml(t('reviews_empty'))}</p>`;
+  const shown = showAll ? list : list.slice(0, 3);
+  const star = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>';
+  const when = (iso) => { try { return new Date(iso).toLocaleDateString(currentLanguage === 'am' ? 'am-ET' : undefined, { month: 'short', year: 'numeric' }); } catch (_) { return ''; } };
+  return head + shown.map(r => `
+    <article class="mp-review">
+      <div class="mp-review-top">
+        <span class="mp-review-who">${escapeHtml(t('reviews_anon'))}</span>
+        <span class="mp-review-stars" aria-label="${r.stars} / 5">${star.repeat(Math.max(1, Math.min(5, r.stars || 0)))}</span>
+        <time>${escapeHtml(when(r.created_at))}</time>
+      </div>
+      <p>${escapeHtml(r.comment)}</p>
+    </article>`).join('')
+    + (!showAll && list.length > 3 ? `<button type="button" class="btn btn-outline btn-sm mp-reviews-more" data-more>${escapeHtml(t('reviews_more'))} (${list.length - 3})</button>` : '');
+}
+async function loadMentorReviews(id) {
+  const box = $('mpReviews');
+  if (!box) return;
+  const paint = (list, all) => {
+    const el = $('mpReviews'); if (!el) return;
+    el.innerHTML = reviewsHtml(list, all);
+    el.querySelector('[data-more]')?.addEventListener('click', () => paint(list, true));
+  };
+  const key = String(id);
+  if (mentorReviewsCache.has(key)) return paint(mentorReviewsCache.get(key), false);
+  box.innerHTML = `<p class="mp-reviews-empty">${escapeHtml(t('reviews_loading'))}</p>`;
+  try {
+    const r = await apiFetch(`/api/mentors/${encodeURIComponent(id)}/reviews`);
+    const list = (r && r.reviews) || [];
+    mentorReviewsCache.set(key, list);
+    if (String(openMentorSheetId) === key) paint(list, false);
+  } catch (_) {
+    box.innerHTML = '';
+  }
+}
+
 function renderMentorProfilePage(id) {
   const body = $('mentorProfileBody');
   const m = findMentorById(id);
@@ -4358,8 +4405,10 @@ function renderMentorProfilePage(id) {
         ${mpInfoCard({ icon: MP_ICONS.user, label: t('sheet_about'), text: bio, gold: !spec, para: true })}
         ${topicCard}
       </nav>
+      <section class="mp-reviews" id="mpReviews" aria-label="${escapeHtml(t('reviews_title'))}"></section>
     </div>
   `;
+  loadMentorReviews(id);
   hydrateAvatars(body);
   syncMpHeader();
 }
@@ -7725,6 +7774,7 @@ function openEndToApplyModal(mentorName) {
   endToApplyStars = 0;
   paintEndToApplyStars(0);
   $('endToApplyReason').value = '';
+  if ($('endToApplyReview')) $('endToApplyReview').value = '';
   const name = mentorName || t('end_to_apply_mentor_fallback');
   $('endToApplyIntro').textContent = t('end_to_apply_intro', { name });
   const btn = $('endToApplySubmitBtn');
@@ -7753,7 +7803,7 @@ async function submitEndToApply() {
   try {
     await apiFetch('/api/users/end-mentorship-and-rate', {
       method: 'POST',
-      body: { stars: endToApplyStars, reason }
+      body: { stars: endToApplyStars, reason, comment: ($('endToApplyReview')?.value || '').trim() }
     });
   } catch (e) {
     // NO_ACTIVE_MENTORSHIP: it was already ended (other device, or the mentor

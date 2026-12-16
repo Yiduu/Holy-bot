@@ -205,7 +205,13 @@ async function notifyMentorWaitlist(supabase, mentorId, deps = {}) {
  *
  * @returns {Promise<{rating:number, rating_count:number}>}
  */
-async function recordMentorRating(supabase, mentorId, userId, stars) {
+const REVIEW_COMMENT_MAX = 300;
+/** Trim, collapse blank space, cap the length. Returns '' when there is nothing to keep. */
+function cleanReviewComment(v) {
+  return String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, REVIEW_COMMENT_MAX);
+}
+
+async function recordMentorRating(supabase, mentorId, userId, stars, comment) {
   const { data: mentor, error: mentorErr } = await supabase
     .from('users').select('rating, rating_count').eq('telegram_id', mentorId).single();
   if (mentorErr || !mentor) throw new Error('Mentor not found');
@@ -229,10 +235,15 @@ async function recordMentorRating(supabase, mentorId, userId, stars) {
     .from('users').update({ rating: newRating, rating_count: newCount }).eq('telegram_id', mentorId);
   if (updErr) throw new Error(updErr.message);
 
-  const { error: upErr } = await supabase
-    .from('mentor_ratings')
-    .upsert({ mentor_id: mentorId, user_id: userId, stars, created_at: new Date().toISOString() },
-      { onConflict: 'mentor_id,user_id' });
+  const row = { mentor_id: mentorId, user_id: userId, stars, created_at: new Date().toISOString() };
+  const text = cleanReviewComment(comment);
+  if (text) row.comment = text;
+  let { error: upErr } = await supabase.from('mentor_ratings').upsert(row, { onConflict: 'mentor_id,user_id' });
+  // Review column not migrated yet: still save the stars.
+  if (upErr && text && /comment/i.test(upErr.message || '')) {
+    delete row.comment;
+    ({ error: upErr } = await supabase.from('mentor_ratings').upsert(row, { onConflict: 'mentor_id,user_id' }));
+  }
   if (upErr) throw new Error(upErr.message);
 
   return { rating: newRating, rating_count: newCount };
@@ -288,7 +299,8 @@ function emitToUserRoom(telegram_id, event, payload) {
 
 module.exports = {
   generateJitsiJWT, JITSI_DOMAIN, isPublicJitsi, supabaseQuery, emitToUser, emitToUserRoom,
-  closeAssignment, notifyMentorWaitlist, recordMentorRating, endMenteeSideOnPromotion
+  closeAssignment, notifyMentorWaitlist, recordMentorRating, endMenteeSideOnPromotion,
+  cleanReviewComment, REVIEW_COMMENT_MAX
 };
 
 

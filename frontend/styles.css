@@ -15613,3 +15613,22 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 }
 [data-theme="light"] .nav-item { color: #8A8372; }
 [data-theme="light"] .nav-item.active { color: rgb(26, 18, 0); }
+
+/* ─── Mentor reviews (profile) and the optional review box in the rating sheets ─── */
+.mp-reviews { margin-top: 18px; display: grid; gap: 10px; }
+.mp-reviews-head { display: flex; align-items: center; justify-content: space-between; }
+.mp-reviews-head h2 { margin: 0; font-size: 1rem; font-weight: 800; color: var(--text); }
+.mp-reviews-head span { min-width: 24px; padding: 2px 8px; border-radius: 999px; text-align: center; font-size: .75rem; font-weight: 800; color: #1a1200; background: linear-gradient(145deg, #E8CF84, #B58A2F); }
+.mp-review { padding: 14px 16px; border-radius: 18px; background: var(--surface, rgba(255,255,255,.04)); border: 1px solid rgba(201,168,76,.16); }
+.mp-review-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.mp-review-who { font-weight: 700; font-size: .82rem; color: var(--text); }
+.mp-review-stars { display: inline-flex; gap: 1px; color: var(--gold, #C9A84C); }
+.mp-review-stars svg { fill: currentColor; }
+.mp-review time { margin-left: auto; font-size: .72rem; color: var(--text-muted, #908C80); }
+.mp-review p { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--text); white-space: pre-line; overflow-wrap: anywhere; }
+.mp-reviews-empty { margin: 0; padding: 14px 16px; border-radius: 16px; font-size: .85rem; color: var(--text-muted, #908C80); background: rgba(201,168,76,.06); }
+.mp-reviews-more { justify-self: center; }
+.rating-review { margin: 6px 0 10px; text-align: left; }
+.rating-review label { display: block; margin-bottom: 6px; font-size: .8rem; font-weight: 700; color: var(--text-muted, #908C80); }
+.rating-review textarea { width: 100%; resize: none; }
+.review-note { margin-top: 5px; font-size: .72rem; color: var(--text-muted, #908C80); }

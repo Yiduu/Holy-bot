@@ -1,7 +1,7 @@
 'use strict';
 
 const express = require('express');
-const { emitToUserRoom, closeAssignment } = require('../utils');
+const { emitToUserRoom, closeAssignment, recordMentorRating } = require('../utils');
 const { isGoalPastDue } = require('../utils/goalRules');
 
 // PostgREST caps a response at 1000 rows and very long `in (...)` lists can
@@ -1415,51 +1415,34 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
       return res.status(403).json({ error: 'You can only rate a mentor you have been paired with.' });
     }
 
-    const { data: mentor, error: mentorErr } = await supabase
-      .from('users')
-      .select('rating, rating_count')
-      .eq('telegram_id', mentor_id)
-      .single();
-
-    if (mentorErr || !mentor) return res.status(404).json({ error: 'Mentor not found' });
-
-    // Has this user already rated this mentor? If so, this is an edit, not a new rating.
-    const { data: existing, error: existingErr } = await supabase
-      .from('mentor_ratings')
-      .select('stars')
-      .eq('mentor_id', mentor_id)
-      .eq('user_id', user_id)
-      .maybeSingle();
-    if (existingErr) return res.status(500).json({ error: existingErr.message });
-
-    const oldCount = mentor.rating_count || 0;
-    const oldRating = mentor.rating || 0;
-
-    let newCount, newRating;
-    if (existing) {
-      // Replace their previous score: count stays the same, average shifts by the delta.
-      newCount = oldCount;
-      newRating = oldCount > 0 ? (oldRating * oldCount - existing.stars + stars) / oldCount : stars;
-    } else {
-      newCount = oldCount + 1;
-      newRating = (oldRating * oldCount + stars) / newCount;
+    try {
+      const r = await recordMentorRating(supabase, mentor_id, user_id, stars, req.body.comment);
+      res.json({ success: true, rating: r.rating, rating_count: r.rating_count });
+    } catch (e) {
+      res.status(e.message === 'Mentor not found' ? 404 : 500).json({ error: e.message });
     }
+  });
 
-    const { error: updateErr } = await supabase
-      .from('users')
-      .update({ rating: newRating, rating_count: newCount })
-      .eq('telegram_id', mentor_id);
-    if (updateErr) return res.status(500).json({ error: updateErr.message });
-
-    const { error: insertErr } = await supabase
+  // GET /api/mentors/:mentor_id/reviews – what mentees wrote after their mentorship
+  // ended. Anonymous on purpose: only stars, text and month are returned, never who wrote it.
+  router.get('/:mentor_id/reviews', requireAuth, async (req, res) => {
+    const mentorId = String(req.params.mentor_id || '').replace(/\D/g, '');
+    if (!mentorId) return res.status(400).json({ error: 'mentor_id required' });
+    const limit = Math.min(parseInt(req.query.limit, 10) || 20, 50);
+    const { data, error } = await supabase
       .from('mentor_ratings')
-      .upsert(
-        { mentor_id, user_id, stars, created_at: new Date().toISOString() },
-        { onConflict: 'mentor_id,user_id' }
-      );
-    if (insertErr) return res.status(500).json({ error: insertErr.message });
-
-    res.json({ success: true, rating: newRating, rating_count: newCount });
+      .select('stars, comment, created_at')
+      .eq('mentor_id', mentorId)
+      .not('comment', 'is', null)
+      .eq('comment_hidden', false)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) {
+      // Column not migrated yet: no reviews to show, not an error for the app.
+      if (/comment/i.test(error.message || '')) return res.json({ reviews: [] });
+      return res.status(500).json({ error: error.message });
+    }
+    res.json({ reviews: (data || []).filter(r => (r.comment || '').trim()).map(r => ({ stars: r.stars, comment: r.comment, created_at: r.created_at })) });
   });
 
   // DELETE /api/mentors/end-mentorship/:assignment_id

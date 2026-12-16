@@ -495,7 +495,7 @@ module.exports = function userRoutes(supabase, requireAuth) {
       // ended_at, and pending-rating only counts a rating made after ended_at.
       let ratingResult = null;
       try {
-        ratingResult = await recordMentorRating(supabase, assignment.mentor_id, telegram_id, stars);
+        ratingResult = await recordMentorRating(supabase, assignment.mentor_id, telegram_id, stars, req.body.comment);
       } catch (rateErr) {
         console.error('[end-mentorship-and-rate] rating failed:', rateErr);
       }

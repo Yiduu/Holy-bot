@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
-  <link rel="stylesheet" href="styles.css?v=5.6" />
+  <link rel="stylesheet" href="styles.css?v=5.7" />
   <link rel="stylesheet" href="home-cards.css?v=1.1" />
   <link rel="stylesheet" href="home-carousel.css?v=1.9" />
   <link rel="stylesheet" href="profile.css?v=1.2" />
@@ -1836,6 +1836,12 @@
         <textarea id="endToApplyReason" class="form-control" rows="4" maxlength="500"
           data-i18n="end_to_apply_reason_placeholder" placeholder="Write your reason here..."></textarea>
       </div>
+      <div class="form-group">
+        <label class="form-label" for="endToApplyReview" data-i18n="review_label">Write a review (optional)</label>
+        <textarea id="endToApplyReview" class="form-control" rows="3" maxlength="300"
+          data-i18n="review_placeholder" placeholder="How did your mentor help you? Other mentees will see this. Your name stays hidden."></textarea>
+        <div class="review-note" data-i18n="review_note">Shown on your mentor's profile without your name.</div>
+      </div>
 
       <div class="hb-actions hb-stack">
         <button id="endToApplySubmitBtn" class="btn btn-danger" onclick="submitEndToApply()"
@@ -2524,9 +2530,9 @@
   </div>
 
   <script src="ethiopian-calendar.js?v=1.0"></script>
-  <script src="locales.js?v=2.4.5"></script>
+  <script src="locales.js?v=2.4.6"></script>
   <script src="toast.js?v=1.0"></script>
-  <script src="app.js?v=5.9"></script>
+  <script src="app.js?v=6.0"></script>
   <script src="home-carousel.js?v=1.11"></script>
   <script src="chat-list.js?v=1.0"></script>
   <script src="telegram-native.js?v=1.0"></script>
