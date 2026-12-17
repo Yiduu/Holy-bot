@@ -12768,29 +12768,19 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
 /* ═══ Requests page: mentee requests + referred mentees ═══
    Same surface language as My Mentees (soft gradient card, gold accent), and the
    same smoothness rules: no per-card layers, no blur, no hover/active transforms. */
-/* One white / navy panel per section, compact rows divided by hairlines. */
-.req-panel {
-  --req-panel: #141720;
-  --req-line: #262a36;
-  --req-text2: #d9d5cb;
-  --req-avatar-bg: #2e2210;
-  --req-avatar-fg: #e8c96b;
-  background: var(--req-panel);
-  border-radius: 14px;
-  overflow: hidden;
-  margin-bottom: 14px;
-  scroll-margin-top: 12px;
+/* The two tabs reuse the Live page's Private / Group switch (.profile-tabs / .profile-tab):
+   same pill track, same gold active pill, same icon + label. Only what that switch
+   doesn't have is defined here: a shrinking label and the count badge. */
+.req-tabs .profile-tab {
+  min-width: 0;
+  height: auto;            /* grows to two lines instead of cutting the label off */
+  min-height: 46px;
+  padding: 5px 10px;
+  gap: 6px;
+  font-size: var(--fs-md);
 }
-[data-theme="light"] .req-panel {
-  --req-panel: #fff;
-  --req-line: #ede9dd;
-  --req-text2: #3a3224;
-  --req-avatar-bg: #f1e6c4;
-  --req-avatar-fg: #5c420c;
-  box-shadow: 0 12px 36px rgba(32, 24, 10, 0.08);
-}
-.req-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; }
-.req-panel-head h3 { margin: 0; font-size: var(--fs-md); font-weight: 900; color: var(--text); }
+.req-tabs .profile-tab svg { flex: none; width: 16px; height: 16px; }
+.req-tab-label { min-width: 0; text-align: center; line-height: 1.15; white-space: normal; overflow-wrap: break-word; }
 .req-tab-count {
   flex: none;
   min-width: 20px;
@@ -12800,18 +12790,43 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: var(--gold);
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
   color: #20180a;
   font-size: var(--fs-2xs);
   font-weight: 900;
 }
 .req-tab-count[hidden] { display: none; }
+/* On the gold active pill a gold badge would disappear, so it flips to dark. */
+.req-tabs .profile-tab.active .req-tab-count { background: #1a1300; color: var(--gold-light); }
+
+.req-list {
+  --req-panel: #141720;
+  --req-line: #262a36;
+  --req-text2: #d9d5cb;
+  --req-avatar-bg: #2e2210;
+  --req-avatar-fg: #e8c96b;
+  display: flex;
+  flex-direction: column;
+  background: var(--req-panel);
+  border-radius: 14px;
+  overflow: hidden;
+}
+[data-theme="light"] .req-list {
+  --req-panel: #fff;
+  --req-line: #ede9dd;
+  --req-text2: #3a3224;
+  --req-avatar-bg: #f1e6c4;
+  --req-avatar-fg: #5c420c;
+  box-shadow: 0 12px 36px rgba(32, 24, 10, 0.08);
+}
+.req-list[hidden] { display: none; }
 
 .req-card {
   display: flex;
   gap: 12px;
   padding: 12px 18px;
   border-top: 1px solid var(--req-line);
+  flex: none;
   transition: height 0.32s var(--ease-std), opacity var(--dur-base) var(--ease-std), padding 0.32s var(--ease-std);
 }
 .req-card.is-busy { pointer-events: none; opacity: 0.85; }
@@ -12881,6 +12896,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
 .req-btn.is-loading svg * { display: none; }
 @keyframes reqSpin { to { transform: rotate(360deg); } }
 
+.req-card:first-child, .req-empty:first-child { border-top: 0; }
 .req-empty {
   display: flex;
   flex-direction: column;

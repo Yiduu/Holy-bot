@@ -1460,7 +1460,7 @@ function handleDeepLink() {
       const toReferred = startParam.includes('referred');
       setTimeout(() => {
         navigate('requests');
-        if (toReferred) focusRequestsSection('referred');
+        if (toReferred) { _requestsTabChosen = true; setRequestsTab('referred', { byUser: false }); }
       }, 100);
       return;
     }
@@ -1877,8 +1877,9 @@ function connectSocket() {
   // the same banner the live-session invites use. `tab` picks the tab it opens on.
   const notifyRequests = (text, tab) => {
     const open = () => {
+      _requestsTabChosen = true;
       navigate('requests');
-      focusRequestsSection(tab);
+      setRequestsTab(tab, { byUser: false });
     };
     if (window.SRsocket?.notify) {
       window.SRsocket.notify({ text, actionLabel: t('sr_view'), onAction: open, ttl: 12000 });
@@ -5080,9 +5081,10 @@ function closeMentorRequestSentModal() {
 /* ═══════════════════════════════════════════════════════════════
    Requests page: mentee requests + referred mentees
    ═══════════════════════════════════════════════════════════════ */
+let _requestsTab = 'mentee';              // 'mentee' | 'referred'
+let _requestsTabChosen = false;           // user picked a tab by hand -> never auto-switch
 let _reqData = { mentee: [], referred: [] };
 let _reqRenderedSig = '';
-let _reqFocus = null;                    // section a notification / deep link asked for
 const _reqBusy = new Set();
 let _declineTarget = null;
 
@@ -5169,16 +5171,19 @@ function setRequestsBadgeCount(count) {
   badge.style.display = count > 0 ? 'flex' : 'none';
 }
 
-// Both sections are on screen together; this just brings one into view.
-function focusRequestsSection(section) {
-  _reqFocus = section === 'referred' ? 'reqSectionReferred' : 'reqSectionMentee';
-  if ($('requestsList')?.dataset.drawn === '1') scrollToRequestsFocus();
-}
-
-function scrollToRequestsFocus() {
-  if (!_reqFocus) return;
-  $(_reqFocus)?.scrollIntoView({ block: 'start' });
-  _reqFocus = null;
+function setRequestsTab(tab, { byUser = true } = {}) {
+  if (byUser) { _requestsTabChosen = true; haptic('light'); }
+  _requestsTab = tab === 'referred' ? 'referred' : 'mentee';
+  const referred = _requestsTab === 'referred';
+  $('reqTabMentee')?.classList.toggle('active', !referred);
+  $('reqTabReferred')?.classList.toggle('active', referred);
+  $('reqTabMentee')?.setAttribute('aria-selected', String(!referred));
+  $('reqTabReferred')?.setAttribute('aria-selected', String(referred));
+  const mBox = $('requestsList'), rBox = $('referralsList');
+  if (mBox) mBox.hidden = referred;
+  if (rBox) rBox.hidden = !referred;
+  const intro = $('requestsIntro');
+  if (intro) intro.textContent = t(referred ? 'req_intro_referred' : 'req_intro_mentee');
 }
 
 async function loadRequests() {
@@ -5200,14 +5205,16 @@ async function loadRequests() {
     _reqData = { mentee: requests || [], referred: referrals || [] };
 
     const sig = JSON.stringify([currentLanguage, _reqData.mentee.map(r => r.id), _reqData.referred.map(r => r.id)]);
-    if (drawn && sig === _reqRenderedSig) { updateRequestCounts(); scrollToRequestsFocus(); return; }
+    if (drawn && sig === _reqRenderedSig) { updateRequestCounts(); return; }
     _reqRenderedSig = sig;
 
     mBox.innerHTML = _reqData.mentee.length ? _reqData.mentee.map(renderRequestCard).join('') : reqEmptyHTML('request');
     rBox.innerHTML = _reqData.referred.length ? _reqData.referred.map(renderReferralCard).join('') : reqEmptyHTML('referral');
     mBox.dataset.drawn = '1';
-    scrollToRequestsFocus();
 
+    // First time in: land on whichever tab actually has something waiting.
+    if (!_requestsTabChosen && !_reqData.mentee.length && _reqData.referred.length) _requestsTab = 'referred';
+    setRequestsTab(_requestsTab, { byUser: false });
     updateRequestCounts();
   } catch (e) {
     mBox.innerHTML = `<div class="empty-state"><span>${escapeHtml(e.message)}</span></div>`;
