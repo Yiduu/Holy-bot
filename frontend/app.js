@@ -1460,7 +1460,7 @@ function handleDeepLink() {
       const toReferred = startParam.includes('referred');
       setTimeout(() => {
         navigate('requests');
-        if (toReferred) { _requestsTabChosen = true; setRequestsTab('referred', { byUser: false }); }
+        if (toReferred) focusRequestsSection('referred');
       }, 100);
       return;
     }
@@ -1877,9 +1877,8 @@ function connectSocket() {
   // the same banner the live-session invites use. `tab` picks the tab it opens on.
   const notifyRequests = (text, tab) => {
     const open = () => {
-      _requestsTabChosen = true;
       navigate('requests');
-      setRequestsTab(tab, { byUser: false });
+      focusRequestsSection(tab);
     };
     if (window.SRsocket?.notify) {
       window.SRsocket.notify({ text, actionLabel: t('sr_view'), onAction: open, ttl: 12000 });
@@ -5081,88 +5080,69 @@ function closeMentorRequestSentModal() {
 /* ═══════════════════════════════════════════════════════════════
    Requests page: mentee requests + referred mentees
    ═══════════════════════════════════════════════════════════════ */
-let _requestsTab = 'mentee';              // 'mentee' | 'referred'
-let _requestsTabChosen = false;           // user picked a tab by hand -> never auto-switch
 let _reqData = { mentee: [], referred: [] };
 let _reqRenderedSig = '';
+let _reqFocus = null;                    // section a notification / deep link asked for
 const _reqBusy = new Set();
 let _declineTarget = null;
 
 const REQ_ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M20 6 9 17l-5-5"/></svg>';
 const REQ_ICON_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
-const REQ_ICON_NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 const REQ_ICON_SWAP ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sw-a"><path d="M7 3v14"/><path d="m3 7 4-4 4 4"/></g><g class="sw-b"><path d="M17 21V7"/><path d="m21 17-4 4-4-4"/></g></svg>';
 
 function reqPersonName(u) {
   return u?.user_settings?.display_name || u?.anonymous_id || 'Anonymous';
 }
 
-function reqChips(u, topic) {
-  const chips = [];
-  if (u?.sex === 'M') chips.push(`<span class="req-chip">${escapeHtml(t('sex_male'))}</span>`);
-  else if (u?.sex === 'F') chips.push(`<span class="req-chip">${escapeHtml(t('sex_female'))}</span>`);
-  if (u?.age_range) chips.push(`<span class="req-chip">${escapeHtml(u.age_range)}</span>`);
-  if (topic) chips.push(`<span class="req-chip req-chip-topic">${escapeHtml(topic)}</span>`);
-  return chips.length ? `<div class="req-chips">${chips.join('')}</div>` : '';
+function reqMeta(u, topic) {
+  const parts = [];
+  if (topic) parts.push(topic);
+  if (u?.sex === 'M') parts.push(t('sex_male'));
+  else if (u?.sex === 'F') parts.push(t('sex_female'));
+  if (u?.age_range) parts.push(u.age_range);
+  return parts.join(' · ');
 }
 
-// Mentee note / referral note: plain text in a profile-style info row (icon tile + label),
-// no quotation block, no quote bar.
-function reqNoteHTML(label, text) {
+// One compact row shared by both sections: avatar, name • time, detail lines, small actions.
+function reqRowHTML({ kind, id, name, from, time, line, sub, note }) {
   return `
-      <div class="req-note">
-        <span class="req-note-icon" aria-hidden="true">${REQ_ICON_NOTE}</span>
-        <div class="req-note-body">
-          <div class="req-note-label">${escapeHtml(label)}</div>
-          <div class="req-note-text">${escapeHtml(text)}</div>
-        </div>
-      </div>`;
+    <article class="req-card${kind === 'referral' ? ' req-card-referral' : ''}" data-kind="${kind}" data-id="${id}" data-name="${escapeHtml(name)}"${from ? ` data-from="${escapeHtml(from)}"` : ''}>
+      <div class="req-avatar" aria-hidden="true">${escapeHtml(name.charAt(0).toUpperCase())}</div>
+      <div class="req-body">
+        <div class="req-head"><span class="req-name">${escapeHtml(name)}</span>${time ? ` <span class="req-time">• ${escapeHtml(time)}</span>` : ''}</div>
+        ${line ? `<div class="req-line">${escapeHtml(line)}</div>` : ''}
+        ${sub ? `<div class="req-sub">${escapeHtml(sub)}</div>` : ''}
+        ${note ? `<div class="req-note">“${escapeHtml(note)}”</div>` : ''}
+        ${renderRequestActions(kind, id)}
+      </div>
+    </article>`;
 }
 
 function renderRequestCard(r) {
-  const name = reqPersonName(r.user);
   const topic = topicLabel(r.topic) || '';
-  return `
-    <article class="req-card" data-kind="request" data-id="${r.id}" data-name="${escapeHtml(name)}">
-      <div class="req-top">
-        <div class="req-avatar" aria-hidden="true">${escapeHtml(name.charAt(0).toUpperCase())}</div>
-        <div class="req-id">
-          <div class="req-name">${escapeHtml(name)}</div>
-          <div class="req-time">${r.created_at ? escapeHtml(timeAgo(r.created_at)) : ''}</div>
-        </div>
-        <span class="req-pill">${escapeHtml(t('req_new'))}</span>
-      </div>
-      ${reqChips(r.user, topic)}
-      ${renderRequestActions('request', r.id)}
-    </article>`;
+  return reqRowHTML({
+    kind: 'request', id: r.id, name: reqPersonName(r.user),
+    time: r.created_at ? timeAgo(r.created_at) : '',
+    line: topic, sub: reqMeta(r.user, ''),
+  });
 }
 
 function renderReferralCard(r) {
-  const name = reqPersonName(r.mentee);
   const from = reqPersonName(r.from_mentor);
-  const note = (r.note || '').trim();
-  return `
-    <article class="req-card req-card-referral" data-kind="referral" data-id="${r.id}" data-name="${escapeHtml(name)}" data-from="${escapeHtml(from)}">
-      <div class="req-ribbon">${REQ_ICON_SWAP}<span>${escapeHtml(t('req_referred_by', { name: from }))}</span></div>
-      <div class="req-top">
-        <div class="req-avatar" aria-hidden="true">${escapeHtml(name.charAt(0).toUpperCase())}</div>
-        <div class="req-id">
-          <div class="req-name">${escapeHtml(name)}</div>
-          <div class="req-time">${r.created_at ? escapeHtml(timeAgo(r.created_at)) : ''}</div>
-        </div>
-      </div>
-      ${reqChips(r.mentee, '')}
-      ${note ? reqNoteHTML(t('req_note_from', { name: from }), note) : ''}
-      ${renderRequestActions('referral', r.id)}
-    </article>`;
+  return reqRowHTML({
+    kind: 'referral', id: r.id, name: reqPersonName(r.mentee), from,
+    time: r.created_at ? timeAgo(r.created_at) : '',
+    line: t('req_referred_by', { name: from }), sub: reqMeta(r.mentee, ''),
+    note: (r.note || '').trim(),
+  });
 }
 
 function renderRequestActions(kind, id) {
   return `
-      <div class="req-actions">
-        <button type="button" class="btn btn-primary req-btn req-btn-accept" onclick="answerRequest('${kind}', '${id}', 'accepted', this)">${REQ_ICON_CHECK}<span>${escapeHtml(t('btn_accept'))}</span></button>
-        <button type="button" class="btn btn-danger req-btn req-btn-decline" onclick="askRequestDecline('${kind}', '${id}')">${REQ_ICON_X}<span>${escapeHtml(t('btn_reject'))}</span></button>
-      </div>`;
+        <div class="req-actions">
+          <button type="button" class="req-btn req-btn-accept" onclick="answerRequest('${kind}', '${id}', 'accepted', this)">${REQ_ICON_CHECK}<span>${escapeHtml(t('btn_accept'))}</span></button>
+          <button type="button" class="req-btn req-btn-decline" onclick="askRequestDecline('${kind}', '${id}')">${REQ_ICON_X}<span>${escapeHtml(t('btn_reject'))}</span></button>
+        </div>`;
 }
 
 function reqEmptyHTML(kind) {
@@ -5189,19 +5169,16 @@ function setRequestsBadgeCount(count) {
   badge.style.display = count > 0 ? 'flex' : 'none';
 }
 
-function setRequestsTab(tab, { byUser = true } = {}) {
-  if (byUser) { _requestsTabChosen = true; haptic('light'); }
-  _requestsTab = tab === 'referred' ? 'referred' : 'mentee';
-  const referred = _requestsTab === 'referred';
-  $('reqTabMentee')?.classList.toggle('active', !referred);
-  $('reqTabReferred')?.classList.toggle('active', referred);
-  $('reqTabMentee')?.setAttribute('aria-selected', String(!referred));
-  $('reqTabReferred')?.setAttribute('aria-selected', String(referred));
-  const mBox = $('requestsList'), rBox = $('referralsList');
-  if (mBox) mBox.hidden = referred;
-  if (rBox) rBox.hidden = !referred;
-  const intro = $('requestsIntro');
-  if (intro) intro.textContent = t(referred ? 'req_intro_referred' : 'req_intro_mentee');
+// Both sections are on screen together; this just brings one into view.
+function focusRequestsSection(section) {
+  _reqFocus = section === 'referred' ? 'reqSectionReferred' : 'reqSectionMentee';
+  if ($('requestsList')?.dataset.drawn === '1') scrollToRequestsFocus();
+}
+
+function scrollToRequestsFocus() {
+  if (!_reqFocus) return;
+  $(_reqFocus)?.scrollIntoView({ block: 'start' });
+  _reqFocus = null;
 }
 
 async function loadRequests() {
@@ -5223,16 +5200,14 @@ async function loadRequests() {
     _reqData = { mentee: requests || [], referred: referrals || [] };
 
     const sig = JSON.stringify([currentLanguage, _reqData.mentee.map(r => r.id), _reqData.referred.map(r => r.id)]);
-    if (drawn && sig === _reqRenderedSig) { updateRequestCounts(); return; }
+    if (drawn && sig === _reqRenderedSig) { updateRequestCounts(); scrollToRequestsFocus(); return; }
     _reqRenderedSig = sig;
 
     mBox.innerHTML = _reqData.mentee.length ? _reqData.mentee.map(renderRequestCard).join('') : reqEmptyHTML('request');
     rBox.innerHTML = _reqData.referred.length ? _reqData.referred.map(renderReferralCard).join('') : reqEmptyHTML('referral');
     mBox.dataset.drawn = '1';
+    scrollToRequestsFocus();
 
-    // First time in: land on whichever tab actually has something waiting.
-    if (!_requestsTabChosen && !_reqData.mentee.length && _reqData.referred.length) _requestsTab = 'referred';
-    setRequestsTab(_requestsTab, { byUser: false });
     updateRequestCounts();
   } catch (e) {
     mBox.innerHTML = `<div class="empty-state"><span>${escapeHtml(e.message)}</span></div>`;
