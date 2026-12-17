@@ -5106,10 +5106,10 @@ function reqMeta(u, topic) {
 }
 
 // One compact row shared by both sections: avatar, name • time, detail lines, small actions.
-function reqRowHTML({ kind, id, name, from, time, line, sub, note }) {
+function reqRowHTML({ kind, id, user, name, from, time, line, sub, note }) {
   return `
     <article class="req-card${kind === 'referral' ? ' req-card-referral' : ''}" data-kind="${kind}" data-id="${id}" data-name="${escapeHtml(name)}"${from ? ` data-from="${escapeHtml(from)}"` : ''}>
-      <div class="req-avatar" aria-hidden="true">${escapeHtml(name.charAt(0).toUpperCase())}</div>
+      ${renderAvatar(user, name.charAt(0).toUpperCase())}
       <div class="req-body">
         <div class="req-head"><span class="req-name">${escapeHtml(name)}</span>${time ? ` <span class="req-time">• ${escapeHtml(time)}</span>` : ''}</div>
         ${line ? `<div class="req-line">${escapeHtml(line)}</div>` : ''}
@@ -5123,7 +5123,7 @@ function reqRowHTML({ kind, id, name, from, time, line, sub, note }) {
 function renderRequestCard(r) {
   const topic = topicLabel(r.topic) || '';
   return reqRowHTML({
-    kind: 'request', id: r.id, name: reqPersonName(r.user),
+    kind: 'request', id: r.id, user: r.user, name: reqPersonName(r.user),
     time: r.created_at ? timeAgo(r.created_at) : '',
     line: topic, sub: reqMeta(r.user, ''),
   });
@@ -5132,7 +5132,7 @@ function renderRequestCard(r) {
 function renderReferralCard(r) {
   const from = reqPersonName(r.from_mentor);
   return reqRowHTML({
-    kind: 'referral', id: r.id, name: reqPersonName(r.mentee), from,
+    kind: 'referral', id: r.id, user: r.mentee, name: reqPersonName(r.mentee), from,
     time: r.created_at ? timeAgo(r.created_at) : '',
     line: t('req_referred_by', { name: from }), sub: reqMeta(r.mentee, ''),
     note: (r.note || '').trim(),
@@ -5211,6 +5211,8 @@ async function loadRequests() {
     mBox.innerHTML = _reqData.mentee.length ? _reqData.mentee.map(renderRequestCard).join('') : reqEmptyHTML('request');
     rBox.innerHTML = _reqData.referred.length ? _reqData.referred.map(renderReferralCard).join('') : reqEmptyHTML('referral');
     mBox.dataset.drawn = '1';
+    hydrateAvatars(mBox);
+    hydrateAvatars(rBox);
 
     // First time in: land on whichever tab actually has something waiting.
     if (!_requestsTabChosen && !_reqData.mentee.length && _reqData.referred.length) _requestsTab = 'referred';

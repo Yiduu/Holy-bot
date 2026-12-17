@@ -12839,19 +12839,7 @@ h1, h2, h3, h4 { font-family: var(--font-body); font-weight: 700; letter-spacing
   overflow: hidden;
   pointer-events: none;
 }
-.req-avatar {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--req-avatar-bg);
-  color: var(--req-avatar-fg);
-  font-weight: 900;
-}
-.req-card-referral .req-avatar { background: var(--gold); color: #20180a; }
+.req-card .mentor-avatar { flex: none; align-self: flex-start; width: 40px; height: 40px; min-width: 40px; min-height: 40px; font-size: var(--fs-md); }
 .req-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .req-name { font-size: var(--fs-md); font-weight: 900; color: var(--text); }
 .req-time { font-size: var(--fs-sm); color: var(--text2); white-space: nowrap; }

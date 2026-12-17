@@ -438,7 +438,7 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
     const { id: mentor_id } = req.telegramUser;
     const { data, error } = await supabase
       .from('mentorship_requests')
-      .select('*, user:user_id(anonymous_id, sex, age_range, user_settings(display_name)), topic:topic_id(name, name_am)')
+      .select('*, user:user_id(telegram_id, anonymous_id, sex, age_range, photo_file_id, photo_updated_at, user_settings(display_name)), topic:topic_id(name, name_am)')
       .eq('mentor_id', mentor_id)
       .eq('status', 'pending')
       .order('created_at', { ascending: false });
@@ -1280,7 +1280,7 @@ module.exports = function mentorRoutes(supabase, requireAuth, io, onlineUsers) {
     const { id: me } = req.telegramUser;
     const { data, error } = await supabase
       .from('mentee_referrals')
-      .select('id, note, created_at, mentee:mentee_id(telegram_id, anonymous_id, sex, age_range, user_settings(display_name)), from_mentor:from_mentor_id(telegram_id, anonymous_id, user_settings(display_name))')
+      .select('id, note, created_at, mentee:mentee_id(telegram_id, anonymous_id, sex, age_range, photo_file_id, photo_updated_at, user_settings(display_name)), from_mentor:from_mentor_id(telegram_id, anonymous_id, user_settings(display_name))')
       .eq('to_mentor_id', me)
       .eq('status', 'pending')
       .order('created_at', { ascending: false });
