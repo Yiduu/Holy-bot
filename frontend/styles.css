@@ -15545,3 +15545,24 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 [data-theme="light"] #page-mentor-profile .mp-header .profile-pill svg { color: #2B2417; }
 [data-theme="light"] #page-mentor-profile .mp-header .mp-save.saved svg { color: #7A5812; }
 [data-theme="light"] .halo-inner { box-shadow: none; }
+
+/* ─── Chat: brand watermark + partner profile ─────────────────── */
+.chat-messages { background-image: url('holy-watermark.png'); background-repeat: no-repeat; background-position: center 35%; background-size: 160px auto; }
+.chat-header .peer-meta[role="button"] { cursor: pointer; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
+
+.pp-hero { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 28px 20px; border-radius: 24px; background: #20180a; color: #f0ede4; text-align: center; }
+.pp-mark { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; object-fit: contain; }
+.pp-hero .mentor-avatar { width: 88px; height: 88px; min-width: 88px; min-height: 88px; font-size: 34px; }
+.pp-name { margin: 6px 0 0; font-size: var(--fs-xl, 22px); font-weight: 900; color: #f0ede4; overflow-wrap: anywhere; }
+.pp-role { font-size: var(--fs-sm); color: #e8c96b; }
+.pp-title { margin: 20px 4px 8px; font-size: var(--fs-2xs); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-light); }
+[data-theme="light"] .pp-title { color: #7A5812; }
+.pp-card { margin: 0; background: var(--bg2); border: 1px solid var(--border-dim); border-radius: 14px; padding: 4px 18px; }
+.pp-row { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; font-size: var(--fs-sm); }
+.pp-row + .pp-row { border-top: 1px solid var(--border-dim); }
+.pp-row dt { color: var(--text2); }
+.pp-row dd { margin: 0; font-weight: 700; color: var(--text); text-align: right; }
+.pp-bio { margin-top: 12px; padding: 14px 18px; font-size: var(--fs-sm); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.pp-bio p { margin: 0 0 6px; }
+.pp-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; }
+.pp-chip { padding: 8px 14px; border-radius: 20px; background: rgba(201, 168, 76, 0.16); color: var(--text); font-size: var(--fs-sm); font-weight: 700; }

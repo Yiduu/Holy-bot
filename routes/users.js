@@ -390,6 +390,51 @@ module.exports = function userRoutes(supabase, requireAuth) {
   });
 
   // POST /api/users/end-mentorship
+  // GET /api/users/partner-profile/:id – the onboarding details of the person on
+  // the other side of one of the caller's ACTIVE mentorships. Nobody else's.
+  router.get('/partner-profile/:id', requireAuth, async (req, res) => {
+    const { id: telegram_id } = req.telegramUser;
+    const partnerId = Number(req.params.id);
+    if (!Number.isSafeInteger(partnerId)) return res.status(400).json({ error: 'Invalid user' });
+
+    const { data: links, error: linkErr } = await supabase
+      .from('mentorship_assignments')
+      .select('user_id, mentor_id')
+      .eq('is_active', true)
+      .or(`and(mentor_id.eq.${telegram_id},user_id.eq.${partnerId}),and(mentor_id.eq.${partnerId},user_id.eq.${telegram_id})`)
+      .limit(1);
+    if (linkErr) return res.status(500).json({ error: linkErr.message });
+    if (!links?.length) return res.status(403).json({ error: 'No active mentorship with this user' });
+    const isMentor = String(links[0].mentor_id) === String(partnerId);
+
+    const { data: u, error } = await supabase
+      .from('users')
+      .select('telegram_id, anonymous_id, sex, age_range, education_level, photo_file_id, photo_updated_at, user_settings(display_name, bio, specialization)')
+      .eq('telegram_id', partnerId)
+      .single();
+    if (error || !u) return res.status(404).json({ error: 'User not found' });
+
+    const { data: topicRows } = await supabase
+      .from(isMentor ? 'mentor_topics' : 'user_topics')
+      .select('topics(name, name_am)')
+      .eq('telegram_id', partnerId);
+
+    const settings = u.user_settings || {};
+    res.json({
+      role: isMentor ? 'mentor' : 'mentee',
+      telegram_id: u.telegram_id,
+      display_name: settings.display_name || u.anonymous_id,
+      sex: u.sex,
+      age_range: u.age_range,
+      education_level: u.education_level,
+      photo_file_id: u.photo_file_id,
+      photo_updated_at: u.photo_updated_at,
+      bio: isMentor ? settings.bio || null : null,
+      specialization: isMentor ? settings.specialization || null : null,
+      topics: (topicRows || []).map(r => r.topics).filter(Boolean),
+    });
+  });
+
   router.post('/end-mentorship', requireAuth, async (req, res) => {
     const { id: telegram_id } = req.telegramUser;
 

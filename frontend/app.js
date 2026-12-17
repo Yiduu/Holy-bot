@@ -1311,6 +1311,7 @@ function handleTelegramBack() {
   if (sheets.length) { sheets[sheets.length - 1].click(); return; }
   if (document.body.classList.contains('in-call')) return;
   if (currentPage === 'mentor-profile') { closeMentorProfile(); return; }
+  if (currentPage === 'peer-profile') { closePeerProfile(); return; }
   if (currentPage === 'end-mentorship') { closeEndReason(); return; }
   if (currentPage === 'chat-history') { chatHistoryBack(); return; }
   if (currentPage === 'new-ticket') { toggleNewTicketModal(false); return; }
@@ -6504,12 +6505,73 @@ function cancelReply() {
   syncChatInputHeight();
 }
 
-function resetChatView() {
-  if (!window.chatState?.with) return;
-  cancelReply();
-  loadMessages(window.chatState.with, { force: true });
-  showToast('Chat view reset', 'info');
-  syncChatInputHeight();
+// ─── Chat: partner profile + end mentorship ───────────────────
+let _peerProfile = null;
+let _endReasonFromChat = false;
+
+function peerProfileHTML(p) {
+  const name = p.display_name || '';
+  const row = (label, value) => value ? `<div class="pp-row"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>` : '';
+  const eduKeys = { none: 'edu_none', primary: 'edu_primary', secondary: 'edu_secondary_hs', undergraduate: 'edu_undergraduate', graduate: 'edu_graduate', postgraduate: 'edu_postgraduate' };
+  const sex = p.sex === 'M' ? t('sex_male') : p.sex === 'F' ? t('sex_female') : '';
+  const edu = eduKeys[p.education_level] ? t(eduKeys[p.education_level]) : (p.education_level || '');
+  const about = [p.specialization, p.bio].filter(Boolean);
+  const chips = (p.topics || []).map(tp => `<span class="pp-chip">${escapeHtml(topicLabel(tp))}</span>`).join('');
+  const rows = row(t('pp_sex'), sex) + row(t('pp_age'), p.age_range) + row(t('pp_education'), edu);
+  return `
+    <div class="pp-hero">
+      <img class="pp-mark" src="Holy%20logo1.png" alt="">
+      ${renderAvatar(p, name.charAt(0).toUpperCase())}
+      <h2 class="pp-name">${escapeHtml(name)}</h2>
+      <div class="pp-role">${escapeHtml(t(p.role === 'mentor' ? 'pp_your_mentor' : 'pp_your_mentee'))}</div>
+    </div>
+    ${rows ? `<h3 class="pp-title">${escapeHtml(t('pp_about'))}</h3><dl class="pp-card">${rows}</dl>` : ''}
+    ${about.length ? `<div class="pp-card pp-bio">${about.map(x => `<p>${escapeHtml(x)}</p>`).join('')}</div>` : ''}
+    ${chips ? `<h3 class="pp-title">${escapeHtml(t(p.role === 'mentor' ? 'pp_helps_with' : 'pp_brings'))}</h3><div class="pp-card pp-chips">${chips}</div>` : ''}`;
+}
+
+async function openPeerProfile() {
+  const id = window.chatState?.with;
+  if (!id || currentPage !== 'chat') return;
+  haptic('light');
+  const body = $('peerProfileBody');
+  body.innerHTML = '<div class="loading-spinner" style="margin:40px auto"></div>';
+  showAppPageQuiet('peer-profile', 'nav-chat');
+  try {
+    const p = await apiFetch(`/api/users/partner-profile/${id}`);
+    if (String(window.chatState?.with) !== String(id)) return;
+    _peerProfile = p;
+    body.innerHTML = peerProfileHTML(p);
+    hydrateAvatars(body);
+  } catch (e) {
+    body.innerHTML = `<div class="empty-state"><span>${escapeHtml(e.message)}</span></div>`;
+  }
+}
+
+function closePeerProfile() {
+  haptic('light');
+  showAppPageQuiet('chat', 'nav-chat');
+  // Pick up anything that arrived while the profile was open.
+  if (window.chatState?.with) loadMessages(window.chatState.with, { force: true });
+}
+
+async function endMentorshipFromChat() {
+  const partner = window.chatState?.with;
+  if (!partner) return;
+  try {
+    if (currentUser?.role === 'mentor') {
+      _myMenteesCache = (await apiFetch('/api/mentors/my-mentees')) || [];
+      const a = _myMenteesCache.find(m => String(m.user?.telegram_id) === String(partner));
+      if (!a) return showToast(t('no_active_mentorship'), 'error');
+      openEndReason(a.id);
+      _endReasonFromChat = true;
+    } else {
+      const res = await apiFetch('/api/users/my-mentor');
+      if (!res?.mentor) return showToast(t('no_active_mentorship'), 'error');
+      activeMentorData = res.mentor;
+      confirmEndMentorship();
+    }
+  } catch (e) { haptic('error'); showToast(e.message, 'error'); }
 }
 
 // True on phones/tablets (touch-first devices with an on-screen keyboard).
@@ -8409,6 +8471,9 @@ function refreshLanguageContent() {
   try {
     if (typeof _transferAssignmentId !== 'undefined' && _transferAssignmentId != null && $('transferModal')?.classList.contains('open')) { renderTransferSheet(); }
     switch (currentPage) {
+      case 'peer-profile':
+        if (_peerProfile) { $('peerProfileBody').innerHTML = peerProfileHTML(_peerProfile); hydrateAvatars($('peerProfileBody')); }
+        break;
       case 'mentors':
         renderMentorTopicChips();
         updateFilterActiveIndicators();
@@ -9749,6 +9814,7 @@ function openEndReason(assignId) {
   const name = user.user_settings?.display_name || user.anonymous_id || '';
   _endReasonAssignId = assignId;
   _endReasonBusy = false;
+  _endReasonFromChat = false;
   const who = $('endReasonWho');
   if (who) {
     who.innerHTML = `${renderAvatar(user, (name || '?').charAt(0).toUpperCase())}
@@ -9769,7 +9835,9 @@ function closeEndReason() {
   if (_endReasonBusy) return;
   _endReasonAssignId = null;
   try { $('endReasonText')?.blur(); } catch { }      // drop the keyboard before leaving
-  if (currentPage === 'end-mentorship') showAppPageQuiet('my-mentees', 'nav-my-mentees');
+  if (currentPage !== 'end-mentorship') return;
+  if (_endReasonFromChat) showAppPageQuiet('chat', 'nav-chat');
+  else showAppPageQuiet('my-mentees', 'nav-my-mentees');
 }
 
 function onEndReasonInput() {
@@ -9796,6 +9864,7 @@ async function confirmEndReason() {
   try {
     await apiFetch(`/api/mentors/end-mentorship/${_endReasonAssignId}`, { method: 'DELETE', body: { reason } });
     _endReasonBusy = false;
+    _endReasonFromChat = false;          // that chat is over: land on My Mentees
     closeEndReason();
     haptic('success');
     showSuccessCheck(t('mentorship_ended'));
