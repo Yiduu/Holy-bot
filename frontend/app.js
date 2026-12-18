@@ -4465,11 +4465,21 @@ function renderMentorProfilePage(id) {
     : `<button class="btn btn-outline" onclick="openChat('${id}')">${MC_ICON_MSG} ${t('btn_message')}</button>
        ${mentorActionHtml(m, true)}`;
 
-  // Hero photo covers the top, with the name over it. With no photo the monogram stays.
-  const initial = escapeHtml(name.charAt(0).toUpperCase());
-  const photo = m.photo_file_id
-    ? `<button type="button" class="mpx-photo" aria-label="${escapeHtml(name)}" ${photoAttr}>${initial}</button>`
-    : `<div class="mpx-photo" role="img" aria-label="${escapeHtml(name)}">${initial}</div>`;
+  // The photo is the page background (#mpBg, behind everything); the sections sit on it as glass.
+  // With no photo the monogram stays on a dark gold gradient.
+  const bg = $('mpBg');
+  if (bg) {
+    bg.classList.remove('avatar-loaded', 'has-photo');
+    bg.textContent = name.charAt(0).toUpperCase();
+    if (m.photo_file_id) {
+      bg.dataset.avatarTid = m.telegram_id;
+      bg.dataset.avatarV = m.photo_updated_at || '';
+      bg.classList.add('has-photo');
+    } else {
+      delete bg.dataset.avatarTid;
+      delete bg.dataset.avatarV;
+    }
+  }
 
   const hasRating = ratingNum > 0 && ratingCount > 0;
   const starSvg = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>';
@@ -4491,12 +4501,10 @@ function renderMentorProfilePage(id) {
     const mine = tp.id != null && myMentorTopicIds.has(Number(tp.id));
     return `<span class="mpx-chip${mine ? ' m' : ''}">${mine ? smallIco(MP_ICONS.check) : ''}${escapeHtml(topicLabel(tp))}</span>`;
   }).join('')}</div>` : '';
-  const availLine = `<p class="mpx-note">${escapeHtml(t('mp_label_availability'))}: ${escapeHtml(isMine ? t('active_mentorship_label') : st.text)}${n ? ` · ${escapeHtml(t('mp_stat_match'))}: ${n}` : ''}</p>`;
+  const availTxt = `<p class="mpx-text">${escapeHtml(isMine ? t('active_mentorship_label') : st.text)}${n ? ` · ${escapeHtml(t('mp_stat_match'))}: ${n}` : ''}</p>`;
 
   body.innerHTML = `
-    <div class="mpx-hero${m.photo_file_id ? ' has-photo' : ''}">
-      ${photo}
-      <div class="mpx-scrim" aria-hidden="true"></div>
+    <div class="mpx-hero${m.photo_file_id ? ' has-photo' : ''}"${m.photo_file_id ? ` onclick="viewAvatar(document.getElementById('mpBg'))"` : ''}>
       <div class="mpx-id">
         <h1 class="mpx-name">${escapeHtml(name)}</h1>
         ${metaHtml ? `<div class="mpx-meta">${metaHtml}</div>` : ''}
@@ -4507,13 +4515,13 @@ function renderMentorProfilePage(id) {
         ${tabBtn('about', t('sheet_about'))}${tabBtn('expertise', t('pp_tab_expertise'))}${tabBtn('reviews', t('reviews_title'))}
       </div>
       ${pane('about', aboutPane)}
-      ${pane('expertise', sec(t('pp_helps_with'), chips) + availLine)}
+      ${pane('expertise', sec(t('pp_helps_with'), chips) + sec(t('mp_label_availability'), availTxt))}
       ${pane('reviews', `<section class="mp-reviews" id="mpReviews" aria-label="${escapeHtml(t('reviews_title'))}"></section>`)}
       <div class="mp-actions mpx-actions${isMine ? ' mine' : ''}">${actions}</div>
     </div>
   `;
   loadMentorReviews(id);
-  hydrateAvatars(body);
+  hydrateAvatars($('page-mentor-profile'));
   syncMpHeader();
 }
 
