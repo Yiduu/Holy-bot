@@ -6511,23 +6511,58 @@ let _endReasonFromChat = false;
 
 function peerProfileHTML(p) {
   const name = p.display_name || '';
-  const row = (label, value) => value ? `<div class="pp-row"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>` : '';
+  const isMentor = p.role === 'mentor';
   const eduKeys = { none: 'edu_none', primary: 'edu_primary', secondary: 'edu_secondary_hs', undergraduate: 'edu_undergraduate', graduate: 'edu_graduate', postgraduate: 'edu_postgraduate' };
   const sex = p.sex === 'M' ? t('sex_male') : p.sex === 'F' ? t('sex_female') : '';
   const edu = eduKeys[p.education_level] ? t(eduKeys[p.education_level]) : (p.education_level || '');
-  const about = [p.specialization, p.bio].filter(Boolean);
+  const age = (p.age_range || '').trim();
+  const ageTxt = age ? `${t('sheet_age')} ${age}` : '';
+  const role = t(isMentor ? 'pp_your_mentor' : 'pp_your_mentee');
+  const meta = isMentor ? [role, ageTxt, sex].filter(Boolean).join(' · ') : role;
   const chips = (p.topics || []).map(tp => `<span class="pp-chip">${escapeHtml(topicLabel(tp))}</span>`).join('');
-  const rows = row(t('pp_sex'), sex) + row(t('pp_age'), p.age_range) + row(t('pp_education'), edu);
-  return `
+  const text = (v) => v ? `<p class="pp-text">${escapeHtml(v)}</p>` : '';
+  const sec = (label, inner) => inner ? `<section class="pp-sec"><h3 class="pp-title">${escapeHtml(label)}</h3>${inner}</section>` : '';
+  const hero = `
     <div class="pp-hero">
-      <img class="pp-mark" src="Holy%20logo1.png" alt="">
       ${renderAvatar(p, name.charAt(0).toUpperCase())}
       <h2 class="pp-name">${escapeHtml(name)}</h2>
-      <div class="pp-role">${escapeHtml(t(p.role === 'mentor' ? 'pp_your_mentor' : 'pp_your_mentee'))}</div>
+      <div class="pp-meta">${escapeHtml(meta)}</div>
+    </div>`;
+  const cta = `<div class="pp-cta"><button type="button" onclick="closePeerProfile()">${escapeHtml(t('btn_message'))}</button></div>`;
+
+  if (isMentor) {
+    const about = sec(t('sheet_about'), text(p.bio)) + sec(t('sheet_specialization'), text(p.specialization)) + sec(t('pp_education'), text(edu));
+    const expertise = sec(t('pp_helps_with'), chips ? `<div class="pp-chips">${chips}</div>` : '');
+    return `${hero}
+      <div class="pp-tabs" role="tablist">
+        <button type="button" role="tab" class="pp-tab active" aria-selected="true" data-pp-tab="about" onclick="switchPeerTab('about')">${escapeHtml(t('sheet_about'))}</button>
+        <button type="button" role="tab" class="pp-tab" aria-selected="false" data-pp-tab="expertise" onclick="switchPeerTab('expertise')">${escapeHtml(t('pp_tab_expertise'))}</button>
+      </div>
+      <div class="pp-pane active" data-pp-pane="about" role="tabpanel">${about}</div>
+      <div class="pp-pane" data-pp-pane="expertise" role="tabpanel">${expertise}</div>
+      ${cta}`;
+  }
+
+  const facts = [ageTxt, sex, edu].filter(Boolean).join(' · ');
+  return `${hero}
+    <div class="pp-body">
+      ${sec(t('pp_about'), text(facts))}
+      ${sec(t('pp_brings'), chips ? `<div class="pp-chips">${chips}</div>` : '')}
+      <p class="pp-note">${escapeHtml(t('pp_private_note'))}</p>
     </div>
-    ${rows ? `<h3 class="pp-title">${escapeHtml(t('pp_about'))}</h3><dl class="pp-card">${rows}</dl>` : ''}
-    ${about.length ? `<div class="pp-card pp-bio">${about.map(x => `<p>${escapeHtml(x)}</p>`).join('')}</div>` : ''}
-    ${chips ? `<h3 class="pp-title">${escapeHtml(t(p.role === 'mentor' ? 'pp_helps_with' : 'pp_brings'))}</h3><div class="pp-card pp-chips">${chips}</div>` : ''}`;
+    ${cta}`;
+}
+
+function switchPeerTab(tab) {
+  haptic('selection');
+  const root = $('peerProfileBody');
+  if (!root) return;
+  root.querySelectorAll('[data-pp-tab]').forEach(b => {
+    const on = b.dataset.ppTab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  root.querySelectorAll('[data-pp-pane]').forEach(el => el.classList.toggle('active', el.dataset.ppPane === tab));
 }
 
 async function openPeerProfile() {
