@@ -15606,44 +15606,49 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .mpx-pane .mp-reviews { margin-top: 0; }
 .mpx-sheet .mpx-actions { margin-top: 24px; }
 
-/* ─── Mentor profile page: the photo covers the whole page, sections are glass on it ───
+/* ─── Mentor profile page: the photo covers the top and fades into the page; sections are glass ───
    Cream + gold text like the verse cards, the same in dark and light. :root adds specificity
-   over the older per-theme rules above. */
-:root #page-mentor-profile .page-content { position: relative; z-index: 1; background: transparent; }
-.mpx-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; padding-top: 16vh; font-size: 150px; font-weight: 900; line-height: 1; color: #E8C96B; background: radial-gradient(70% 45% at 50% 22%, rgba(201, 168, 76, 0.38), transparent 70%), linear-gradient(180deg, #2a2217, #14110b); }
+   over the older per-theme rules above. The glass is darker in light theme so cream text
+   still reads where the card sits on the cream page below the photo. */
+#page-mentor-profile { --mpx-glass: rgba(13, 15, 20, 0.5); }
+[data-theme="light"] #page-mentor-profile { --mpx-glass: rgba(26, 20, 8, 0.76); }
+#mentorProfileBody { position: relative; }
+.mpx-bgwrap { position: absolute; top: 0; left: 0; right: 0; height: max(62vh, 440px); z-index: 0; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
+.mpx-bg { position: absolute; inset: 0; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; padding-top: 16vh; font-size: 150px; font-weight: 900; line-height: 1; color: #E8C96B; background: radial-gradient(70% 45% at 50% 22%, rgba(201, 168, 76, 0.38), transparent 70%), linear-gradient(180deg, #2a2217, #14110b); }
 .mpx-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
-.mpx-bgscrim { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(13, 15, 20, 0.45) 0%, rgba(13, 15, 20, 0) 22%, rgba(13, 15, 20, 0.35) 45%, rgba(13, 15, 20, 0.78) 100%); }
+.mpx-bgscrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13, 15, 20, 0.5) 0%, rgba(13, 15, 20, 0) 20%, rgba(13, 15, 20, 0.3) 45%, rgba(13, 15, 20, 0.65) 75%, rgba(13, 15, 20, 0.7) 100%); }
 
-:root .mpx-hero { aspect-ratio: auto; height: 44vh; min-height: 280px; max-height: none; overflow: visible; background: none; cursor: default; }
+:root .mpx-hero { position: relative; z-index: 1; aspect-ratio: auto; height: 44vh; min-height: 280px; max-height: none; overflow: visible; background: none; cursor: default; }
 :root .mpx-hero.has-photo { cursor: zoom-in; }
 :root .mpx-id { bottom: 18px; }
 :root .mpx-hero .mpx-name { color: #FFFDF6; font-weight: 900; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55); }
 :root .mpx-meta { color: #F5DFA0; }
 
-:root .mpx-sheet { margin-top: 0; padding: 0 16px; background: none; border: 0; border-radius: 0; }
-:root .mpx-tabs { margin: 0 0 12px; padding: 4px; gap: 4px; border: 1px solid rgba(255, 253, 246, 0.16); border-radius: 18px; background: rgba(13, 15, 20, 0.5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root .mpx-sheet { position: relative; z-index: 1; margin-top: 0; padding: 0 16px; background: none; border: 0; border-radius: 0; }
+:root .mpx-tabs { margin: 0 0 12px; padding: 4px; gap: 4px; border: 1px solid rgba(255, 253, 246, 0.16); border-radius: 18px; background: var(--mpx-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 :root .mpx-tab { min-height: 44px; margin: 0; border: 0; border-radius: 14px; color: rgba(255, 253, 246, 0.82); }
 :root .mpx-tab.active { color: #F5DFA0; background: rgba(232, 201, 107, 0.2); }
 :root .mpx-pane { padding-top: 0; }
-:root .mpx-sec { padding: 16px; border-radius: 22px; background: rgba(13, 15, 20, 0.5); border: 1px solid rgba(255, 253, 246, 0.16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root .mpx-sec { padding: 16px; border-radius: 22px; background: var(--mpx-glass); border: 1px solid rgba(255, 253, 246, 0.16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 :root .mpx-sec + .mpx-sec { margin-top: 12px; }
 :root .mpx-h { color: #F5DFA0; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4); }
 :root .mpx-text { color: #FFFDF6; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35); }
 :root .mpx-chip { background: rgba(255, 253, 246, 0.1); border-color: rgba(255, 253, 246, 0.28); color: #FFFDF6; }
 :root .mpx-chip.m { background: rgba(232, 201, 107, 0.24); border-color: rgba(232, 201, 107, 0.7); color: #F5DFA0; }
 
+:root .mpx-pane .mp-reviews-head { padding: 12px 16px; border-radius: 22px; background: var(--mpx-glass); border: 1px solid rgba(255, 253, 246, 0.16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 :root .mpx-pane .mp-reviews-head h2, :root .mpx-pane .mp-review-who, :root .mpx-pane .mp-review p { color: #FFFDF6; }
-:root .mpx-pane .mp-review, :root .mpx-pane .mp-reviews-empty { background: rgba(13, 15, 20, 0.5); border: 1px solid rgba(255, 253, 246, 0.16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root .mpx-pane .mp-review, :root .mpx-pane .mp-reviews-empty { background: var(--mpx-glass); border: 1px solid rgba(255, 253, 246, 0.16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 :root .mpx-pane .mp-review time, :root .mpx-pane .mp-reviews-empty, :root .mpx-pane .rating-review label, :root .mpx-pane .review-note { color: rgba(255, 253, 246, 0.78); }
 :root .mpx-pane .mp-review-stars { color: #E8C96B; }
 :root .mpx-pane .mp-review-mine { border-color: rgba(232, 201, 107, 0.6); }
 :root .mpx-pane .form-control { background: rgba(13, 15, 20, 0.55); color: #FFFDF6; border-color: rgba(255, 253, 246, 0.25); }
+:root .mpx-pane .btn-outline, :root .mpx-pane .btn-ghost { color: #FFFDF6; background: var(--mpx-glass); border-color: rgba(255, 253, 246, 0.4); }
 
 :root .mpx-sheet .mpx-actions { margin-top: 16px; }
-:root .mpx-actions .btn-outline, :root .mpx-actions .btn-ghost { color: #FFFDF6; background: rgba(13, 15, 20, 0.5); border-color: rgba(255, 253, 246, 0.4); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root .mpx-actions .btn-outline, :root .mpx-actions .btn-ghost { color: #FFFDF6; background: var(--mpx-glass); border-color: rgba(255, 253, 246, 0.4); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 
-:root #page-mentor-profile .mp-header::before { display: block; }
-:root #page-mentor-profile .mp-header .profile-pill { background: rgba(13, 15, 20, 0.5); color: #F0EDE4; border-color: rgba(255, 255, 255, 0.2); }
-:root #page-mentor-profile .mp-header .mp-save.saved { background: rgba(201, 168, 76, 0.28); border-color: rgba(201, 168, 76, 0.6); }
-:root #page-mentor-profile.mpx-scrolled .mp-header { background: rgba(13, 15, 20, 0.6); border-bottom-color: rgba(255, 253, 246, 0.12); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-:root #page-mentor-profile.mpx-scrolled .mp-header .profile-pill { background: rgba(13, 15, 20, 0.5); color: #F0EDE4; border-color: rgba(255, 255, 255, 0.2); }
+/* Back / Save sit on the photo as dark glass; once scrolled past it the header uses the normal theme look */
+:root #page-mentor-profile:not(.mpx-scrolled) .mp-header::before { display: block; }
+:root #page-mentor-profile:not(.mpx-scrolled) .mp-header .profile-pill { background: rgba(13, 15, 20, 0.5); color: #F0EDE4; border-color: rgba(255, 255, 255, 0.2); }
+:root #page-mentor-profile:not(.mpx-scrolled) .mp-header .mp-save.saved { background: rgba(201, 168, 76, 0.28); border-color: rgba(201, 168, 76, 0.6); }

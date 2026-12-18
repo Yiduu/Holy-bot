@@ -4465,22 +4465,6 @@ function renderMentorProfilePage(id) {
     : `<button class="btn btn-outline" onclick="openChat('${id}')">${MC_ICON_MSG} ${t('btn_message')}</button>
        ${mentorActionHtml(m, true)}`;
 
-  // The photo is the page background (#mpBg, behind everything); the sections sit on it as glass.
-  // With no photo the monogram stays on a dark gold gradient.
-  const bg = $('mpBg');
-  if (bg) {
-    bg.classList.remove('avatar-loaded', 'has-photo');
-    bg.textContent = name.charAt(0).toUpperCase();
-    if (m.photo_file_id) {
-      bg.dataset.avatarTid = m.telegram_id;
-      bg.dataset.avatarV = m.photo_updated_at || '';
-      bg.classList.add('has-photo');
-    } else {
-      delete bg.dataset.avatarTid;
-      delete bg.dataset.avatarV;
-    }
-  }
-
   const hasRating = ratingNum > 0 && ratingCount > 0;
   const starSvg = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>';
   const metaHtml = [
@@ -4503,8 +4487,15 @@ function renderMentorProfilePage(id) {
   }).join('')}</div>` : '';
   const availTxt = `<p class="mpx-text">${escapeHtml(isMine ? t('active_mentorship_label') : st.text)}${n ? ` · ${escapeHtml(t('mp_stat_match'))}: ${n}` : ''}</p>`;
 
+  // The photo covers the top of the page and fades into the page background; it scrolls with the page.
+  const bgLetter = escapeHtml(name.charAt(0).toUpperCase());
+  const bgAttr = m.photo_file_id ? ` data-avatar-tid="${m.telegram_id}" data-avatar-v="${m.photo_updated_at || ''}"` : '';
   body.innerHTML = `
-    <div class="mpx-hero${m.photo_file_id ? ' has-photo' : ''}"${m.photo_file_id ? ` onclick="viewAvatar(document.getElementById('mpBg'))"` : ''}>
+    <div class="mpx-bgwrap" aria-hidden="true">
+      <div class="mpx-bg${m.photo_file_id ? ' has-photo' : ''}"${bgAttr}>${bgLetter}</div>
+      <div class="mpx-bgscrim"></div>
+    </div>
+    <div class="mpx-hero${m.photo_file_id ? ' has-photo' : ''}"${m.photo_file_id ? ` onclick="viewAvatar(document.querySelector('#mentorProfileBody .mpx-bg'))"` : ''}>
       <div class="mpx-id">
         <h1 class="mpx-name">${escapeHtml(name)}</h1>
         ${metaHtml ? `<div class="mpx-meta">${metaHtml}</div>` : ''}
@@ -4521,7 +4512,7 @@ function renderMentorProfilePage(id) {
     </div>
   `;
   loadMentorReviews(id);
-  hydrateAvatars($('page-mentor-profile'));
+  hydrateAvatars(body);
   syncMpHeader();
 }
 
