@@ -15583,33 +15583,29 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .pp-cta { position: sticky; bottom: 0; margin-top: 8px; padding: 28px 0 16px; background: linear-gradient(180deg, rgba(var(--bg-rgb), 0), var(--bg) 38%); }
 .pp-cta button { width: 100%; height: 52px; border: 0; border-radius: 18px; background: linear-gradient(180deg, #E8C96B, #C9A84C); color: #20180A; font: inherit; font-size: var(--fs-base); font-weight: 900; cursor: pointer; }
 
-/* ─── Mentors list: the photo fills the card, text sits on it (like the verse cards) ───
-   Same look in dark and light, like the verse cards. :root adds specificity so the older
-   per-theme .mc-card rules above can't win. */
-:root .mc-card.mc-pc { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 320px; padding: 110px 0 0; border: 1px solid rgba(232, 201, 107, 0.35); background: #14110b; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5); color: #FFFDF6; }
-[data-theme="light"] .mc-card.mc-pc { box-shadow: 0 14px 30px rgba(62, 42, 10, 0.28); }
-.mc-cover { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 40px; font-size: 120px; font-weight: 900; line-height: 1; color: #E8C96B; background: radial-gradient(70% 60% at 50% 30%, rgba(201, 168, 76, 0.38), transparent 70%), linear-gradient(180deg, #2a2217, #14110b); }
-.mc-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
-.mc-pc-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(13, 15, 20, 0.3) 0%, rgba(13, 15, 20, 0) 24%, rgba(13, 15, 20, 0.58) 54%, rgba(13, 15, 20, 0.93) 100%); }
-.mc-pc-top { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.mc-pc-tags { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.mc-pc-bottom { position: relative; z-index: 2; padding: 0 16px 16px; text-align: left; }
+/* ─── Mentor profile page: photo covers the top, name over it, simple tabs ─── */
+.mpx-hero .mpx-scrim { background: linear-gradient(180deg, rgba(13, 15, 20, 0) 36%, rgba(13, 15, 20, 0.84) 100%); }
+[data-theme="light"] .mpx-hero.has-photo .mpx-scrim { display: block; }
+.mpx-id { position: absolute; left: 20px; right: 20px; bottom: 52px; z-index: 2; text-align: left; }
+.mpx-hero .mpx-name { color: #FFFDF6; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45); }
+.mpx-meta { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 700; color: #F5DFA0; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
+.mpx-rate { display: inline-flex; align-items: center; gap: 4px; }
+.mpx-rate svg { fill: currentColor; }
+/* Light theme with no photo: dark text on the cream hero */
+[data-theme="light"] .mpx-hero:not(.has-photo) .mpx-name { color: #1A1714; text-shadow: none; }
+[data-theme="light"] .mpx-hero:not(.has-photo) .mpx-meta { color: #4A4339; text-shadow: none; }
 
-:root .mc-card.mc-pc .mc-name { font-size: var(--fs-xl, 22px); font-weight: 900; color: #FFFDF6; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5); }
-:root .mc-card.mc-pc .mc-spec, :root .mc-card.mc-pc .mc-spec-ico { margin-top: 2px; color: #F5DFA0; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
-:root .mc-card.mc-pc .mentor-stats-row { margin-top: 6px; padding: 0; background: none; border: 0; }
-:root .mc-card.mc-pc .mentor-rating-val { color: #F5DFA0; }
-:root .mc-card.mc-pc .mentor-reviews-count, :root .mc-card.mc-pc .no-rating { color: rgba(255, 253, 246, 0.8); }
-:root .mc-card.mc-pc .mc-bio { margin: 8px 0 0; font-size: var(--fs-sm); line-height: 1.5; color: rgba(255, 253, 246, 0.94); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
-:root .mc-card.mc-pc .mc-more { color: #E8C96B; }
-
-:root .mc-card.mc-pc .mc-status, :root .mc-card.mc-pc .mc-match { display: inline-flex; align-items: center; margin: 0; padding: 6px 12px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; color: #FFFDF6; background: rgba(13, 15, 20, 0.55); border: 1px solid rgba(255, 253, 246, 0.2); box-shadow: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-:root .mc-card.mc-pc .mc-status::before { display: none; }
-:root .mc-card.mc-pc .mc-match { color: #F5DFA0; border-color: rgba(232, 201, 107, 0.5); }
-:root .mc-card.mc-pc .mc-icon-btn { flex: none; background: rgba(13, 15, 20, 0.55); border: 1px solid rgba(255, 253, 246, 0.2); color: #FFFDF6; box-shadow: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-:root .mc-card.mc-pc .mc-icon-btn.saved { background: rgba(13, 15, 20, 0.55); color: #E8C96B; border-color: rgba(232, 201, 107, 0.6); }
-
-:root .mc-card.mc-pc .mc-footer { margin-top: 14px; padding-top: 0; border-top: 0; }
-:root .mc-card.mc-pc .mc-view { color: #FFFDF6; background: rgba(255, 253, 246, 0.12); border-color: rgba(255, 253, 246, 0.3); box-shadow: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-:root .mc-card.mc-pc .mc-view-arrow { color: #FFFDF6; background: rgba(255, 253, 246, 0.14); box-shadow: none; }
-:root .mc-card.mc-pc .mc-footer .btn-outline, :root .mc-card.mc-pc .mc-footer .btn-ghost { color: #FFFDF6; background: rgba(13, 15, 20, 0.45); border-color: rgba(255, 253, 246, 0.4); }
+.mpx-sheet { padding-top: 0; }
+.mpx-tabs { display: flex; margin: 0 -16px; padding: 0 8px; border-bottom: 1px solid var(--border); }
+.mpx-tab { flex: 1; min-height: 52px; margin-bottom: -1px; padding: 0; background: transparent; border: 0; border-bottom: 2px solid transparent; font: inherit; font-size: var(--fs-md); font-weight: 700; color: var(--text2); cursor: pointer; }
+.mpx-tab.active { color: var(--gold-light); font-weight: 900; border-bottom-color: var(--gold); }
+[data-theme="light"] .mpx-tab.active { color: #7A5812; border-bottom-color: #B8861B; }
+.mpx-pane { display: none; padding-top: 20px; }
+.mpx-pane.active { display: block; }
+.mpx-sec + .mpx-sec { margin-top: 22px; }
+.mpx-h { margin: 0 0 6px; font-size: var(--fs-xs); font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-light); }
+[data-theme="light"] .mpx-h { color: #7A5812; }
+.mpx-text { margin: 0; font-size: var(--fs-md); line-height: 1.55; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mpx-note { margin: 18px 0 0; font-size: var(--fs-sm); color: var(--text2); }
+.mpx-pane .mp-reviews { margin-top: 0; }
+.mpx-sheet .mpx-actions { margin-top: 24px; }

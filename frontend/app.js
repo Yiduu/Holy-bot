@@ -4146,39 +4146,39 @@ function mentorCardHtml(m) {
   const pct = max > 0 ? (m.mentee_count || 0) / max : 0;
   const isSaved = savedMentorsSet.has(String(id));
   const st = mentorStatus(m);
-  const hasPhoto = !!m.photo_file_id;
-  const cover = `<div class="mc-cover${hasPhoto ? ' has-photo' : ''}" ${hasPhoto ? `data-avatar-tid="${id}" data-avatar-v="${m.photo_updated_at || ''}"` : ''} aria-hidden="true">${escapeHtml(name.charAt(0).toUpperCase())}</div>`;
+  const halo = renderHaloAvatar(m, name.charAt(0).toUpperCase(), !!m.is_online, isAccepting ? pct : 1, isAccepting);
 
   const spec = (m.user_settings?.specialization || '').trim();
   const matchHtml = unavailable ? '' : mentorMatchBadge(mentorMatchCount(m));
 
-  // The mentor's photo fills the whole card and the text sits on it, like the verse
-  // cards: status + topic match on top, then name, specialization, rating, bio, actions.
+  // Three zones, one focal point each:
+  //   1. identity   - avatar, NAME (largest), specialization, rating, save
+  //   2. summary    - short bio, availability (+ topic match) as quiet text
+  //   3. actions    - ONE filled button (Request); message / view profile stay quiet
   return `
-    <div class="mc-card mc-pc ${unavailable ? 'muted' : ''}" data-mentor-id="${id}" onclick="mentorCardClick(event, ${id})">
-      ${cover}
-      <div class="mc-pc-scrim" aria-hidden="true"></div>
-      <div class="mc-pc-top">
-        <div class="mc-pc-tags">
-          <span class="mc-status ${st.cls}">${st.text}</span>
-          ${matchHtml}
+    <div class="mc-card ${unavailable ? 'muted' : ''}" data-mentor-id="${id}" onclick="mentorCardClick(event, ${id})">
+      <div class="mc-top">
+        ${halo}
+        <div class="mc-main">
+          <div class="mc-name">${escapeHtml(name)}</div>
+          ${spec ? `<div class="mc-spec"><span>${escapeHtml(spec)}</span></div>` : ''}
+          ${renderModernRating(m.rating || null, m.rating_count || 0)}
         </div>
         <button class="mc-icon-btn mc-save ${isSaved ? 'saved' : ''}" onclick="toggleSaveMentor(${id})" aria-label="${t('tab_saved')}">${MC_ICON_BOOKMARK(isSaved)}</button>
       </div>
-      <div class="mc-pc-bottom">
-        <div class="mc-name">${escapeHtml(name)}</div>
-        ${spec ? `<div class="mc-spec"><span>${escapeHtml(spec)}</span></div>` : ''}
-        ${renderModernRating(m.rating || null, m.rating_count || 0)}
-        <p class="mc-bio">${mentorBioInline(bio)}</p>
-        <div class="mc-footer">
-          <div class="mc-quiet">
-            <button type="button" class="mc-view" onclick="openMentorSheet(${id})">
-              <span class="mc-view-label">${t('btn_view_profile')}</span>
-              <span class="mc-view-arrow">${MC_ICON_CHEV}</span>
-            </button>
-          </div>
-          ${mentorActionHtml(m)}
+      <p class="mc-bio">${mentorBioInline(bio)}</p>
+      <div class="mc-meta">
+        <span class="mc-status ${st.cls}">${st.text}</span>
+        ${matchHtml}
+      </div>
+      <div class="mc-footer">
+        <div class="mc-quiet">
+          <button type="button" class="mc-view" onclick="openMentorSheet(${id})">
+            <span class="mc-view-label">${t('btn_view_profile')}</span>
+            <span class="mc-view-arrow">${MC_ICON_CHEV}</span>
+          </button>
         </div>
+        ${mentorActionHtml(m)}
       </div>
     </div>`;
 }
@@ -4186,7 +4186,7 @@ function mentorCardHtml(m) {
 // Tap anywhere on the card opens the profile sheet, except on the small
 // buttons and the avatar (which opens the photo viewer).
 function mentorCardClick(event, id) {
-  if (event.target.closest('button, a, .halo-avatar')) return;
+  if (event.target.closest('button, a, [data-avatar-tid]')) return;
   openMentorSheet(id);
 }
 
@@ -4445,14 +4445,10 @@ function renderMentorProfilePage(id) {
     ? `data-avatar-tid="${m.telegram_id}" data-avatar-v="${m.photo_updated_at || ''}" onclick="viewAvatar(this)"`
     : '';
 
-  // Age + sex: the first facts a mentee wants, so they sit directly under the name.
+  // Age + sex go on one plain line over the photo.
   const ageTxt = (m.age_range || '').trim();
   const sexTxt = (m.sex === 'M' || m.sex === 'F') ? sexLabel : '';
   const smallIco = (svg) => svg.replace('<svg ', '<svg width="16" height="16" aria-hidden="true" ');
-  const facts = (ageTxt || sexTxt) ? `<div class="profile-pills mp-facts">
-        ${ageTxt ? `<span class="profile-pill mp-fact">${smallIco(MP_ICONS.cake)}<span>${escapeHtml(t('sheet_age'))} ${escapeHtml(ageTxt)}</span></span>` : ''}
-        ${sexTxt ? `<span class="profile-pill mp-fact">${smallIco(MP_ICONS.user)}<span>${escapeHtml(sexTxt)}</span></span>` : ''}
-      </div>` : '';
 
   // header bookmark (lives in the static header)
   const saveBtn = $('mpSaveBtn');
@@ -4469,52 +4465,51 @@ function renderMentorProfilePage(id) {
     : `<button class="btn btn-outline" onclick="openChat('${id}')">${MC_ICON_MSG} ${t('btn_message')}</button>
        ${mentorActionHtml(m, true)}`;
 
-  // Hero photo, full width. With no photo the monogram stays (gold on a dark gradient).
+  // Hero photo covers the top, with the name over it. With no photo the monogram stays.
   const initial = escapeHtml(name.charAt(0).toUpperCase());
   const photo = m.photo_file_id
     ? `<button type="button" class="mpx-photo" aria-label="${escapeHtml(name)}" ${photoAttr}>${initial}</button>`
     : `<div class="mpx-photo" role="img" aria-label="${escapeHtml(name)}">${initial}</div>`;
 
-  // Three quick facts in one card: rating, availability, shared topics.
   const hasRating = ratingNum > 0 && ratingCount > 0;
-  const starSvg = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>';
-  const statCells = [
-    `<div class="mpx-st"><b class="gold">${hasRating ? `${starSvg}${ratingNum.toFixed(1)} <small>(${ratingCount})</small>` : '—'}</b><span>${escapeHtml(hasRating ? t('mp_stat_rating') : t('no_ratings_yet'))}</span></div>`,
-    `<div class="mpx-st"><b class="mp-avail ${isMine ? '' : st.cls}">${escapeHtml(isMine ? t('active_mentorship_label') : st.text)}</b><span>${escapeHtml(t('mp_label_availability'))}</span></div>`,
-    n ? `<div class="mpx-st"><b class="gold">${n}</b><span>${escapeHtml(t('mp_stat_match'))}</span></div>` : '',
-  ].join('');
+  const starSvg = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26"/></svg>';
+  const metaHtml = [
+    ageTxt ? escapeHtml(`${t('sheet_age')} ${ageTxt}`) : '',
+    escapeHtml(sexTxt),
+    hasRating ? `<span class="mpx-rate">${starSvg}${ratingNum.toFixed(1)} (${ratingCount})</span>` : '',
+  ].filter(Boolean).join(' · ');
 
-  const topicCard = topics.length ? `
-    <div class="profile-menu-item mp-info mp-para mpx-topics">
-      <span class="mp-para-head">
-        <span class="profile-menu-icon">${MP_ICONS.tag}</span>
-        <span class="mp-info-label">${escapeHtml(t('sheet_topics'))}</span>
-      </span>
-      <div class="mpx-chips">${topics.map(tp => {
-        const mine = tp.id != null && myMentorTopicIds.has(Number(tp.id));
-        return `<span class="mpx-chip${mine ? ' m' : ''}">${mine ? smallIco(MP_ICONS.check) : ''}${escapeHtml(topicLabel(tp))}</span>`;
-      }).join('')}</div>
-    </div>` : '';
+  const tab = ['about', 'expertise', 'reviews'].includes(mentorProfileTab) ? mentorProfileTab : 'about';
+  const tabBtn = (id, label) => `<button type="button" role="tab" class="mpx-tab${tab === id ? ' active' : ''}" aria-selected="${tab === id}" data-mpx-tab="${id}" onclick="switchMpxTab('${id}')">${escapeHtml(label)}</button>`;
+  const pane = (id, inner) => `<div class="mpx-pane${tab === id ? ' active' : ''}" data-mpx-pane="${id}" role="tabpanel">${inner}</div>`;
+  const sec = (label, inner) => inner ? `<section class="mpx-sec"><h3 class="mpx-h">${escapeHtml(label)}</h3>${inner}</section>` : '';
+
+  const aboutPane = sec(t('sheet_about'), `<p class="mpx-text">${escapeHtml(bio)}</p>`)
+    + sec(t('sheet_specialization'), spec ? `<p class="mpx-text">${escapeHtml(spec)}</p>` : '');
+
+  const chips = topics.length ? `<div class="mpx-chips">${topics.map(tp => {
+    const mine = tp.id != null && myMentorTopicIds.has(Number(tp.id));
+    return `<span class="mpx-chip${mine ? ' m' : ''}">${mine ? smallIco(MP_ICONS.check) : ''}${escapeHtml(topicLabel(tp))}</span>`;
+  }).join('')}</div>` : '';
+  const availLine = `<p class="mpx-note">${escapeHtml(t('mp_label_availability'))}: ${escapeHtml(isMine ? t('active_mentorship_label') : st.text)}${n ? ` · ${escapeHtml(t('mp_stat_match'))}: ${n}` : ''}</p>`;
 
   body.innerHTML = `
-    <div class="mpx-hero">
+    <div class="mpx-hero${m.photo_file_id ? ' has-photo' : ''}">
       ${photo}
       <div class="mpx-scrim" aria-hidden="true"></div>
-      ${m.is_online ? `<span class="mpx-live"><i></i>${escapeHtml(t('status_online'))}</span>` : ''}
+      <div class="mpx-id">
+        <h1 class="mpx-name">${escapeHtml(name)}</h1>
+        ${metaHtml ? `<div class="mpx-meta">${metaHtml}</div>` : ''}
+      </div>
     </div>
     <div class="mpx-sheet">
-      <h1 class="mpx-name">${escapeHtml(name)}</h1>
-      ${facts}
-      <nav class="profile-menu-list mpx-cards" aria-label="${escapeHtml(name)}">
-        ${spec ? mpInfoCard({ icon: MP_ICONS.book, label: t('sheet_specialization'), text: spec, gold: true, para: true }) : ''}
-        <div class="profile-menu-item mp-info mpx-stats">${statCells}</div>
-      </nav>
+      <div class="mpx-tabs" role="tablist" aria-label="${escapeHtml(name)}">
+        ${tabBtn('about', t('sheet_about'))}${tabBtn('expertise', t('pp_tab_expertise'))}${tabBtn('reviews', t('reviews_title'))}
+      </div>
+      ${pane('about', aboutPane)}
+      ${pane('expertise', sec(t('pp_helps_with'), chips) + availLine)}
+      ${pane('reviews', `<section class="mp-reviews" id="mpReviews" aria-label="${escapeHtml(t('reviews_title'))}"></section>`)}
       <div class="mp-actions mpx-actions${isMine ? ' mine' : ''}">${actions}</div>
-      <nav class="profile-menu-list mpx-cards" aria-label="${escapeHtml(t('sheet_about'))}">
-        ${mpInfoCard({ icon: MP_ICONS.user, label: t('sheet_about'), text: bio, gold: !spec, para: true })}
-        ${topicCard}
-      </nav>
-      <section class="mp-reviews" id="mpReviews" aria-label="${escapeHtml(t('reviews_title'))}"></section>
     </div>
   `;
   loadMentorReviews(id);
@@ -4535,6 +4530,19 @@ function syncMpHeader() {
   const hero = sc.querySelector('.mpx-hero');
   const limit = Math.max(120, (hero?.offsetHeight || 320) - 110);
   page.classList.toggle('mpx-scrolled', sc.scrollTop > limit);
+}
+
+function switchMpxTab(tab) {
+  haptic('selection');
+  mentorProfileTab = tab;
+  const root = $('mentorProfileBody');
+  if (!root) return;
+  root.querySelectorAll('[data-mpx-tab]').forEach(b => {
+    const on = b.dataset.mpxTab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  root.querySelectorAll('[data-mpx-pane]').forEach(el => el.classList.toggle('active', el.dataset.mpxPane === tab));
 }
 
 function switchMentorProfileTab(tab) {
