@@ -15652,3 +15652,44 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 :root #page-mentor-profile:not(.mpx-scrolled) .mp-header::before { display: block; }
 :root #page-mentor-profile:not(.mpx-scrolled) .mp-header .profile-pill { background: rgba(13, 15, 20, 0.5); color: #F0EDE4; border-color: rgba(255, 255, 255, 0.2); }
 :root #page-mentor-profile:not(.mpx-scrolled) .mp-header .mp-save.saved { background: rgba(201, 168, 76, 0.28); border-color: rgba(201, 168, 76, 0.6); }
+
+/* ═══ Brand gold pass ═══
+   One gold token for text (--gold-text: light gold on dark, deep gold on light),
+   darker status colors on the light theme, and gold on the places people look first:
+   titles, active nav, section labels, outline buttons, focus rings, cards. */
+:root { --gold-text: var(--gold-light); --on-gold: #20180A; accent-color: var(--gold); }
+:root[data-theme="light"] {
+  --gold-text: #7A5812;
+  --accent: #2F5FD0;
+  --success: #2F7A4D;
+  --warn: #9A5F0E;
+  --danger: #B83A3A;
+}
+::selection { background: rgba(201, 168, 76, 0.38); }
+
+/* Titles and section labels */
+:root .page:not(#page-mentor-profile) .app-header h2 { color: var(--gold-text); }
+:root .app-header { border-bottom-color: var(--border); }
+:root .section-title { color: var(--gold-text); }
+:root .section-title::before { background: var(--gold); }
+
+/* Bottom nav: the active tab is clearly gold in both themes */
+:root .bottom-nav { border-top-color: var(--border); }
+:root .nav-item.active,
+:root[data-theme="light"] .nav-item.active { color: var(--gold-text); }
+:root .nav-item.active svg { stroke-width: 2.1; filter: drop-shadow(0 0 6px rgba(201, 168, 76, 0.45)); }
+:root .nav-item.active::after { width: 44px; height: 3px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+
+/* Buttons, links, cards, focus */
+:root .btn-outline,
+:root[data-theme="light"] .btn-outline { color: var(--gold-text); border-color: var(--gold); }
+:root[data-theme="light"] .btn-outline svg { color: var(--gold-text); }
+:root a:not([class]) { color: var(--gold-text); }
+:root .card { border-color: var(--border); }
+:root input:not([type="checkbox"]):not([type="radio"]):focus,
+:root textarea:focus,
+:root select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-dim); outline: none; }
+
+/* Chat-name profile (the View profile page keeps its own glass colors) */
+:root .pp-tab.active { color: var(--gold-text); border-bottom-width: 3px; }
+:root .pp-title { color: var(--gold-text); }
