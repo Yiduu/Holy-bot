@@ -4146,39 +4146,39 @@ function mentorCardHtml(m) {
   const pct = max > 0 ? (m.mentee_count || 0) / max : 0;
   const isSaved = savedMentorsSet.has(String(id));
   const st = mentorStatus(m);
-  const halo = renderHaloAvatar(m, name.charAt(0).toUpperCase(), !!m.is_online, isAccepting ? pct : 1, isAccepting);
+  const hasPhoto = !!m.photo_file_id;
+  const cover = `<div class="mc-cover${hasPhoto ? ' has-photo' : ''}" ${hasPhoto ? `data-avatar-tid="${id}" data-avatar-v="${m.photo_updated_at || ''}"` : ''} aria-hidden="true">${escapeHtml(name.charAt(0).toUpperCase())}</div>`;
 
   const spec = (m.user_settings?.specialization || '').trim();
   const matchHtml = unavailable ? '' : mentorMatchBadge(mentorMatchCount(m));
 
-  // Three zones, one focal point each:
-  //   1. identity   - avatar, NAME (largest), specialization, rating, save
-  //   2. summary    - short bio, availability (+ topic match) as quiet text
-  //   3. actions    - ONE filled button (Request); message / view profile stay quiet
+  // The mentor's photo fills the whole card and the text sits on it, like the verse
+  // cards: status + topic match on top, then name, specialization, rating, bio, actions.
   return `
-    <div class="mc-card ${unavailable ? 'muted' : ''}" data-mentor-id="${id}" onclick="mentorCardClick(event, ${id})">
-      <div class="mc-top">
-        ${halo}
-        <div class="mc-main">
-          <div class="mc-name">${escapeHtml(name)}</div>
-          ${spec ? `<div class="mc-spec"><span>${escapeHtml(spec)}</span></div>` : ''}
-          ${renderModernRating(m.rating || null, m.rating_count || 0)}
+    <div class="mc-card mc-pc ${unavailable ? 'muted' : ''}" data-mentor-id="${id}" onclick="mentorCardClick(event, ${id})">
+      ${cover}
+      <div class="mc-pc-scrim" aria-hidden="true"></div>
+      <div class="mc-pc-top">
+        <div class="mc-pc-tags">
+          <span class="mc-status ${st.cls}">${st.text}</span>
+          ${matchHtml}
         </div>
         <button class="mc-icon-btn mc-save ${isSaved ? 'saved' : ''}" onclick="toggleSaveMentor(${id})" aria-label="${t('tab_saved')}">${MC_ICON_BOOKMARK(isSaved)}</button>
       </div>
-      <p class="mc-bio">${mentorBioInline(bio)}</p>
-      <div class="mc-meta">
-        <span class="mc-status ${st.cls}">${st.text}</span>
-        ${matchHtml}
-      </div>
-      <div class="mc-footer">
-        <div class="mc-quiet">
-          <button type="button" class="mc-view" onclick="openMentorSheet(${id})">
-            <span class="mc-view-label">${t('btn_view_profile')}</span>
-            <span class="mc-view-arrow">${MC_ICON_CHEV}</span>
-          </button>
+      <div class="mc-pc-bottom">
+        <div class="mc-name">${escapeHtml(name)}</div>
+        ${spec ? `<div class="mc-spec"><span>${escapeHtml(spec)}</span></div>` : ''}
+        ${renderModernRating(m.rating || null, m.rating_count || 0)}
+        <p class="mc-bio">${mentorBioInline(bio)}</p>
+        <div class="mc-footer">
+          <div class="mc-quiet">
+            <button type="button" class="mc-view" onclick="openMentorSheet(${id})">
+              <span class="mc-view-label">${t('btn_view_profile')}</span>
+              <span class="mc-view-arrow">${MC_ICON_CHEV}</span>
+            </button>
+          </div>
+          ${mentorActionHtml(m)}
         </div>
-        ${mentorActionHtml(m)}
       </div>
     </div>`;
 }
@@ -4186,7 +4186,7 @@ function mentorCardHtml(m) {
 // Tap anywhere on the card opens the profile sheet, except on the small
 // buttons and the avatar (which opens the photo viewer).
 function mentorCardClick(event, id) {
-  if (event.target.closest('button, a, [data-avatar-tid]')) return;
+  if (event.target.closest('button, a, .halo-avatar')) return;
   openMentorSheet(id);
 }
 
@@ -6522,11 +6522,19 @@ function peerProfileHTML(p) {
   const chips = (p.topics || []).map(tp => `<span class="pp-chip">${escapeHtml(topicLabel(tp))}</span>`).join('');
   const text = (v) => v ? `<p class="pp-text">${escapeHtml(v)}</p>` : '';
   const sec = (label, inner) => inner ? `<section class="pp-sec"><h3 class="pp-title">${escapeHtml(label)}</h3>${inner}</section>` : '';
+  const hasPhoto = !!p.photo_file_id;
+  const letter = escapeHtml(name.charAt(0).toUpperCase());
+  const cover = hasPhoto
+    ? `<div class="pp-cover has-photo" data-avatar-tid="${p.telegram_id}" data-avatar-v="${p.photo_updated_at || ''}" onclick="viewAvatar(this)">${letter}</div>`
+    : `<div class="pp-cover" aria-hidden="true">${letter}</div>`;
   const hero = `
     <div class="pp-hero">
-      ${renderAvatar(p, name.charAt(0).toUpperCase())}
-      <h2 class="pp-name">${escapeHtml(name)}</h2>
-      <div class="pp-meta">${escapeHtml(meta)}</div>
+      ${cover}
+      <div class="pp-scrim" aria-hidden="true"></div>
+      <div class="pp-id">
+        <h2 class="pp-name">${escapeHtml(name)}</h2>
+        <div class="pp-meta">${escapeHtml(meta)}</div>
+      </div>
     </div>`;
   const cta = `<div class="pp-cta"><button type="button" onclick="closePeerProfile()">${escapeHtml(t('btn_message'))}</button></div>`;
 

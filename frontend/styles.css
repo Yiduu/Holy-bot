@@ -15550,13 +15550,19 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .chat-messages { background-image: url('holy-watermark.png'); background-repeat: no-repeat; background-position: center 35%; background-size: 160px auto; }
 .chat-header .peer-meta[role="button"] { cursor: pointer; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
 
-.pp-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 20px 24px; border-radius: 24px; text-align: center; color: #F0EDE4; background: radial-gradient(70% 70% at 50% 28%, rgba(201, 168, 76, 0.3), transparent 70%), linear-gradient(180deg, #2a2217, #14110b); }
-[data-theme="light"] .pp-hero { color: #1A1714; background: radial-gradient(70% 70% at 50% 28%, rgba(201, 168, 76, 0.35), transparent 70%), linear-gradient(180deg, #FFF9EC, #EBDCB4); }
-.pp-hero .mentor-avatar { width: 96px; height: 96px; min-width: 96px; min-height: 96px; font-size: 40px; border: 2px solid #C9A84C; }
-.pp-name { margin: 10px 0 0; font-size: var(--fs-xl, 22px); font-weight: 900; color: #F0EDE4; overflow-wrap: anywhere; }
-[data-theme="light"] .pp-name { color: #1A1714; }
-.pp-meta { font-size: var(--fs-sm); font-weight: 700; color: #D8D2C3; }
-[data-theme="light"] .pp-meta { color: #4A4339; }
+.pp-hero { position: relative; height: 340px; border-radius: 28px; overflow: hidden; display: flex; align-items: flex-end; color: #FFFDF6; }
+.pp-cover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 64px; font-size: 128px; font-weight: 900; line-height: 1; color: #E8C96B; background: radial-gradient(70% 60% at 50% 34%, rgba(201, 168, 76, 0.38), transparent 70%), linear-gradient(180deg, #2a2217, #14110b); }
+.pp-cover.has-photo { cursor: zoom-in; }
+.pp-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
+.pp-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(13, 15, 20, 0) 38%, rgba(13, 15, 20, 0.84)); }
+.pp-id { position: relative; z-index: 1; width: 100%; padding: 20px; text-align: left; }
+.pp-name { margin: 0 0 4px; font-size: var(--fs-2xl, 28px); font-weight: 900; line-height: 1.2; color: #FFFDF6; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45); overflow-wrap: anywhere; }
+.pp-meta { font-size: var(--fs-sm); font-weight: 700; color: #F5DFA0; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
+/* Light theme with no photo: the light cream hero. A photo always keeps the dark scrim and light text. */
+[data-theme="light"] .pp-hero:not(:has(.pp-cover.has-photo)) .pp-cover { color: #7A5812; background: radial-gradient(70% 60% at 50% 34%, rgba(201, 168, 76, 0.35), transparent 70%), linear-gradient(180deg, #FFF9EC, #EBDCB4); }
+[data-theme="light"] .pp-hero:not(:has(.pp-cover.has-photo)) .pp-scrim { display: none; }
+[data-theme="light"] .pp-hero:not(:has(.pp-cover.has-photo)) .pp-name { color: #1A1714; text-shadow: none; }
+[data-theme="light"] .pp-hero:not(:has(.pp-cover.has-photo)) .pp-meta { color: #4A4339; text-shadow: none; }
 
 .pp-tabs { display: flex; margin-top: 14px; border-bottom: 1px solid var(--border); }
 .pp-tab { flex: 1; min-height: 48px; margin-bottom: -1px; padding: 0; background: transparent; border: 0; border-bottom: 2px solid transparent; font: inherit; font-size: var(--fs-md); font-weight: 700; color: var(--text2); cursor: pointer; }
@@ -15576,3 +15582,34 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .pp-note { margin: 22px 0 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--text2); }
 .pp-cta { position: sticky; bottom: 0; margin-top: 8px; padding: 28px 0 16px; background: linear-gradient(180deg, rgba(var(--bg-rgb), 0), var(--bg) 38%); }
 .pp-cta button { width: 100%; height: 52px; border: 0; border-radius: 18px; background: linear-gradient(180deg, #E8C96B, #C9A84C); color: #20180A; font: inherit; font-size: var(--fs-base); font-weight: 900; cursor: pointer; }
+
+/* ─── Mentors list: the photo fills the card, text sits on it (like the verse cards) ───
+   Same look in dark and light, like the verse cards. :root adds specificity so the older
+   per-theme .mc-card rules above can't win. */
+:root .mc-card.mc-pc { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 320px; padding: 110px 0 0; border: 1px solid rgba(232, 201, 107, 0.35); background: #14110b; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5); color: #FFFDF6; }
+[data-theme="light"] .mc-card.mc-pc { box-shadow: 0 14px 30px rgba(62, 42, 10, 0.28); }
+.mc-cover { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding-top: 40px; font-size: 120px; font-weight: 900; line-height: 1; color: #E8C96B; background: radial-gradient(70% 60% at 50% 30%, rgba(201, 168, 76, 0.38), transparent 70%), linear-gradient(180deg, #2a2217, #14110b); }
+.mc-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
+.mc-pc-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(13, 15, 20, 0.3) 0%, rgba(13, 15, 20, 0) 24%, rgba(13, 15, 20, 0.58) 54%, rgba(13, 15, 20, 0.93) 100%); }
+.mc-pc-top { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.mc-pc-tags { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.mc-pc-bottom { position: relative; z-index: 2; padding: 0 16px 16px; text-align: left; }
+
+:root .mc-card.mc-pc .mc-name { font-size: var(--fs-xl, 22px); font-weight: 900; color: #FFFDF6; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5); }
+:root .mc-card.mc-pc .mc-spec, :root .mc-card.mc-pc .mc-spec-ico { margin-top: 2px; color: #F5DFA0; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
+:root .mc-card.mc-pc .mentor-stats-row { margin-top: 6px; padding: 0; background: none; border: 0; }
+:root .mc-card.mc-pc .mentor-rating-val { color: #F5DFA0; }
+:root .mc-card.mc-pc .mentor-reviews-count, :root .mc-card.mc-pc .no-rating { color: rgba(255, 253, 246, 0.8); }
+:root .mc-card.mc-pc .mc-bio { margin: 8px 0 0; font-size: var(--fs-sm); line-height: 1.5; color: rgba(255, 253, 246, 0.94); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
+:root .mc-card.mc-pc .mc-more { color: #E8C96B; }
+
+:root .mc-card.mc-pc .mc-status, :root .mc-card.mc-pc .mc-match { display: inline-flex; align-items: center; margin: 0; padding: 6px 12px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 700; color: #FFFDF6; background: rgba(13, 15, 20, 0.55); border: 1px solid rgba(255, 253, 246, 0.2); box-shadow: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+:root .mc-card.mc-pc .mc-status::before { display: none; }
+:root .mc-card.mc-pc .mc-match { color: #F5DFA0; border-color: rgba(232, 201, 107, 0.5); }
+:root .mc-card.mc-pc .mc-icon-btn { flex: none; background: rgba(13, 15, 20, 0.55); border: 1px solid rgba(255, 253, 246, 0.2); color: #FFFDF6; box-shadow: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+:root .mc-card.mc-pc .mc-icon-btn.saved { background: rgba(13, 15, 20, 0.55); color: #E8C96B; border-color: rgba(232, 201, 107, 0.6); }
+
+:root .mc-card.mc-pc .mc-footer { margin-top: 14px; padding-top: 0; border-top: 0; }
+:root .mc-card.mc-pc .mc-view { color: #FFFDF6; background: rgba(255, 253, 246, 0.12); border-color: rgba(255, 253, 246, 0.3); box-shadow: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+:root .mc-card.mc-pc .mc-view-arrow { color: #FFFDF6; background: rgba(255, 253, 246, 0.14); box-shadow: none; }
+:root .mc-card.mc-pc .mc-footer .btn-outline, :root .mc-card.mc-pc .mc-footer .btn-ghost { color: #FFFDF6; background: rgba(13, 15, 20, 0.45); border-color: rgba(255, 253, 246, 0.4); }
