@@ -516,6 +516,14 @@
         .att-line { font-size: 13px; color: var(--text2); margin-top: 6px; line-height: 1.45; }
         .att-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
         .mh-pill { font-size: 12px; font-weight: 700; border: 1px solid; border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+        .ia-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .ia-bar .ia-grow { flex: 1; }
+        .ia-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); }
+        .ia-check input { accent-color: var(--gold); width: 16px; height: 16px; margin: 0; }
+        .ia-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .ia-thread { font-size: 13px; color: var(--text2); margin-top: 6px; }
+        .ia-thread b { color: var(--success); }
+        .ia-templates { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
         .mh-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
         .mh-stat b { display: block; font-size: 16px; }
         .mh-stat span { display: block; font-size: 11.5px; color: var(--text2); margin-top: 2px; line-height: 1.3; }
@@ -2279,6 +2287,32 @@
                     <div id="mhList"></div>
                 </div>
 
+                <!-- ── Inactive mentors ──────────────────────────────── -->
+                <div class="pane" id="pane-inactive-mentors">
+                    <div class="subtabs" data-group="mentors"></div>
+                    <div class="ma-summary" id="iaSummary">Loading…</div>
+                    <div class="ia-bar">
+                        <select id="iaDays" class="form-control" style="width:auto" onchange="loadInactive()" aria-label="Away for at least">
+                            <option value="7">Away 7+ days</option>
+                            <option value="14">Away 14+ days</option>
+                            <option value="30">Away 30+ days</option>
+                        </select>
+                        <input id="iaSearch" class="form-control" style="max-width:220px" placeholder="Search mentor ID" aria-label="Search mentor ID" oninput="renderInactive()">
+                        <label class="ia-check"><input type="checkbox" id="iaMentees" onchange="renderInactive()">Only with active mentees</label>
+                        <span class="ia-grow"></span>
+                        <button class="btn btn-ghost btn-sm" onclick="iaExport('csv')">Export CSV</button>
+                        <button class="btn btn-primary btn-sm" id="iaTgBtn" onclick="iaExport('telegram')">Send report to Telegram</button>
+                    </div>
+                    <div class="toolbar" id="iaFilters" role="group" aria-label="Show">
+                        <button class="mh-chip active" data-f="all" data-label="All" onclick="setIaFilter('all')">All</button>
+                        <button class="mh-chip" data-f="quiet" data-label="Quiet · 7 to 13 days" onclick="setIaFilter('quiet')">Quiet</button>
+                        <button class="mh-chip" data-f="inactive" data-label="Inactive · 14 to 29 days" onclick="setIaFilter('inactive')">Inactive</button>
+                        <button class="mh-chip" data-f="dormant" data-label="Dormant · 30+ days" onclick="setIaFilter('dormant')">Dormant</button>
+                        <button class="mh-chip" data-f="never" data-label="No visit recorded" onclick="setIaFilter('never')">No visit</button>
+                    </div>
+                    <div id="iaList"></div>
+                </div>
+
                 <!-- ── Mentor Control ────────────────────────────────── -->
                 <div class="pane" id="pane-mentor-control">
                     <div class="subtabs" data-group="mentors"></div>
@@ -2818,6 +2852,7 @@
             <div class="modal-title" id="mcActionTitle">Action</div>
             <div class="form-group">
                 <label class="form-label" id="mcActionLabel">Details</label>
+                <div id="mcActionTemplates" class="ia-templates" style="display:none"></div>
                 <textarea id="mcActionText" class="form-control" rows="4"></textarea>
                 <input type="number" id="mcActionNumber" class="form-control" style="display:none" min="0" max="100" />
             </div>
@@ -3063,7 +3098,7 @@
 
         /* ── Tab nav ────────────────────────────────────────────────── */
         const TITLES = {
-            overview: 'Overview', reports: 'Reports', users: 'Users', conversations: 'Conversations', 'live-sessions': 'Live Sessions', 'mentorship-stuck': 'Needs Attention', 'mentorship-analytics': 'Mentorship Analytics', 'mentor-control': 'Mentors', 'mentor-health': 'Mentor Health', applications: 'Mentor Applications',
+            overview: 'Overview', reports: 'Reports', users: 'Users', conversations: 'Conversations', 'live-sessions': 'Live Sessions', 'mentorship-stuck': 'Needs Attention', 'mentorship-analytics': 'Mentorship Analytics', 'mentor-control': 'Mentors', 'mentor-health': 'Mentor Health', 'inactive-mentors': 'Inactive Mentors', applications: 'Mentor Applications',
             messages: 'Message Moderation', tickets: 'Support Requests', topics: 'Counseling Topics',
             'mentorship-requests': 'Mentorship Requests',
             broadcast: 'Broadcast', audit: 'Audit Log'
@@ -3079,7 +3114,7 @@
             activeTab = tab; closeSidebar();
             const loaders = {
                 overview: loadStats, reports: loadReport, users: () => loadUsers(1), conversations: () => loadConversations(1), 'live-sessions': () => switchSessionsView(currentSessionsView), 'mentorship-stuck': loadStuck, 'mentor-health': loadMentorHealth, 'mentorship-analytics': loadMentorshipAnalytics, 'mentor-control': () => { loadMentorControl(1); loadMcStats(); }, applications: () => loadApps(1),
-                messages: () => loadMessages(1), tickets: loadTickets, topics: loadTopics,
+                messages: () => loadMessages(1), tickets: loadTickets, topics: loadTopics, 'inactive-mentors': loadInactive,
                 'mentorship-requests': () => loadMentorshipRequests(1),
                 broadcast: () => { }, audit: () => loadAudit(1)
             };
@@ -4827,7 +4862,7 @@
 
         /* ── Sub-tabs: related screens share one sidebar item ───────── */
         const GROUPS = {
-            mentors: { nav: 'mentor-control', tabs: [['mentor-control', 'Manage'], ['mentor-health', 'Health'], ['topics', 'Topics']] },
+            mentors: { nav: 'mentor-control', tabs: [['mentor-control', 'Manage'], ['mentor-health', 'Health'], ['inactive-mentors', 'Inactive'], ['topics', 'Topics']] },
             mentorships: { nav: 'mentorship', tabs: [['mentorship-stuck', 'Needs attention'], ['mentorship-requests', 'Requests'], ['mentorship-analytics', 'Analytics']] },
             chats: { nav: 'conversations', tabs: [['conversations', 'Conversations'], ['messages', 'Flagged messages']] },
         };
@@ -4932,6 +4967,95 @@
                 document.getElementById('mhList').innerHTML = `<div class="ma-empty">Could not load: ${esc(err.message)}</div>`;
                 toast(err.message, 'error');
             }
+        }
+
+        /* ── Inactive mentors ──────────────────────────────────────────── */
+        let iaData = { items: [], counts: {}, days: 7 }, iaFilter = 'all';
+        const IA_BUCKET = { quiet: ['Quiet', 'var(--warn)'], inactive: ['Inactive', 'var(--danger)'], dormant: ['Dormant', 'var(--text)'], never: ['No visit', 'var(--text2)'] };
+        function iaDate(iso) {
+            const d = new Date(iso);
+            return isNaN(d) ? '' : d.toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        }
+        function setIaFilter(f) {
+            iaFilter = f;
+            document.querySelectorAll('#iaFilters .mh-chip').forEach(c => c.classList.toggle('active', c.dataset.f === f));
+            renderInactive();
+        }
+        async function loadInactive() {
+            const sum = document.getElementById('iaSummary');
+            try {
+                const days = document.getElementById('iaDays').value || '7';
+                iaData = await api(`/api/admin/mentors/inactive?days=${encodeURIComponent(days)}`);
+                renderInactive();
+            } catch (err) {
+                sum.textContent = '';
+                document.getElementById('iaList').innerHTML = `<div class="ma-empty">Could not load: ${esc(err.message)}</div>`;
+                toast(err.message, 'error');
+            }
+        }
+        function renderInactive() {
+            const c = iaData.counts || {};
+            document.querySelectorAll('#iaFilters .mh-chip').forEach(b => {
+                b.textContent = `${b.dataset.label} (${b.dataset.f === 'all' ? (c.all || 0) : (c[b.dataset.f] || 0)})`;
+            });
+            const q = (document.getElementById('iaSearch').value || '').trim().toLowerCase();
+            const withMentees = document.getElementById('iaMentees').checked;
+            const rows = (iaData.items || []).filter(r =>
+                (iaFilter === 'all' || r.bucket === iaFilter) &&
+                (!withMentees || r.active_mentees > 0) &&
+                (!q || String(r.anonymous_id || '').toLowerCase().includes(q)));
+            const total = (iaData.items || []).length;
+            document.getElementById('iaSummary').innerHTML = total
+                ? `<b>${total}</b> ${total === 1 ? 'mentor has' : 'mentors have'} not opened the app in ${iaData.days}+ days (or never). Showing <b>${rows.length}</b>.`
+                : `Every mentor has opened the app in the last ${iaData.days} days.`;
+            document.getElementById('iaList').innerHTML = rows.map(r => {
+                const [label, color] = IA_BUCKET[r.bucket] || IA_BUCKET.quiet;
+                const badge = r.bucket === 'never' ? label : `${label} · ${r.days_inactive} ${r.days_inactive === 1 ? 'day' : 'days'}`;
+                const visit = r.last_active ? `Last visit ${esc(iaDate(r.last_active))}` : 'No visit recorded';
+                const mentees = r.active_mentees ? `${r.active_mentees} active ${r.active_mentees === 1 ? 'mentee' : 'mentees'}` : 'No active mentees';
+                const requests = r.suspended ? 'Suspended' : r.accepting_requests ? 'Requests open' : 'Requests paused';
+                const th = r.thread;
+                const thread = !th ? '' : th.replied
+                    ? '<div class="ia-thread"><b>Mentor replied</b> to your message.</div>'
+                    : '<div class="ia-thread">Message sent. No reply yet.</div>';
+                const open = th && th.replied ? `<button class="btn btn-ghost btn-sm" onclick="showTab('tickets')">Open reply</button>` : '';
+                return `<div class="att-card">
+      <div class="att-top"><div class="att-names">${esc(r.anonymous_id)}</div><div class="mh-pill" style="color:${color};border-color:${color}">${badge}</div></div>
+      <div class="att-line">${visit} · ${mentees} · ${requests}</div>
+      ${thread}
+      <div class="ia-actions">
+        <button class="btn btn-primary btn-sm" onclick="openMcAction('message', ${r.telegram_id})">Message</button>
+        <button class="btn btn-ghost btn-sm" onclick="remindInactive(${r.telegram_id}, this)">Remind</button>
+        ${open}
+      </div>
+    </div>`;
+            }).join('') || '<div class="ma-empty">No mentors here.</div>';
+        }
+        async function remindInactive(id, btn) {
+            btn.disabled = true;
+            try {
+                await api(`/api/admin/mentors/${id}/remind`, { method: 'POST' });
+                toast('Reminder sent on Telegram', 'success');
+            } catch (e) { toast(e.message, 'error'); }
+            btn.disabled = false;
+        }
+        async function iaExport(via) {
+            const days = document.getElementById('iaDays').value || '7';
+            const inTelegram = !!window.Telegram?.WebApp?.initData;
+            try {
+                if (via === 'telegram' || inTelegram) {
+                    await api('/api/admin/mentors/inactive/export/telegram', { method: 'POST', body: { days } });
+                    toast('Sent to your Telegram chat with the bot', 'success');
+                    return;
+                }
+                const blob = await api(`/api/admin/mentors/inactive/export?days=${encodeURIComponent(days)}`);
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = 'holy-inactive-mentors.csv';
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                toast('Download started', 'success');
+            } catch (e) { toast(e.message, 'error'); }
         }
 
         /* ── Mentor Control System ─────────────────────────────────────── */
@@ -5060,6 +5184,7 @@
             textEl.style.display = 'block';
             numEl.style.display = 'none';
             textEl.value = '';
+            document.getElementById('mcActionTemplates').style.display = 'none';
 
             if (type === 'suspend') {
                 document.getElementById('mcActionTitle').textContent = '⚠️ Suspend Mentor';
@@ -5074,11 +5199,20 @@
                 document.getElementById('mcActionSubmitBtn').textContent = 'Save';
             } else if (type === 'message') {
                 document.getElementById('mcActionTitle').textContent = '✉️ Message Mentor';
-                document.getElementById('mcActionLabel').textContent = 'Message (sent on Telegram)';
+                document.getElementById('mcActionLabel').textContent = 'Message (they get it on Telegram and can reply in the app)';
                 document.getElementById('mcActionSubmitBtn').textContent = 'Send';
+                const tpl = document.getElementById('mcActionTemplates');
+                tpl.innerHTML = MC_TEMPLATES.map((t, i) => `<button type="button" class="mh-chip" onclick="useMcTemplate(${i})">${t[0]}</button>`).join('');
+                tpl.style.display = 'flex';
             }
             document.getElementById('mcActionModal').classList.add('open');
         }
+        const MC_TEMPLATES = [
+            ['Gentle check-in', "Hi, we noticed you haven't opened Holy for a while. We hope you are well. Please open the app when you can, or reply here to let us know how you are doing."],
+            ['Mentees waiting', "Hi, we noticed you haven't opened Holy for a while. Some of your mentees are waiting to hear from you. Please open the app when you can, or reply here and tell us if you need a break."],
+            ['Pause notice', "Hi, since we haven't seen you in Holy for some time, we may pause new mentorship requests to you until you are back. Please reply here and let us know if you would like to continue."],
+        ];
+        function useMcTemplate(i) { document.getElementById('mcActionText').value = MC_TEMPLATES[i][1]; }
         function closeMcAction() {
             document.getElementById('mcActionModal').classList.remove('open');
             mcActionType = null; mcActionTargetId = null;
@@ -5107,6 +5241,7 @@
                 }
                 closeMcAction();
                 loadMentorControl(mcPage); loadMcStats();
+                if (activeTab === 'inactive-mentors') loadInactive();
                 if (mcCurrentId === tid) openMcDetail(tid);
             } catch (e) {
                 toast(e.message, 'error');

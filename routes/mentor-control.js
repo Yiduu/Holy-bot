@@ -2,6 +2,7 @@
 
 const express = require('express');
 const { closeAssignment } = require('../utils');
+const { sendAdminThreadMessage } = require('../utils/adminThread');
 const { HTML, card, goldKeyboard } = require('../utils/notifyStyle');
 
 // Localized copy for the Telegram notifications this module sends. Mirrors
@@ -375,13 +376,28 @@ module.exports = function mentorControlRoutes(supabase, requireAuth, requireAdmi
     const { data: user } = await supabase.from('users').select('role').eq('telegram_id', telegram_id).single();
     if (!user || user.role !== 'mentor') return res.status(404).json({ error: 'Mentor not found' });
 
-    const { safeSend, getUserLang } = require('../bot');
-    const lang = await getUserLang(telegram_id);
-    const prefix = MSG.ADMIN_MESSAGE_PREFIX[lang] || MSG.ADMIN_MESSAGE_PREFIX.en;
-    await safeSend(telegram_id, `${prefix}\n\n${message}`);
+    if (message.length > 2000) return res.status(400).json({ error: 'Message is too long (2000 characters at most).' });
 
-    await logAudit(admin_id, 'mentor_direct_message', telegram_id, 'mentor', { message: message.substring(0, 300) });
-    res.json({ success: true });
+    const bot = require('../bot');
+    // The message opens (or continues) a conversation the mentor can answer in the
+    // app. If the conversation cannot be saved, the plain Telegram message still goes out.
+    let thread = null;
+    try {
+      thread = await sendAdminThreadMessage(supabase, { adminId: admin_id, telegramId: telegram_id, message });
+    } catch (e) {
+      console.error('[mentor-control] admin thread failed, sending plain message:', e.message);
+    }
+
+    if (thread) {
+      await bot.notifyUserTicketUpdate(telegram_id, { reply: message, subject: thread.ticket.subject, status: thread.ticket.status, outreach: true });
+    } else {
+      const lang = await bot.getUserLang(telegram_id);
+      const prefix = MSG.ADMIN_MESSAGE_PREFIX[lang] || MSG.ADMIN_MESSAGE_PREFIX.en;
+      await bot.safeSend(telegram_id, `${prefix}\n\n${message}`);
+    }
+
+    await logAudit(admin_id, 'mentor_direct_message', telegram_id, 'mentor', { message: message.substring(0, 300), thread: !!thread });
+    res.json({ success: true, thread: !!thread, ticket_id: thread ? thread.ticket.id : null });
   });
 
   // ==================== FORCE-UNASSIGN ONE MENTEE ====================

@@ -1957,7 +1957,7 @@ async function notifyAdminNewTicket({ telegram_id, subject, category, descriptio
 // Telegram message to the member when the admin answers (or changes the status of) a
 // request. A reply is just "Message from Admin" with the reply itself: no filler
 // sentence, no subject/status rows. A status change without a reply gets one short line.
-async function notifyUserTicketUpdate(telegram_id, { reply, subject, status }) {
+async function notifyUserTicketUpdate(telegram_id, { reply, subject, status, outreach = false }) {
   try {
     const lang = await getUserLang(telegram_id);
     const am = lang === 'am';
@@ -1965,7 +1965,10 @@ async function notifyUserTicketUpdate(telegram_id, { reply, subject, status }) {
     let content;
     if (text) {
       content = {
-        title: am ? 'መልእክት ከአስተዳዳሪ' : 'Message from Admin',
+        // A conversation the admin started with a mentor comes from "Holy counseling admin".
+        title: outreach
+          ? (am ? 'ሆሊ የምክር አስተዳዳሪ' : 'Holy counseling admin')
+          : (am ? 'መልእክት ከአስተዳዳሪ' : 'Message from Admin'),
         quote: text.length > 500 ? text.substring(0, 500) + '…' : text,
       };
     } else {

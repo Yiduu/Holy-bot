@@ -8071,7 +8071,11 @@ async function loadUserTickets() {
         : (tk.last_reply_sender === 'user' ? t('ticket_sender_you') : '');
       const snippet = escapeHtml(tk.last_reply_preview || tk.description || '');
       const preview = who ? `<strong>${who}:</strong> ${snippet}` : snippet;
-      const eyebrow = tk.category ? `<span class="ticket-cat-label">${escapeHtml(tk.category)}</span>` : '';
+      // A conversation the admin started with a mentor reads "Holy counseling admin", not a raw category
+      const fromAdmin = tk.category === 'admin_outreach';
+      const eyebrow = fromAdmin ? `<span class="ticket-cat-label">${escapeHtml(t('ticket_from_admin'))}</span>`
+        : tk.category ? `<span class="ticket-cat-label">${escapeHtml(tk.category)}</span>` : '';
+      const cardTitle = fromAdmin ? t('ticket_admin_outreach_title') : tk.subject;
       const submitted = escapeHtml(t('ticket_submitted', { time: timeAgo(tk.created_at) }));
       const solved = tk.resolved_by === 'user'
         ? `<div class="ticket-resolved-strip">${ticketIcon('check', 14)}<span>${t('ticket_you_solved')}</span></div>`
@@ -8084,7 +8088,7 @@ async function loadUserTickets() {
             <span class="ticket-tile">${ticketIcon(TICKET_STATUS_ICON[status] || 'chat', 20)}</span>
             <div class="ticket-card-heading">
               ${eyebrow}
-              <h4 class="ticket-card-title">${escapeHtml(tk.subject)}</h4>
+              <h4 class="ticket-card-title">${escapeHtml(cardTitle)}</h4>
             </div>
           </div>
           <p class="ticket-card-preview">${preview}</p>
@@ -8176,15 +8180,17 @@ async function loadTicketDetail(ticketId, { quiet = false } = {}) {
     // The request itself opens the conversation: what it is about, then the
     // user's first message as a normal sent bubble. (The old page showed the
     // description twice: once in a card and once as the first bubble.)
-    const category = ticket.category ? `<span class="ticket-cat-label">${escapeHtml(ticket.category)}</span>` : '';
+    const fromAdmin = ticket.category === 'admin_outreach';
+    const category = ticket.category && !fromAdmin ? `<span class="ticket-cat-label">${escapeHtml(ticket.category)}</span>` : '';
     let html = `
       <div class="ticket-req-card">
-        <div class="ticket-req-eyebrow">${ticketIcon('ticket', 13)}<span>${t('ticket_request')}</span></div>
-        <div class="ticket-req-subject">${escapeHtml(ticket.subject)}</div>
+        <div class="ticket-req-eyebrow">${ticketIcon('ticket', 13)}<span>${t(fromAdmin ? 'ticket_from_admin' : 'ticket_request')}</span></div>
+        <div class="ticket-req-subject">${escapeHtml(fromAdmin ? t('ticket_admin_outreach_title') : ticket.subject)}</div>
         <div class="ticket-req-meta">${category}<span>${escapeHtml(t('ticket_submitted', { time: formatDateTime(ticket.created_at) }))}</span></div>
       </div>`;
 
-    const items = [{ content: ticket.description, at: ticket.created_at, sent: true }];
+    // For a conversation the admin started, the first message is the admin's (stored as a reply), not the member's
+    const items = fromAdmin ? [] : [{ content: ticket.description, at: ticket.created_at, sent: true }];
     if (replies.length === 0 && ticket.admin_reply) {
       items.push({ content: ticket.admin_reply, at: ticket.updated_at || ticket.created_at, sent: false });
     }

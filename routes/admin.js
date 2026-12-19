@@ -7,6 +7,7 @@ const { endMenteeSideOnPromotion, closeAssignment } = require('../utils');
 const { summarize } = require('../utils/mentorshipAnalytics');
 const { buildReport, toCsv, sectionTable, exportName, SECTIONS } = require('../utils/reports');
 const { findStuck, mentorHealth, sortByNeed } = require('../utils/mentorshipHealth');
+const { buildInactiveList } = require('../utils/inactiveMentors');
 
 // Broadcast attachments are held in memory just long enough to hand them to
 // Telegram (50 MB is the Bot API upload ceiling).
@@ -232,6 +233,122 @@ module.exports = function adminRoutes(supabase, requireAuth, requireAdmin, io) {
       // "ended_by" may not be migrated yet: fall back to a view without who-left numbers.
       if (/ended_by/i.test(err.message || '')) return res.status(500).json({ error: 'Run migrations/20260929_mentorship_end_reason.sql first.' });
       res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ==================== INACTIVE MENTORS ====================
+  // Mentors who have not opened the bot or app lately, longest away first, with
+  // their last visit, active mentees and the state of any conversation the admin
+  // started with them (so "Mentor replied" shows up right in the list).
+  async function loadInactiveMentors(minDays, now) {
+    const mentors = await pageAll(() => supabase.from('users')
+      .select('telegram_id, anonymous_id, last_active, accepting_requests, mentors(suspended_by_admin)')
+      .eq('role', 'mentor').order('anonymous_id', { ascending: true }));
+    const assignments = await pageAll(() => supabase.from('mentorship_assignments')
+      .select('mentor_id').eq('is_active', true));
+    const threads = await pageAll(() => supabase.from('support_tickets')
+      .select('id, telegram_id, status, last_reply_at, created_at')
+      .eq('category', 'admin_outreach').order('created_at', { ascending: false }));
+
+    // Who spoke last in each conversation (replies come back in chunks to keep the request short).
+    const lastFrom = new Map();
+    const ids = threads.map(t => t.id);
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data } = await supabase.from('ticket_replies')
+        .select('ticket_id, sender_type, created_at').in('ticket_id', ids.slice(i, i + 100))
+        .order('created_at', { ascending: false });
+      for (const r of data || []) if (!lastFrom.has(r.ticket_id)) lastFrom.set(r.ticket_id, r.sender_type);
+    }
+    threads.forEach(t => { t.last_from = lastFrom.get(t.id) || null; });
+
+    return buildInactiveList({ mentors, assignments, threads, now, minDays });
+  }
+
+  function inactiveParams(req) {
+    return { minDays: Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 365) };
+  }
+
+  // GET /api/admin/mentors/inactive?days=7
+  router.get('/mentors/inactive', async (req, res) => {
+    try {
+      const { minDays } = inactiveParams(req);
+      const d = await loadInactiveMentors(minDays, Date.now());
+      res.json({ days: minDays, ...d });
+    } catch (err) {
+      console.error('[admin] inactive mentors failed:', err.message);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  function inactiveCsv(items) {
+    const BUCKET = { quiet: 'Quiet', inactive: 'Inactive', dormant: 'Dormant', never: 'No visit recorded' };
+    const requests = i => (i.suspended ? 'Suspended' : i.accepting_requests ? 'Open' : 'Paused');
+    return '\uFEFF' + toCsv(
+      ['Mentor', 'Last visit (UTC)', 'Days inactive', 'Status', 'Active mentees', 'Requests'],
+      items.map(i => [i.anonymous_id, i.last_active || '', i.days_inactive === null ? '' : i.days_inactive,
+        BUCKET[i.bucket] || i.bucket, i.active_mentees, requests(i)]));
+  }
+
+  // GET /api/admin/mentors/inactive/export?days=7  (spreadsheet-safe CSV, opens Amharic correctly in Excel)
+  router.get('/mentors/inactive/export', async (req, res) => {
+    try {
+      const { minDays } = inactiveParams(req);
+      const { items } = await loadInactiveMentors(minDays, Date.now());
+      await logAudit(req.telegramUser.id, 'inactive_mentors_export', null, 'report', { days: minDays }).catch(() => { });
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="holy-inactive-mentors.csv"');
+      res.send(inactiveCsv(items));
+    } catch (err) {
+      console.error('[admin] inactive mentors export failed:', err.message);
+      res.status(500).json({ error: 'Could not export the list: ' + err.message });
+    }
+  });
+
+  // POST /api/admin/mentors/inactive/export/telegram { days }
+  // The same file, sent to the admin's own Telegram chat (downloads are often blocked in Telegram's browser).
+  router.post('/mentors/inactive/export/telegram', async (req, res) => {
+    try {
+      const minDays = Math.min(Math.max(parseInt(req.body?.days, 10) || 7, 1), 365);
+      const { items } = await loadInactiveMentors(minDays, Date.now());
+      const { bot } = require('../bot');
+      const sent = await bot.sendDocument(req.telegramUser.id, Buffer.from(inactiveCsv(items), 'utf8'),
+        { caption: `Holy Helper: ${items.length} inactive mentor${items.length === 1 ? '' : 's'} (${minDays}+ days)` },
+        { filename: 'holy-inactive-mentors.csv', contentType: 'text/csv' });
+      if (sent && sent.silenced) return res.status(409).json({ error: 'You are logged out of the bot, so it cannot message you. Open the bot and sign in again.' });
+      await logAudit(req.telegramUser.id, 'inactive_mentors_export', null, 'report', { days: minDays, via: 'telegram' }).catch(() => { });
+      res.json({ success: true, count: items.length });
+    } catch (err) {
+      console.error('[admin] inactive mentors send failed:', err.message);
+      res.status(500).json({ error: 'Could not send the file to your Telegram chat. Open the bot once, press Start, and try again.' });
+    }
+  });
+
+  // POST /api/admin/mentors/:id/remind
+  // A gentle bot card ("we miss you"). Once a day per mentor, like the mentorship nudge.
+  router.post('/mentors/:id/remind', async (req, res) => {
+    try {
+      const target = parseInt(req.params.id, 10);
+      if (!Number.isFinite(target)) return res.status(400).json({ error: 'Choose a mentor.' });
+      const { data: user } = await supabase.from('users').select('role').eq('telegram_id', target).maybeSingle();
+      if (!user || user.role !== 'mentor') return res.status(404).json({ error: 'Mentor not found.' });
+
+      const since = new Date(Date.now() - DAY_MS).toISOString();
+      const { data: recent } = await supabase.from('audit_logs').select('id')
+        .eq('action', 'mentor_inactive_remind').eq('target_id', target).gte('created_at', since).limit(1);
+      if (recent && recent.length) return res.status(429).json({ error: 'This mentor was already reminded in the last 24 hours.' });
+
+      const { sendCard, getUserLang } = require('../bot');
+      const am = (await getUserLang(target)) === 'am';
+      await sendCard(target, am
+        ? { icon: '💛', title: 'ናፍቀውናል', body: 'ሆሊን ከከፈቱ ጊዜ ሆኗል። አማካሪዎችዎ እየጠበቁዎት ሊሆን ይችላል።', footer: 'ስላገለገሉ እናመሰግናለን 🙏' }
+        : { icon: '💛', title: 'We miss you', body: 'It has been a while since you opened Holy. Your mentees may be waiting to hear from you.', footer: 'Thank you for serving 🙏' },
+      { label: am ? 'መተግበሪያውን ክፈት' : 'Open App' });
+
+      await logAudit(req.telegramUser.id, 'mentor_inactive_remind', target, 'user', {});
+      res.json({ success: true });
+    } catch (err) {
+      console.error('[admin] inactive remind failed:', err.message);
+      res.status(500).json({ error: 'Could not send the reminder.' });
     }
   });
 
@@ -1076,7 +1193,7 @@ module.exports = function adminRoutes(supabase, requireAuth, requireAdmin, io) {
       // 2. Telegram notification: "Message from Admin" + the reply (see bot.js)
       try {
         const { notifyUserTicketUpdate } = require('../bot');
-        await notifyUserTicketUpdate(ticket.telegram_id, { reply: replyText, subject: ticket.subject, status: updatedStatus });
+        await notifyUserTicketUpdate(ticket.telegram_id, { reply: replyText, subject: ticket.subject, status: updatedStatus, outreach: ticket.category === 'admin_outreach' });
       } catch (botErr) {
         console.error('[admin] Failed to send Telegram notification for ticket update:', botErr.message);
       }
