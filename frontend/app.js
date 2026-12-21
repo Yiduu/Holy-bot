@@ -1627,8 +1627,8 @@ function openRatingModal(mentorId, mentorName, assignmentId, endReason, historyA
       <div class="big-stars" id="ratingBigStars"></div>
       <div class="rating-review">
         <label for="ratingReview">${escapeHtml(t('review_label'))}</label>
-        <textarea id="ratingReview" class="form-control" rows="3" maxlength="300" placeholder="${escapeHtml(t('review_placeholder'))}"></textarea>
-        <div class="review-note">${escapeHtml(t('review_note'))}</div>
+        <textarea id="ratingReview" class="form-control" rows="4" maxlength="300" placeholder="${escapeHtml(t('review_placeholder'))}"></textarea>
+        <div class="review-foot"><span class="review-note">${escapeHtml(t('review_note'))}</span><span class="review-count" id="ratingReviewCount" aria-hidden="true">0/300</span></div>
       </div>
       ${assignmentId ? historyShareRowHTML('ratingKeepHistory') : ''}
       <div class="card-actions" style="display:flex;gap:8px;margin-top:4px;">
@@ -1663,6 +1663,9 @@ function openRatingModal(mentorId, mentorName, assignmentId, endReason, historyA
       }
     });
   }
+  const reviewBox = overlay.querySelector('#ratingReview');
+  const reviewCount = overlay.querySelector('#ratingReviewCount');
+  reviewBox.addEventListener('input', () => { reviewCount.textContent = `${reviewBox.value.length}/300`; });
   overlay.querySelector('#ratingSkipBtn').addEventListener('click', () => skipRating(assignmentId));
   overlay.querySelector('#ratingSubmitBtn').addEventListener('click', () => submitMentorRating(mentorId));
 

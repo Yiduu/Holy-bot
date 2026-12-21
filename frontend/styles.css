@@ -15693,3 +15693,21 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 /* Chat-name profile (the View profile page keeps its own glass colors) */
 :root .pp-tab.active { color: var(--gold-text); border-bottom-width: 3px; }
 :root .pp-title { color: var(--gold-text); }
+
+/* Rating popup: the review box must always be visible and reachable.
+   The old popup was a fixed 320px card that could not scroll, so on a phone
+   (with the keyboard open, or with the end reason and history row showing)
+   the review box and buttons were pushed off-screen. */
+.rating-modal-overlay { align-items: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+.rating-modal { max-width: 360px; margin: auto; }
+.rating-modal .rating-review { margin: 4px 0 12px; padding: 12px; border-radius: 16px; background: rgba(201,168,76,.08); border: 1px solid rgba(201,168,76,.45); }
+.rating-modal .rating-review label { font-size: .85rem; color: var(--gold-text, var(--gold)); margin-bottom: 8px; }
+.rating-modal .rating-review textarea { min-height: 96px; background: var(--bg, #0D0F14); border: 1.5px solid rgba(201,168,76,.6); color: var(--text); font-size: 1rem; line-height: 1.45; }
+.rating-modal .rating-review textarea:focus { border-color: var(--gold); outline: none; box-shadow: 0 0 0 3px rgba(201,168,76,.25); }
+.rating-modal .rating-review textarea::placeholder { color: var(--text2); opacity: 1; }
+.rating-modal .review-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.rating-modal .review-note { margin: 0; color: var(--text2); }
+.rating-modal .review-count { font-size: .72rem; color: var(--text2); white-space: nowrap; }
+[data-theme="light"] .rating-modal .rating-review { background: #FFF8E3; border-color: #C9A84C; }
+[data-theme="light"] .rating-modal .rating-review textarea { background: #fff; color: #1A1714; border-color: #B8923A; }
+[data-theme="light"] .rating-modal .rating-review textarea::placeholder, [data-theme="light"] .rating-modal .review-note, [data-theme="light"] .rating-modal .review-count { color: #5C5648; }
