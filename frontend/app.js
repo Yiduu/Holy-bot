@@ -1535,20 +1535,42 @@ function stopChatPolling() {
     chatPollingInterval = null;
   }
 }
-// ─── Global refresh for requests & sessions (fallback when socket is down) ──
-let refreshTimer = null;
+// ─── Global refresh for requests & sessions (safety net behind the socket) ──
+// Each open app used to make ~4 API calls every 30 s, even when idle or in the
+// background. With many people online that is most of the server's load, so:
+//  - nothing runs while the app is hidden, and one refresh runs when it comes back;
+//  - while the live socket is connected (it pushes every change) it checks every 90 s,
+//    and every 30 s only when the socket is down;
+//  - each phone starts at a random offset so a server restart is not followed by
+//    every client calling at the same second.
+let refreshTimer = null, refreshStartTimer = null, refreshTick = 0;
+
+function runGlobalRefresh() {
+  if (currentPage === 'requests') loadRequests();
+  if (currentPage === 'sessions') loadSessions();
+  updateRequestsBadge();
+  updateSessionsBadge();
+  updateMessageBadge();
+  checkPendingRating();
+}
 
 function startGlobalRefresh() {
-  if (refreshTimer) return;
-  refreshTimer = setInterval(() => {
-    if (currentPage === 'requests') loadRequests();
-    if (currentPage === 'sessions') loadSessions();
-    updateRequestsBadge();
-    updateSessionsBadge();
-    updateMessageBadge();
-    checkPendingRating();
-  }, 30000); // every 30 seconds
+  if (refreshTimer || refreshStartTimer) return;
+  refreshStartTimer = setTimeout(() => {
+    refreshStartTimer = null;
+    refreshTimer = setInterval(() => {
+      if (document.hidden) return;
+      refreshTick++;
+      // Socket up: every 3rd tick (90 s). Socket down: every tick (30 s).
+      if (socket?.connected && refreshTick % 3 !== 0) return;
+      runGlobalRefresh();
+    }, 30000);
+  }, Math.floor(Math.random() * 10000));
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && refreshTimer) runGlobalRefresh();
+});
 
 // ─── Mentor Rating ────────────────────────────────────────────
 let ratingModalOpen = false;
@@ -1709,6 +1731,10 @@ async function submitMentorRating(mentorId) {
 }
 
 function stopGlobalRefresh() {
+  if (refreshStartTimer) {
+    clearTimeout(refreshStartTimer);
+    refreshStartTimer = null;
+  }
   if (refreshTimer) {
     clearInterval(refreshTimer);
     refreshTimer = null;

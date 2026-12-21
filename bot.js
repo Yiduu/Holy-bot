@@ -11,6 +11,7 @@ const { createClient } = require('@supabase/supabase-js');
 const axios = require('axios');
 const { ethiopiaToday, ethiopiaTimeHM, addDays, daysBetween, trailingMissedDays } = require('./utils/goalRules');
 const { makeGoalReminders } = require('./utils/goalReminders');
+const { fetchAll, fetchIn, sendThrottled } = require('./utils/batch');
 const EthCal = require('./frontend/ethiopian-calendar.js'); // Ethiopian calendar + clock for Amharic users (shared with the Mini App)
 const { LONG_DATE, dayLabel, clockLabel, parseSessionTime, slotLabel, ethCalendarKeyboard } = require('./utils/ethiopianTelegram');
 const { setTaskDone: setGoalTaskDone, emitGoal } = require('./utils/goalService');
@@ -3606,13 +3607,20 @@ setInterval(async () => {
   if (now.getMinutes() !== 0) return;
 
   const currentHour = now.getHours();
-  const { data: opted } = await supabase.from('user_settings')
-    .select('telegram_id, language').eq('notify_daily_verse', true).eq('verse_time', currentHour);
+  // Everyone who asked for this hour, not just the first 1,000 rows Supabase returns by default.
+  let opted;
+  try {
+    opted = await fetchAll(() => supabase.from('user_settings')
+      .select('telegram_id, language').eq('notify_daily_verse', true).eq('verse_time', currentHour).order('telegram_id'));
+  } catch (e) { console.error('[Scheduler] Daily verse query failed:', e.message); return; }
   const { data: vs } = await supabase.from('daily_verses').select('*').eq('is_active', true).order('id', { ascending: true });
   const v = vs?.[Math.floor(Date.now() / 86400000) % (vs?.length || 1)];
 
-  if (v && opted?.length) {
-    for (const u of opted) {
+  if (v && opted.length) {
+    // The Amharic translation is the same for everyone: look it up once, not once per person.
+    let amharicLookup;
+    const amharicVerse = () => (amharicLookup ||= Promise.resolve(getAmharicVerse(v.text)).catch(() => null));
+    await sendThrottled(opted, async (u) => {
       const lang = u.language || 'en';
       let text = card({
         icon: '📖',
@@ -3621,12 +3629,12 @@ setInterval(async () => {
         fields: [['📜', lang === 'am' ? 'ጥቅስ' : 'Reference', v.reference]],
       });
       if (lang === 'am') {
-        const amVerse = await getAmharicVerse(v.text);
+        const amVerse = await amharicVerse();
         if (amVerse) text += `\n\n<b>${esc(tSync('am', 'amharic_translation'))}:</b>\n<blockquote>${esc(amVerse)}</blockquote>`;
       }
       text += `\n\n<i>${lang === 'am' ? 'ዛሬ ቃሉ ብርሃን ይሁንልዎ ✨' : 'May the Word light your day ✨'}</i>`;
-      await safeSend(u.telegram_id, text, { ...HTML, reply_markup: goldKeyboard(tSync(lang, 'btn_open_app'), APP_URL) });
-    }
+      return safeSend(u.telegram_id, text, { ...HTML, reply_markup: goldKeyboard(tSync(lang, 'btn_open_app'), APP_URL) });
+    });
   }
 }, 60 * 1000);
 
@@ -3658,39 +3666,37 @@ setInterval(async () => {
 
   const todayStr = now.toISOString().split('T')[0];
 
-  const { data: streaks, error } = await supabase.from('bible_streaks')
-    .select('telegram_id, current_streak, freezes_available, last_read_date')
-    .gt('current_streak', 0)
-    .neq('last_read_date', todayStr);
+  let streaks, settingsRows, userRows;
+  try {
+    streaks = await fetchAll(() => supabase.from('bible_streaks')
+      .select('telegram_id, current_streak, freezes_available, last_read_date')
+      .gt('current_streak', 0)
+      .neq('last_read_date', todayStr)
+      .order('telegram_id'));
+    if (!streaks.length) return;
+    const ids = streaks.map(s => s.telegram_id);
+    [settingsRows, userRows] = await Promise.all([
+      fetchIn(chunk => supabase.from('user_settings').select('telegram_id, notify_streak_reminder, language').in('telegram_id', chunk), ids),
+      fetchIn(chunk => supabase.from('users').select('telegram_id, chat_id').in('telegram_id', chunk), ids),
+    ]);
+  } catch (e) { console.error('[Scheduler] Streak reminder query failed:', e.message); return; }
 
-  if (error) { console.error('[Scheduler] Streak reminder query failed:', error.message); return; }
-  if (!streaks?.length) return;
+  const settingsMap = new Map(settingsRows.map(r => [String(r.telegram_id), r]));
+  const chatIdMap = new Map(userRows.map(r => [String(r.telegram_id), r.chat_id]));
 
-  const ids = streaks.map(s => s.telegram_id);
-  const [{ data: settingsRows }, { data: userRows }] = await Promise.all([
-    supabase.from('user_settings').select('telegram_id, notify_streak_reminder, language').in('telegram_id', ids),
-    supabase.from('users').select('telegram_id, chat_id').in('telegram_id', ids),
-  ]);
-
-  const settingsMap = new Map((settingsRows || []).map(r => [String(r.telegram_id), r]));
-  const chatIdMap = new Map((userRows || []).map(r => [String(r.telegram_id), r.chat_id]));
-
-  let sent = 0;
-  for (const s of streaks) {
-    const settings = settingsMap.get(String(s.telegram_id));
-    if (settings && settings.notify_streak_reminder === false) continue; // opted out
-
-    const lang = settings?.language || 'en';
+  const due = streaks.filter(s => settingsMap.get(String(s.telegram_id))?.notify_streak_reminder !== false); // skip opted out
+  const results = await sendThrottled(due, async (s) => {
+    const lang = settingsMap.get(String(s.telegram_id))?.language || 'en';
     const chatId = chatIdMap.get(String(s.telegram_id)) || s.telegram_id;
     const key = (s.freezes_available || 0) > 0 ? 'streak_reminder_with_freeze' : 'streak_reminder';
-    const ok = await safeSend(chatId, card({
+    return safeSend(chatId, card({
       icon: '🔥',
       title: lang === 'am' ? `የ${s.current_streak} ቀናት ጉዞዎን ይጠብቁ` : `Protect Your ${s.current_streak}-Day Streak`,
       body: tSync(lang, key, { streak: s.current_streak }),
       footer: lang === 'am' ? 'ጥቂት ደቂቃዎች ብቻ ይበቃሉ 📖' : 'Just a few minutes is enough 📖',
     }), { ...HTML, reply_markup: goldKeyboard(tSync(lang, 'btn_open_app'), APP_URL) });
-    if (ok) sent++;
-  }
+  });
+  const sent = results.filter(Boolean).length;
   if (sent) console.log(`[Scheduler] Sent ${sent} streak reminder(s).`);
 }, 60 * 1000);
 
@@ -3717,35 +3723,30 @@ setInterval(async () => {
   const now = getEthiopiaNow();
   if (now.getHours() !== 10 || now.getMinutes() !== 0) return;
 
-  const { data: assignments, error: aErr } = await supabase
-    .from('mentorship_assignments')
-    .select('id, user_id, mentor_id, last_reminder_tier, last_reminder_at, remind_paused')
-    .eq('is_active', true);
-  if (aErr) { console.error('[Scheduler] Inactive-mentee query failed:', aErr.message); return; }
-  if (!assignments?.length) return;
+  let assignments, mentees, settingsRows, mentorFlags;
+  try {
+    assignments = await fetchAll(() => supabase
+      .from('mentorship_assignments')
+      .select('id, user_id, mentor_id, last_reminder_tier, last_reminder_at, remind_paused')
+      .eq('is_active', true).order('id'));
+    if (!assignments.length) return;
+    const menteeIds = [...new Set(assignments.map(a => a.user_id))];
+    const mentorIds = [...new Set(assignments.map(a => a.mentor_id))];
+    mentees = await fetchIn(chunk => supabase.from('users')
+      .select('telegram_id, chat_id, anonymous_id, last_active').in('telegram_id', chunk).eq('is_banned', false), menteeIds);
+    if (!mentees.length) return;
+    settingsRows = await fetchIn(chunk => supabase.from('user_settings')
+      .select('telegram_id, display_name, language').in('telegram_id', chunk), [...menteeIds, ...mentorIds]);
+    mentorFlags = await fetchIn(chunk => supabase.from('users')
+      .select('telegram_id, remind_inactive_mentees').in('telegram_id', chunk), mentorIds);
+  } catch (e) { console.error('[Scheduler] Inactive-mentee query failed:', e.message); return; }
 
-  const menteeIds = [...new Set(assignments.map(a => a.user_id))];
-  const mentorIds = [...new Set(assignments.map(a => a.mentor_id))];
-
-  const { data: mentees, error: uErr } = await supabase
-    .from('users')
-    .select('telegram_id, chat_id, anonymous_id, last_active')
-    .in('telegram_id', menteeIds)
-    .eq('is_banned', false);
-  if (uErr) { console.error('[Scheduler] Inactive-mentee user fetch failed:', uErr.message); return; }
-  if (!mentees?.length) return;
-
-  const { data: settingsRows } = await supabase
-    .from('user_settings')
-    .select('telegram_id, display_name, language')
-    .in('telegram_id', [...menteeIds, ...mentorIds]);
-  const settingsMap = new Map((settingsRows || []).map(r => [String(r.telegram_id), r]));
+  const settingsMap = new Map(settingsRows.map(r => [String(r.telegram_id), r]));
   const menteeMap = new Map(mentees.map(u => [String(u.telegram_id), u]));
-  const { data: mentorFlags } = await supabase
-    .from('users').select('telegram_id, remind_inactive_mentees').in('telegram_id', mentorIds);
-  const remindOff = new Set((mentorFlags || []).filter(m => m.remind_inactive_mentees === false).map(m => String(m.telegram_id)));
+  const remindOff = new Set(mentorFlags.filter(m => m.remind_inactive_mentees === false).map(m => String(m.telegram_id)));
 
-  let sent = 0;
+  // First decide who is due (and clear the ladder for people who are active again), then send in throttled batches.
+  const todo = [];
   for (const a of assignments) {
     const u = menteeMap.get(String(a.user_id));
     if (!u) continue; // banned, or user fetch missed them
@@ -3770,7 +3771,10 @@ setInterval(async () => {
     const intervalElapsed = !a.last_reminder_at
       || (now.getTime() - new Date(a.last_reminder_at).getTime()) >= MENTEE_REMINDER_RESEND_MS;
     if (!tierJustIncreased && !intervalElapsed) continue;
+    todo.push({ a, u, target, targetTier });
+  }
 
+  const results = await sendThrottled(todo, async ({ a, u, target, targetTier }) => {
     const menteeSettings = settingsMap.get(String(a.user_id));
     const mentorSettings = settingsMap.get(String(a.mentor_id));
     const lang = menteeSettings?.language || 'en';
@@ -3791,12 +3795,13 @@ setInterval(async () => {
       body: tSync(lang, target.key, { name, mentor: mentorName }),
     }), { ...HTML, reply_markup: goldKeyboard(am ? 'ወደ ውይይት ተመለስ' : 'Back to Chat', APP_URL) });
     if (ok) {
-      sent++;
       await supabase.from('mentorship_assignments')
         .update({ last_reminder_tier: targetTier, last_reminder_at: now.toISOString() })
         .eq('id', a.id);
     }
-  }
+    return ok;
+  });
+  const sent = results.filter(Boolean).length;
   if (sent) console.log(`[Scheduler] Sent ${sent} tiered inactive-mentee reminder(s).`);
 }, 60 * 1000);
 
@@ -3811,53 +3816,42 @@ setInterval(async () => {
 
   const cutoff = new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [{ data: assignments, error: aErr }, { data: pendingReqs, error: rErr }] = await Promise.all([
-    supabase.from('mentorship_assignments').select('user_id').eq('is_active', true),
-    supabase.from('mentorship_requests').select('user_id').eq('status', 'pending'),
-  ]);
-  if (aErr || rErr) {
-    console.error('[Scheduler] Unmatched-user query failed:', (aErr || rErr)?.message);
-    return;
-  }
+  // Everyone who is matched or has a request waiting is left alone. The old query listed all of
+  // those ids inside the URL of one request, which stops working once a few hundred people are matched,
+  // and read only the first 1,000 matches. Now both lists are read in pages and compared here.
+  let busy, candidates, settingsRows;
+  try {
+    const [assignments, pendingReqs] = await Promise.all([
+      fetchAll(() => supabase.from('mentorship_assignments').select('user_id').eq('is_active', true).order('id')),
+      fetchAll(() => supabase.from('mentorship_requests').select('user_id').eq('status', 'pending').order('id')),
+    ]);
+    busy = new Set([...assignments.map(a => String(a.user_id)), ...pendingReqs.map(r => String(r.user_id))]);
+    candidates = (await fetchAll(() => supabase
+      .from('users')
+      .select('telegram_id, chat_id, anonymous_id, last_active')
+      .eq('role', 'user')
+      .eq('is_banned', false)
+      .lte('last_active', cutoff)
+      .order('telegram_id'))).filter(u => !busy.has(String(u.telegram_id)));
+    if (!candidates.length) return;
+    settingsRows = await fetchIn(chunk => supabase.from('user_settings')
+      .select('telegram_id, display_name, language').in('telegram_id', chunk), candidates.map(u => u.telegram_id));
+  } catch (e) { console.error('[Scheduler] Unmatched-user query failed:', e.message); return; }
 
-  const excludeIds = [...new Set([
-    ...(assignments || []).map(a => a.user_id),
-    ...(pendingReqs || []).map(r => r.user_id),
-  ])];
-
-  let query = supabase
-    .from('users')
-    .select('telegram_id, chat_id, anonymous_id, last_active')
-    .eq('role', 'user')
-    .eq('is_banned', false)
-    .lte('last_active', cutoff);
-  if (excludeIds.length) query = query.not('telegram_id', 'in', `(${excludeIds.join(',')})`);
-
-  const { data: unmatched, error: uErr } = await query;
-  if (uErr) { console.error('[Scheduler] Unmatched-user fetch failed:', uErr.message); return; }
-  if (!unmatched?.length) return;
-
-  const ids = unmatched.map(u => u.telegram_id);
-  const { data: settingsRows } = await supabase
-    .from('user_settings')
-    .select('telegram_id, display_name, language')
-    .in('telegram_id', ids);
-  const settingsMap = new Map((settingsRows || []).map(r => [String(r.telegram_id), r]));
-
-  let sent = 0;
-  for (const u of unmatched) {
+  const settingsMap = new Map(settingsRows.map(r => [String(r.telegram_id), r]));
+  const results = await sendThrottled(candidates, async (u) => {
     const settings = settingsMap.get(String(u.telegram_id));
     const lang = settings?.language || 'en';
     const name = settings?.display_name || u.anonymous_id;
     const chatId = u.chat_id || u.telegram_id;
-    const ok = await safeSend(chatId, card({
+    return safeSend(chatId, card({
       icon: '🤝',
       title: lang === 'am' ? 'አማካሪ እየጠበቀዎት ነው' : 'A Mentor Is Ready for You',
       body: tSync(lang, 'unmatched_mentor_reminder', { name }),
       footer: lang === 'am' ? 'ብቻዎን መጓዝ የለብዎትም 💛' : "You don't have to walk alone 💛",
     }), { ...HTML, reply_markup: goldKeyboard(lang === 'am' ? 'አማካሪ ፈልግ' : 'Find a Mentor', `${APP_URL}?start=mentors`) });
-    if (ok) sent++;
-  }
+  });
+  const sent = results.filter(Boolean).length;
   if (sent) console.log(`[Scheduler] Sent ${sent} unmatched-user reminder(s).`);
 }, 60 * 1000);
 
