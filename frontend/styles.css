@@ -15584,7 +15584,7 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .pp-cta button { width: 100%; height: 52px; border: 0; border-radius: 18px; background: linear-gradient(180deg, #E8C96B, #C9A84C); color: #20180A; font: inherit; font-size: var(--fs-base); font-weight: 900; cursor: pointer; }
 
 /* ─── Mentor profile page: photo covers the top, name over it, simple tabs ─── */
-.mpx-hero .mpx-scrim { background: linear-gradient(180deg, rgba(13, 15, 20, 0) 36%, rgba(13, 15, 20, 0.84) 100%); }
+.mpx-hero .mpx-scrim { background: linear-gradient(180deg, rgba(22, 15, 5, 0) 36%, rgba(22, 15, 5, 0.84) 100%); }
 [data-theme="light"] .mpx-hero.has-photo .mpx-scrim { display: block; }
 .mpx-id { position: absolute; left: 20px; right: 20px; bottom: 52px; z-index: 2; text-align: left; }
 .mpx-hero .mpx-name { color: #FFFDF6; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45); }
@@ -15607,16 +15607,34 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .mpx-sheet .mpx-actions { margin-top: 24px; }
 
 /* ─── Mentor profile page: the photo covers the top and fades into the page; sections are glass ───
-   Cream + gold text like the verse cards, the same in dark and light. :root adds specificity
-   over the older per-theme rules above. The glass is darker in light theme so cream text
-   still reads where the card sits on the cream page below the photo. */
-#page-mentor-profile { --mpx-glass: rgba(13, 15, 20, 0.5); }
-[data-theme="light"] #page-mentor-profile { --mpx-glass: rgba(26, 20, 8, 0.76); }
+   Brand espresso, bronze, gold and champagne: espresso panels in dark theme,
+   champagne panels with espresso text in light theme. :root adds specificity
+   over the older per-theme rules above. */
+#page-mentor-profile {
+  --mpx-glass: rgba(46, 32, 8, 0.66);
+  --mpx-line: rgba(232, 201, 107, 0.28);
+  --mpx-ink: #FFFDF6;
+  --mpx-ink2: rgba(255, 253, 246, 0.8);
+  --mpx-head: #F5DFA0;
+  --mpx-field: rgba(22, 15, 5, 0.65);
+}
+[data-theme="light"] #page-mentor-profile {
+  --mpx-glass: rgba(251, 240, 207, 0.94);
+  --mpx-line: rgba(168, 124, 42, 0.38);
+  --mpx-ink: #20180A;
+  --mpx-ink2: #5C4310;
+  --mpx-head: #6B4A12;
+  --mpx-field: #FFFDF6;
+}
+:root #page-mentor-profile.active { background: linear-gradient(180deg, #160F05 0%, #1D1406 55%, #2E2008 100%); }
+:root[data-theme="light"] #page-mentor-profile.active { background: linear-gradient(180deg, #FFFDF6 0%, #FBF0CF 100%); }
+:root #page-mentor-profile.mpx-scrolled .mp-header { background: #160F05; }
+:root[data-theme="light"] #page-mentor-profile.mpx-scrolled .mp-header { background: #FFFDF6; }
 #mentorProfileBody { position: relative; }
 .mpx-bgwrap { position: absolute; top: 0; left: 0; right: 0; height: max(62vh, 440px); z-index: 0; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%); }
-.mpx-bg { position: absolute; inset: 0; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; padding-top: 16vh; font-size: 150px; font-weight: 900; line-height: 1; color: #E8C96B; background: radial-gradient(70% 45% at 50% 22%, rgba(201, 168, 76, 0.38), transparent 70%), linear-gradient(180deg, #2a2217, #14110b); }
+.mpx-bg { position: absolute; inset: 0; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; padding-top: 16vh; font-size: 150px; font-weight: 900; line-height: 1; color: #E8C96B; background: radial-gradient(70% 45% at 50% 22%, rgba(201, 168, 76, 0.38), transparent 70%), linear-gradient(180deg, #2E2008, #160F05); }
 .mpx-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; display: block; }
-.mpx-bgscrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13, 15, 20, 0.5) 0%, rgba(13, 15, 20, 0) 20%, rgba(13, 15, 20, 0.3) 45%, rgba(13, 15, 20, 0.65) 75%, rgba(13, 15, 20, 0.7) 100%); }
+.mpx-bgscrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22, 15, 5, 0.5) 0%, rgba(22, 15, 5, 0) 20%, rgba(22, 15, 5, 0.3) 45%, rgba(22, 15, 5, 0.65) 75%, rgba(22, 15, 5, 0.7) 100%); }
 
 :root .mpx-hero { position: relative; z-index: 1; aspect-ratio: auto; height: 44vh; min-height: 280px; max-height: none; overflow: visible; background: none; cursor: default; }
 :root .mpx-hero.has-photo { cursor: zoom-in; }
@@ -15625,32 +15643,35 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 :root .mpx-meta { color: #F5DFA0; }
 
 :root .mpx-sheet { position: relative; z-index: 1; margin-top: 0; padding: 0 16px; background: none; border: 0; border-radius: 0; }
-:root .mpx-tabs { margin: 0 0 12px; padding: 4px; gap: 4px; border: 1px solid rgba(255, 253, 246, 0.16); border-radius: 18px; background: var(--mpx-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-:root .mpx-tab { min-height: 44px; margin: 0; border: 0; border-radius: 14px; color: rgba(255, 253, 246, 0.82); }
-:root .mpx-tab.active { color: #F5DFA0; background: rgba(232, 201, 107, 0.2); }
+:root .mpx-tabs { margin: 0 0 12px; padding: 4px; gap: 4px; border: 1px solid var(--mpx-line); border-radius: 999px; background: var(--mpx-glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root .mpx-tab { min-height: 44px; margin: 0; border: 0; border-radius: 999px; color: var(--mpx-ink2); }
+:root .mpx-tab.active { color: #20180A; background: linear-gradient(135deg, #E8C96B, #C9A84C 65%, #A87C2A); }
 :root .mpx-pane { padding-top: 0; }
-:root .mpx-sec { padding: 16px; border-radius: 22px; background: var(--mpx-glass); border: 1px solid rgba(255, 253, 246, 0.16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root .mpx-sec { padding: 16px; border-radius: 22px; background: var(--mpx-glass); border: 1px solid var(--mpx-line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 :root .mpx-sec + .mpx-sec { margin-top: 12px; }
-:root .mpx-h { color: #F5DFA0; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4); }
-:root .mpx-text { color: #FFFDF6; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35); }
-:root .mpx-chip { background: rgba(255, 253, 246, 0.1); border-color: rgba(255, 253, 246, 0.28); color: #FFFDF6; }
-:root .mpx-chip.m { background: rgba(232, 201, 107, 0.24); border-color: rgba(232, 201, 107, 0.7); color: #F5DFA0; }
+:root .mpx-h { color: var(--mpx-head); text-shadow: none; }
+:root .mpx-text { color: var(--mpx-ink); text-shadow: none; }
+:root .mpx-chip { background: transparent; border-color: var(--mpx-line); color: var(--mpx-ink); }
+:root .mpx-chip.m { background: rgba(232, 201, 107, 0.24); border-color: #A87C2A; color: var(--mpx-head); }
 
-:root .mpx-pane .mp-reviews-head { padding: 12px 16px; border-radius: 22px; background: var(--mpx-glass); border: 1px solid rgba(255, 253, 246, 0.16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-:root .mpx-pane .mp-reviews-head h2, :root .mpx-pane .mp-review-who, :root .mpx-pane .mp-review p { color: #FFFDF6; }
-:root .mpx-pane .mp-review, :root .mpx-pane .mp-reviews-empty { background: var(--mpx-glass); border: 1px solid rgba(255, 253, 246, 0.16); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-:root .mpx-pane .mp-review time, :root .mpx-pane .mp-reviews-empty, :root .mpx-pane .rating-review label, :root .mpx-pane .review-note { color: rgba(255, 253, 246, 0.78); }
-:root .mpx-pane .mp-review-stars { color: #E8C96B; }
+:root .mpx-pane .mp-reviews-head { padding: 12px 16px; border-radius: 22px; background: var(--mpx-glass); border: 1px solid var(--mpx-line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root .mpx-pane .mp-reviews-head h2, :root .mpx-pane .mp-review-who, :root .mpx-pane .mp-review p { color: var(--mpx-ink); }
+:root .mpx-pane .mp-review, :root .mpx-pane .mp-reviews-empty { background: var(--mpx-glass); border: 1px solid var(--mpx-line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root .mpx-pane .mp-review time, :root .mpx-pane .mp-reviews-empty, :root .mpx-pane .rating-review label, :root .mpx-pane .review-note { color: var(--mpx-ink2); }
+:root .mpx-pane .mp-review-stars { color: #A87C2A; }
+:root:not([data-theme="light"]) .mpx-pane .mp-review-stars { color: #E8C96B; }
 :root .mpx-pane .mp-review-mine { border-color: rgba(232, 201, 107, 0.6); }
-:root .mpx-pane .form-control { background: rgba(13, 15, 20, 0.55); color: #FFFDF6; border-color: rgba(255, 253, 246, 0.25); }
-:root .mpx-pane .btn-outline, :root .mpx-pane .btn-ghost { color: #FFFDF6; background: var(--mpx-glass); border-color: rgba(255, 253, 246, 0.4); }
+:root .mpx-pane .form-control { background: var(--mpx-field); color: var(--mpx-ink); border-color: var(--mpx-line); }
+:root .mpx-pane .btn-outline, :root .mpx-pane .btn-ghost { color: var(--mpx-head); background: var(--mpx-glass); border-color: #A87C2A; }
 
 :root .mpx-sheet .mpx-actions { margin-top: 16px; }
-:root .mpx-actions .btn-outline, :root .mpx-actions .btn-ghost { color: #FFFDF6; background: var(--mpx-glass); border-color: rgba(255, 253, 246, 0.4); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+:root .mpx-actions .btn { min-height: 52px; border-radius: 999px; }
+:root .mpx-actions .btn-outline, :root .mpx-actions .btn-ghost { color: var(--mpx-head); background: var(--mpx-glass); border-color: #A87C2A; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 
 /* Back / Save sit on the photo as dark glass; once scrolled past it the header uses the normal theme look */
 :root #page-mentor-profile:not(.mpx-scrolled) .mp-header::before { display: block; }
-:root #page-mentor-profile:not(.mpx-scrolled) .mp-header .profile-pill { background: rgba(13, 15, 20, 0.5); color: #F0EDE4; border-color: rgba(255, 255, 255, 0.2); }
+:root #page-mentor-profile:not(.mpx-scrolled) .mp-header .profile-pill { background: rgba(46, 32, 8, 0.72); color: #F5DFA0; border-color: rgba(232, 201, 107, 0.45); }
+:root #page-mentor-profile:not(.mpx-scrolled) .mp-header .profile-pill svg { color: #F5DFA0; }
 :root #page-mentor-profile:not(.mpx-scrolled) .mp-header .mp-save.saved { background: rgba(201, 168, 76, 0.28); border-color: rgba(201, 168, 76, 0.6); }
 
 /* ═══ Brand gold pass ═══
