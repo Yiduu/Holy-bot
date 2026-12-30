@@ -13,13 +13,13 @@
 
 .ha-service { display: flex; gap: 14px; padding: 18px; border-radius: 20px; background: var(--bg2); border: 1px solid var(--border-dim); }
 .ha-service p { color: var(--text2); }
-.ha-icon { flex: none; width: 28px; height: 28px; color: var(--gold); }
+.ha-icon { flex: none; width: 32px; height: 32px; color: var(--gold); }
 [data-theme="light"] .ha-icon { color: #7A5A10; }
 
 /* A cream panel in both themes, so the privacy promise stands out */
 .ha-anon { gap: 16px; padding: 28px 20px; border-radius: 28px; background: #F4F1EA; color: #1A1714; border: 1px solid rgba(122, 90, 16, 0.25); }
 [data-theme="light"] .ha-anon { background: #FFFDF6; }
-.ha-shield { width: 40px; height: 40px; color: #7A5A10; }
+.ha-shield { width: 44px; height: 44px; color: #7A5A10; }
 .ha-anon p { color: #4A453D; }
 .ha-anon ul { padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
 
