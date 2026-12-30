@@ -15780,3 +15780,12 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 :root:not([data-theme="light"]) .mpx-actions .btn-outline:not(.btn-danger),
 :root:not([data-theme="light"]) .mpx-actions .btn-ghost { background: rgba(255, 253, 246, 0.12); border-color: transparent; color: #FFFDF6; }
 :root:not([data-theme="light"]) .mpx-actions .btn-outline svg { color: #FFFDF6; }
+
+/* ─── Profile tabs look like the Browse / Saved switch on Find a Mentor ─── */
+:root .mpx-tabs { padding: 5px; gap: 4px; border-radius: 999px; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25); }
+:root[data-theme="light"] .mpx-tabs { box-shadow: inset 0 2px 6px rgba(30, 25, 15, 0.08); }
+:root .mpx-tab { min-height: 40px; height: 40px; border-radius: 999px; }
+:root .mpx-tab.active, :root[data-theme="light"] .mpx-tab.active {
+  color: #1A1300; font-weight: 700; background: linear-gradient(180deg, #EBCD72, #C9A84C);
+  box-shadow: 0 8px 20px rgba(201, 168, 76, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
