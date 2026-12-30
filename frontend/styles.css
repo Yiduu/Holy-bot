@@ -15766,3 +15766,19 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
   .reveal:not(.is-in) { opacity: 1; translate: none; }
   .reveal.is-in:not(.no-anim) { transition: none; }
 }
+
+/* ─── Light theme bottom menu: champagne bar, espresso active pill (dark theme stays navy) ─── */
+:root[data-theme="light"] .bottom-nav {
+  background: linear-gradient(180deg, rgba(248, 229, 170, 0.96), rgba(239, 211, 133, 0.96));
+  border-color: rgba(168, 124, 42, 0.45);
+  box-shadow: 0 14px 30px -12px rgba(107, 74, 18, 0.45), inset 0 1px 0 rgba(255, 253, 246, 0.8);
+}
+:root[data-theme="light"] .bottom-nav .nav-item { color: #6B4A12; }
+:root[data-theme="light"] .bottom-nav .nav-item.active {
+  color: #F5DFA0;
+  background: linear-gradient(145deg, #2E2008, #160F05);
+  box-shadow: 0 6px 16px -6px rgba(46, 32, 8, 0.55);
+}
+:root[data-theme="light"] .bottom-nav .nav-item.active span:not(.nav-badge) { color: #F5DFA0; }
+:root[data-theme="light"] .bottom-nav .nav-item .nav-badge { background: #20180A; color: #F5DFA0; }
+:root[data-theme="light"] .bottom-nav .nav-item.active .nav-badge { background: #E8C96B; color: #20180A; }
