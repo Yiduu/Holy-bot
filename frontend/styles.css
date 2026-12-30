@@ -15714,7 +15714,7 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 
 /* ─── Nested-tile mentor cards ──────────────────────────────── */
 .mc-card { border: 0; border-radius: 28px; padding: 14px; background: var(--bg2); }
-.mc-card:nth-child(odd) { background: linear-gradient(180deg, #16120B 0%, #4A3409 55%, #8A6214 100%); color: #FFFDF6;
+.mc-card:nth-child(odd) { background: linear-gradient(180deg, #160F05 0%, #2E2008 45%, #6E4C14 100%); color: #FFFDF6;
   --text: #FFFDF6; --text2: #EDE6D4; --text3: #D9D3C3; --gold-light: #F5DFA0; }
 .mc-card .mc-top { align-items: center; }
 .mc-card .mc-name { font-size: var(--fs-lg); }
@@ -15725,12 +15725,12 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .mc-card .mc-footer > * { flex: 1; min-width: 0; margin: 0; }
 .mc-card .mc-quiet { display: flex; }
 .mc-card .mc-view { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0; min-height: 46px;
-  border: 0; border-radius: 999px; background: rgba(14,12,8,.55); color: #FFFDF6; font-size: var(--fs-sm); cursor: pointer; }
+  border: 0; border-radius: 999px; background: rgba(32,24,10,.6); color: #FFFDF6; font-size: var(--fs-sm); cursor: pointer; }
 .mc-card .mc-footer > .btn { min-height: 46px; border-radius: 999px; }
-.mc-card .mc-footer > .btn-primary { background: #FFFDF6; color: #14110A; box-shadow: none; }
+.mc-card .mc-footer > .btn-primary { background: #FFFDF6; color: #20180A; box-shadow: none; }
 [data-theme="light"] .mc-card { background: #FFFFFF; box-shadow: var(--shadow-sm); }
-[data-theme="light"] .mc-card:nth-child(odd) { background: linear-gradient(180deg, #FFFDF6 0%, #F8EBC0 55%, #EFD27A 100%); color: #1A1714;
-  --text: #1A1714; --text2: #3F3A30; --text3: #4F4739; --gold-light: #5A3E0A; }
+[data-theme="light"] .mc-card:nth-child(odd) { background: linear-gradient(180deg, #FBF0CF 0%, #F6DF9E 55%, #E9C874 100%); color: #1A1714;
+  --text: #1A1714; --text2: #3F3A30; --text3: #4F4739; --gold-light: #6B4A12; }
 [data-theme="light"] .mc-panel { background: rgba(122,90,16,.08); }
 [data-theme="light"] .mc-card .mc-view { background: rgba(32,24,10,.1); color: #1A1714; }
 [data-theme="light"] .mc-card .mc-footer > .btn-primary { background: #20180A; color: #FFFDF6; }

@@ -15,11 +15,11 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" media="print" onload="this.media='all'" />
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" /></noscript>
   <link rel="preload" as="image" href="onboarding-counseling.webp?v=4" type="image/webp" />
-  <link rel="stylesheet" href="styles.css?v=6.3" />
+  <link rel="stylesheet" href="styles.css?v=6.4" />
   <link rel="stylesheet" href="home-cards.css?v=1.1" />
   <link rel="stylesheet" href="home-carousel.css?v=1.9" />
-  <link rel="stylesheet" href="home-about.css?v=1.3" />
-  <link rel="stylesheet" href="profile.css?v=1.3" />
+  <link rel="stylesheet" href="home-about.css?v=1.4" />
+  <link rel="stylesheet" href="profile.css?v=1.4" />
   <link rel="stylesheet" href="goals.css?v=2.1" />
   <link rel="stylesheet" href="mentees.css?v=1.1" />
   <link rel="stylesheet" href="chat-list.css?v=1.1" />
@@ -755,6 +755,20 @@
               <div class="ha-tile" data-reveal><h3 data-i18n="ha_g3_title">Journal</h3><p data-i18n="ha_g3_body">Reflect on your walk.</p></div>
               <div class="ha-tile" data-reveal><h3 data-i18n="ha_g4_title">Goals</h3><p data-i18n="ha_g4_body">Set with your mentor.</p></div>
             </div>
+          </section>
+
+          <section class="ha-section ha-panel ha-how mentor-hidden">
+            <div data-reveal><h2 class="ha-title" data-i18n="ha_how_title">How it works</h2></div>
+            <ol class="ha-steps">
+              <li data-reveal><span class="ha-num" aria-hidden="true">1</span><span data-i18n="ha_step1">Choose a nickname and the topics you need help with.</span></li>
+              <li data-reveal><span class="ha-num" aria-hidden="true">2</span><span data-i18n="ha_step2">Read mentor profiles and send a request.</span></li>
+              <li data-reveal><span class="ha-num" aria-hidden="true">3</span><span data-i18n="ha_step3">Once accepted, start talking.</span></li>
+            </ol>
+          </section>
+
+          <section class="ha-section ha-panel ha-gradient ha-cta mentor-hidden" data-reveal>
+            <h2 data-i18n="ha_cta_title">You don't have to walk this alone.</h2>
+            <button type="button" onclick="navigate('mentors')" data-i18n="ha_cta_btn">Find Mentor</button>
           </section>
         </div>
 
@@ -2590,7 +2604,7 @@
   </div>
 
   <script src="ethiopian-calendar.js?v=1.0"></script>
-  <script src="locales.js?v=2.4.9"></script>
+  <script src="locales.js?v=2.5.0"></script>
   <script src="toast.js?v=1.0"></script>
   <script src="app.js?v=6.6"></script>
   <script src="home-carousel.js?v=1.11"></script>

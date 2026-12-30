@@ -1,5 +1,11 @@
 const I18N = {
   en: {
+    "ha_how_title": "How it works",
+    "ha_step1": "Choose a nickname and the topics you need help with.",
+    "ha_step2": "Read mentor profiles and send a request.",
+    "ha_step3": "Once accepted, start talking.",
+    "ha_cta_title": "You don't have to walk this alone.",
+    "ha_cta_btn": "Find Mentor",
     "ha_free_eyebrow": "Free for everyone",
     "ha_free_title": "Help should never have a price tag.",
     "ha_free_body": "Mentorship, sessions and every growth tool in Holy Counseling are free. There is no subscription and nothing to unlock.",
@@ -1064,6 +1070,12 @@ const I18N = {
     "sessions_cleared": "{count} sessions cleared from your history"
   },
   am: {
+    "ha_how_title": "እንዴት ይሠራል",
+    "ha_step1": "ቅጽል ስምና እርዳታ የሚፈልጉባቸውን ርዕሶች ይምረጡ።",
+    "ha_step2": "የአማካሪዎችን መገለጫ አይተው ጥያቄ ይላኩ።",
+    "ha_step3": "ጥያቄዎ ሲቀበል ውይይት ይጀምሩ።",
+    "ha_cta_title": "ይህን መንገድ ብቻዎን መጓዝ የለብዎትም።",
+    "ha_cta_btn": "አማካሪ ፈልግ",
     "ha_free_eyebrow": "ለሁሉም ነፃ",
     "ha_free_title": "እርዳታ በሁኔታዎች ሊገደብ አይገባም።",
     "ha_free_body": "በሆሊ ካውንስሊንግ ውስጥ የምክር ፣ የ ቀጥታ ክፍለ ጊዜዎች እንዲሁም ሁሉም አገልግሎቶች ነፃ ናቸው።",
