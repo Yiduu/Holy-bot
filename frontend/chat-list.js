@@ -7,6 +7,7 @@
   let mentees = [];
   let followOnly = false;
   let query = '';
+  let loading = false;
 
   window.chatListVisible = false;
 
@@ -86,7 +87,9 @@
 
     // Rows
     const list = document.getElementById('chatListRows');
-    if (!rows.length) {
+    if (loading) {
+      list.innerHTML = '<div class="cl-skel" aria-hidden="true"><i></i><span></span></div>'.repeat(5);
+    } else if (!rows.length) {
       list.innerHTML = `<div class="empty-state"><span>${escapeHtml(t('chat_list_none'))}</span></div>`;
     } else {
       list.innerHTML = rows.map(m => {
@@ -108,7 +111,19 @@
     hydrateAvatars(view);
   }
 
-  window.showChatList = function (list) {
+  // Called before the mentee list has been fetched. Returns true if the list is
+  // now on screen (mentors only; mentees go straight to their conversation).
+  window.showChatListEarly = function () {
+    const known = window._menteesList || [];
+    if (known.length) { window.showChatList(known); return true; }
+    // An empty array means the server already said this mentor has no list.
+    if (window._menteesList || typeof currentUser === 'undefined' || currentUser?.role !== 'mentor') return false;
+    window.showChatList([], true);
+    return true;
+  };
+
+  window.showChatList = function (list, isLoading) {
+    loading = !!isLoading;
     mentees = list || [];
     window.chatListVisible = true;
     // No open conversation while the list is showing, so incoming messages are
@@ -135,6 +150,7 @@
     try {
       const res = await apiFetch('/api/users/chat-partner');
       if (res.type !== 'multiple' || !window.chatListVisible) return;
+      loading = false;
       mentees = res.mentees;
       window._menteesList = res.mentees;
       render();
@@ -179,6 +195,17 @@
   };
 
   window.setChatListQuery = function (v) { query = v || ''; render(); };
+
+  // Fetch a mentor's list in the background after start-up, so even the first
+  // tap on Chat is instant.
+  (function warm(tries) {
+    if (typeof currentUser !== 'undefined' && currentUser) {
+      if (currentUser.role !== 'mentor') return;
+      apiFetch('/api/users/chat-partner').then(res => {
+        if (res.type === 'multiple' && !window._menteesList) window._menteesList = res.mentees;
+      }).catch(() => { });
+    } else if (tries < 40) setTimeout(() => warm(tries + 1), 500);
+  })(0);
 
   window.toggleChatListFollowUp = function () {
     followOnly = !followOnly;

@@ -72,3 +72,11 @@
 :root[data-theme="light"] .cl-banner { background: #FBF0CF; border-color: rgba(168, 124, 42, 0.45); color: #6B4A12; }
 :root[data-theme="light"] .cl-icon-btn, :root[data-theme="light"] .cl-search input { background: #FFFDF6; border-color: rgba(168, 124, 42, 0.38); }
 :root[data-theme="light"] .cl-story-ring.unread { border-color: #A87C2A; }
+
+/* Placeholder rows while the mentee list loads the first time. */
+.cl-skel { display: flex; align-items: center; gap: 14px; padding: 11px 20px; }
+.cl-skel i, .cl-skel span { display: block; background: var(--border); animation: clPulse 1.2s ease-in-out infinite; }
+.cl-skel i { width: 50px; height: 50px; flex: none; border-radius: 50%; }
+.cl-skel span { flex: 1; height: 34px; border-radius: 10px; }
+@keyframes clPulse { 50% { opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .cl-skel i, .cl-skel span { animation: none; } }

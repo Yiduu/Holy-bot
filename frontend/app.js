@@ -5813,7 +5813,15 @@ async function loadChat() {
       }
     }
 
+    // A mentor opening the Chat tab sees the list straight away (from memory, or
+    // placeholder rows), not an empty conversation while the server answers.
+    const listFirst = !targetId && !window._chatConvoOpen
+      && typeof showChatListEarly === 'function' && showChatListEarly();
+
     const res = await apiFetch('/api/users/chat-partner');
+    // They already tapped a mentee while this was loading: leave that chat alone.
+    if (listFirst && !window.chatListVisible) return;
+    if (res.type !== 'multiple') window._menteesList = [];
     const partnerWrapper = $('chatPartnerWrapper');
     const backBtn = $('chatBackBtn');
     if (backBtn) backBtn.style.display = 'none';
@@ -5905,6 +5913,11 @@ async function loadChat() {
 
   } catch (e) {
     console.error('[Chat] Error:', e);
+    if (window.chatListVisible) {
+      if (window._menteesList?.length) return;   // keep showing the list we have
+      hideChatList();
+      toggleChatInput(false);
+    }
     $('chatMessages').innerHTML = `<div class="empty-state"><span>${e.message}</span></div>`;
     if (e.message.includes('No active mentorship')) {
       toggleChatInput(false);
