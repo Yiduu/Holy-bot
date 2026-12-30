@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="styles.css?v=6.2" />
   <link rel="stylesheet" href="home-cards.css?v=1.1" />
   <link rel="stylesheet" href="home-carousel.css?v=1.9" />
+  <link rel="stylesheet" href="home-about.css?v=1.0" />
   <link rel="stylesheet" href="profile.css?v=1.2" />
   <link rel="stylesheet" href="goals.css?v=2.1" />
   <link rel="stylesheet" href="mentees.css?v=1.1" />
@@ -704,6 +705,70 @@
           </button>
           </div>
         </nav>
+
+        <!-- About Holy: styles in home-about.css, scroll reveal in home-about.js -->
+        <div class="ha">
+          <section class="ha-section ha-free" data-reveal>
+            <span class="ha-eyebrow" data-i18n="ha_free_eyebrow">Free for everyone</span>
+            <h2 data-i18n="ha_free_title">Help should never have a price tag.</h2>
+            <p data-i18n="ha_free_body">Mentorship, sessions and every growth tool in Holy Counseling are free. There is no subscription and nothing to unlock.</p>
+          </section>
+
+          <section class="ha-section">
+            <div class="ha-heading" data-reveal><h2 data-i18n="ha_services_title">What you get</h2></div>
+            <div class="ha-service" data-reveal>
+              <svg class="ha-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3.5 2.8 3.5 5.5"/></svg>
+              <div><h3 data-i18n="ha_s1_title">1 on 1 mentorship</h3><p data-i18n="ha_s1_body">Choose a mentor by topic, such as anxiety or addiction, and send a request.</p></div>
+            </div>
+            <div class="ha-service" data-reveal>
+              <svg class="ha-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>
+              <div><h3 data-i18n="ha_s2_title">Private chat</h3><p data-i18n="ha_s2_body">Write, send a voice message, or share a photo or file.</p></div>
+            </div>
+            <div class="ha-service" data-reveal>
+              <svg class="ha-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>
+              <div><h3 data-i18n="ha_s3_title">Live sessions</h3><p data-i18n="ha_s3_body">Join 1 on 1 or group sessions and get a reminder before they start.</p></div>
+            </div>
+            <div class="ha-service" data-reveal>
+              <svg class="ha-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              <div><h3 data-i18n="ha_s4_title">Support when stuck</h3><p data-i18n="ha_s4_body">Send a support request to the admin team from inside the app.</p></div>
+            </div>
+          </section>
+
+          <section class="ha-section ha-anon" data-reveal>
+            <svg class="ha-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11"/></svg>
+            <h2 data-i18n="ha_anon_title">Say it without saying who you are.</h2>
+            <p data-i18n="ha_anon_body">You appear under a nickname you choose.</p>
+            <ul>
+              <li data-i18n="ha_anon_1">Mentors don't see your real Telegram name or username unless you share it.</li>
+              <li data-i18n="ha_anon_2">Your data is never sold or used for advertising.</li>
+              <li data-i18n="ha_anon_3">You can ask to delete your account and data at any time.</li>
+            </ul>
+          </section>
+
+          <section class="ha-section">
+            <div class="ha-heading" data-reveal><h2 data-i18n="ha_grow_title">Grow in your faith</h2><p data-i18n="ha_grow_sub">Small steps, taken daily.</p></div>
+            <div class="ha-grid">
+              <div class="ha-tile" data-reveal><h3 data-i18n="ha_g1_title">Daily verse</h3><p data-i18n="ha_g1_body">Start the day with Scripture, in English or Amharic.</p></div>
+              <div class="ha-tile" data-reveal><h3 data-i18n="ha_g2_title">Bible streak</h3><p data-i18n="ha_g2_body">Mark each day you read and watch the habit build.</p></div>
+              <div class="ha-tile" data-reveal><h3 data-i18n="ha_g3_title">Journal</h3><p data-i18n="ha_g3_body">Reflect on your walk and how you are feeling.</p></div>
+              <div class="ha-tile" data-reveal><h3 data-i18n="ha_g4_title">Goals</h3><p data-i18n="ha_g4_body">Work through follow-up goals your mentor sets with you.</p></div>
+            </div>
+          </section>
+
+          <section class="ha-section mentor-hidden">
+            <div class="ha-heading" data-reveal><h2 data-i18n="ha_how_title">How it works</h2></div>
+            <ol class="ha-steps">
+              <li data-reveal><span class="ha-num" aria-hidden="true">1</span><span data-i18n="ha_step1">Choose a nickname and the topics you need help with.</span></li>
+              <li data-reveal><span class="ha-num" aria-hidden="true">2</span><span data-i18n="ha_step2">Read mentor profiles and send a request.</span></li>
+              <li data-reveal><span class="ha-num" aria-hidden="true">3</span><span data-i18n="ha_step3">Once accepted, start talking.</span></li>
+            </ol>
+          </section>
+
+          <section class="ha-section ha-cta mentor-hidden" data-reveal>
+            <h2 data-i18n="ha_cta_title">You don't have to walk this alone.</h2>
+            <button type="button" onclick="navigate('mentors')" data-i18n="ha_cta_btn">Find Mentor</button>
+          </section>
+        </div>
 
       </div>
     </div>
@@ -2537,10 +2602,11 @@
   </div>
 
   <script src="ethiopian-calendar.js?v=1.0"></script>
-  <script src="locales.js?v=2.4.7.1"></script>
+  <script src="locales.js?v=2.4.8"></script>
   <script src="toast.js?v=1.0"></script>
   <script src="app.js?v=6.5"></script>
   <script src="home-carousel.js?v=1.11"></script>
+  <script src="home-about.js?v=1.0"></script>
   <script src="chat-list.js?v=1.0"></script>
   <script src="telegram-native.js?v=1.0"></script>
   <script src="goals.js?v=1.9"></script>
