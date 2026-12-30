@@ -4161,10 +4161,6 @@ const MC_ICON_BOOK = '<svg class="mc-spec-ico" width="16" height="16" viewBox="0
 const MC_ICON_USER = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
 const MC_ICON_CHEV = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
 
-function mentorMatchBadge(n) {
-  return n ? `<div class="mc-match">${t('match_topics', { n })}</div>` : '';
-}
-
 function mentorCardHtml(m) {
   const id = m.telegram_id;
   const name = mentorNameOf(m);
@@ -4174,16 +4170,12 @@ function mentorCardHtml(m) {
   const max = mentorMax(m);
   const pct = max > 0 ? (m.mentee_count || 0) / max : 0;
   const isSaved = savedMentorsSet.has(String(id));
-  const st = mentorStatus(m);
   const halo = renderHaloAvatar(m, name.charAt(0).toUpperCase(), !!m.is_online, isAccepting ? pct : 1, isAccepting);
 
   const spec = (m.user_settings?.specialization || '').trim();
-  const matchHtml = unavailable ? '' : mentorMatchBadge(mentorMatchCount(m));
 
-  // Three zones, one focal point each:
-  //   1. identity   - avatar, NAME (largest), specialization, rating, save
-  //   2. summary    - short bio, availability (+ topic match) as quiet text
-  //   3. actions    - ONE filled button (Request); message / view profile stay quiet
+  // Three zones: identity, a nested panel (rating + bio), and two pill buttons.
+  // Availability and topic matches live on the full profile.
   return `
     <div class="mc-card ${unavailable ? 'muted' : ''}" data-mentor-id="${id}" onclick="mentorCardClick(event, ${id})">
       <div class="mc-top">
@@ -4191,14 +4183,12 @@ function mentorCardHtml(m) {
         <div class="mc-main">
           <div class="mc-name">${escapeHtml(name)}</div>
           ${spec ? `<div class="mc-spec"><span>${escapeHtml(spec)}</span></div>` : ''}
-          ${renderModernRating(m.rating || null, m.rating_count || 0)}
         </div>
         <button class="mc-icon-btn mc-save ${isSaved ? 'saved' : ''}" onclick="toggleSaveMentor(${id})" aria-label="${t('tab_saved')}">${MC_ICON_BOOKMARK(isSaved)}</button>
       </div>
-      <p class="mc-bio">${mentorBioInline(bio)}</p>
-      <div class="mc-meta">
-        <span class="mc-status ${st.cls}">${st.text}</span>
-        ${matchHtml}
+      <div class="mc-panel">
+        ${renderModernRating(m.rating || null, m.rating_count || 0)}
+        <p class="mc-bio">${mentorBioInline(bio)}</p>
       </div>
       <div class="mc-footer">
         <div class="mc-quiet">
