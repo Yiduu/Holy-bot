@@ -63,3 +63,12 @@
 [data-theme="light"] .cl-label { color: #7A5812; }
 [data-theme="light"] .cl-time.unread, [data-theme="light"] .cl-tick.read { color: #A87C2A; }
 [data-theme="light"] .cl-banner { color: #B4412A; }
+
+/* Title and names match the other pages (header size, mentor-card name size). */
+.cl-title { font-size: var(--fs-xl); }
+.cl-name { font-size: var(--fs-lg); }
+/* Light theme: brand gold-brown and champagne. Dark theme colors are unchanged. */
+:root[data-theme="light"] .cl-title, :root[data-theme="light"] .cl-time.unread, :root[data-theme="light"] .cl-tick.read { color: #7A5812; }
+:root[data-theme="light"] .cl-banner { background: #FBF0CF; border-color: rgba(168, 124, 42, 0.45); color: #6B4A12; }
+:root[data-theme="light"] .cl-icon-btn, :root[data-theme="light"] .cl-search input { background: #FFFDF6; border-color: rgba(168, 124, 42, 0.38); }
+:root[data-theme="light"] .cl-story-ring.unread { border-color: #A87C2A; }
