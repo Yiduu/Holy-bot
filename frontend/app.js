@@ -2995,25 +2995,7 @@ window.shareVerse = async function shareVerse() {
   try { await navigator.clipboard.writeText(msg); showToast('Copied', 'success'); } catch (_) { }
 };
 
-// Home header: greet by nickname, with today's date (Ethiopian calendar in Amharic).
-function renderHomeHello() {
-  const hello = $('homeHello');
-  if (!hello) return;
-  const name = currentUser?.nickname;
-  hello.textContent = name ? t('home_hello', { name }) : t('home_hello_plain');
-  $('homeDate').textContent = fmtCalDate(new Date().toISOString(), { weekday: 'short', month: 'short', day: 'numeric' }, 'en-US');
-}
-
-// The long "About" panels are only for people in their first week.
-function toggleHomeAbout() {
-  const created = Date.parse(currentUser?.created_at);
-  const isNew = !created || Date.now() - created < 7 * 24 * 60 * 60 * 1000;
-  document.querySelector('.ha')?.classList.toggle('hidden', !isNew);
-}
-
 window.loadDashboard = async function loadDashboard() {
-  renderHomeHello();
-  toggleHomeAbout();
   window.HomeCarousel?.render();
   try {
     const verse = await apiFetch('/api/auth/verse');
@@ -8512,7 +8494,6 @@ function topicTextMatches(tp, q) {
 }
 
 function applyLanguage() {
-  renderHomeHello();
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
     const translated = t(key);
