@@ -331,7 +331,11 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
         await supabase.from('video_sessions').update({ status, started_at: nowIso() }).eq('id', session.id).eq('status', 'scheduled');
       }
 
-      const names = await displayNames([telegram_id, session.host_id]);
+      // In a 1-on-1 each person is shown the other one's name (nickname or anonymous ID).
+      const peerId = session.is_group ? null
+        : isHost ? participants.find(p => !same(p.telegram_id, session.host_id))?.telegram_id
+        : session.host_id;
+      const names = await displayNames([telegram_id, session.host_id, ...(peerId ? [peerId] : [])]);
       const myName = names.get(String(telegram_id)) || 'Anonymous';
       const hostName = names.get(String(session.host_id)) || 'Your mentor';
 
@@ -373,6 +377,7 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
         scheduled_at: session.scheduled_at,
         status,
         host_name: hostName,
+        peer_name: peerId ? names.get(String(peerId)) || null : null,
         host_present: isHost || hostWasPresent,
         call_mode: external ? 'video' : callModeFor(session),
         server_time: nowIso(),
@@ -438,14 +443,13 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
     }
   });
 
-  // POST /api/sessions/:id/call-mode { mode } — the mentor chooses 'audio' or 'video';
-  // the mentee can only ask for 'video' (e.g. a phone that cannot use the microphone here).
+  // POST /api/sessions/:id/call-mode { mode } — either person in a 1-on-1 can switch
+  // between 'audio' and 'video'; the other phone follows.
   router.post('/:id/call-mode', requireAuth, async (req, res) => {
     try {
       const ctx = await callContext(req, res); if (!ctx) return;
       const mode = req.body?.mode;
       if (mode !== 'audio' && mode !== 'video') return res.status(400).json({ error: 'Unknown call type', code: 'bad_mode' });
-      if (mode === 'audio' && !ctx.isHost) return res.status(403).json({ error: 'Only the host can start an audio call', code: 'host_only' });
       if (mode === 'audio' && String(process.env.CALL_PROVIDER || '').toLowerCase() === 'off') return res.status(400).json({ error: 'Audio calls are turned off', code: 'disabled' });
       callModeOverride.set(String(ctx.session.id), mode);
       if (ctx.peerId) emitToUserRoom(ctx.peerId, 'call_mode_changed', { session_id: ctx.session.id, mode });
