@@ -238,6 +238,7 @@
     window.activeSession = { sessionId: A.sessionId, isModerator: A.isHost, joinData: data, connected: false };
     navigate('video');
     $('callTitle').textContent = data.title || sr('live_session_title', 'Live Session');
+    $('callName').textContent = $('callTitle').textContent;
     toggleShareScreenButtonVisibility(false);
     tg()?.enableClosingConfirmation?.();
     startHeartbeat();
