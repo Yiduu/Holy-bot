@@ -386,48 +386,49 @@
     if (A.lobbyKey === key && $('sessionLobby').firstChild) return;
     A.lobbyKey = key;
 
-    // One calm message, one big button. Everything else lives under "Having trouble?".
-    let tone, headline;
+    // Compact waiting room: who you're waiting for, mic/camera, one Join button.
+    const hostName = !isHost && data.host_name && data.host_name !== 'Your mentor' ? data.host_name : '';
+    const otherHere = isHost ? waiting > 0 : hostPresent;
+    let headline;
     if (isHost) {
-      tone = waiting > 0 ? 'ok' : 'wait';
       headline = waiting > 0 ? sr('n_waiting', '{n} waiting for you', { n: waiting }) : (data.title || sr('live_session_title', 'Live Session'));
     } else if (hostPresent) {
-      tone = 'ok';
-      headline = sr('host_here_title', 'Your mentor is here');
+      headline = hostName ? sr('name_is_here', '{name} is here', { name: hostName }) : sr('host_here_title', 'Your mentor is here');
     } else {
-      tone = 'wait';
-      headline = sr('host_wait_title', 'Waiting for your mentor');
+      headline = hostName ? sr('waiting_for_name', 'Waiting for {name}', { name: hostName }) : sr('host_wait_title', 'Waiting for your mentor');
     }
-    const heroIcon = tone === 'ok'
-      ? '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 12 10 17 19 7"/></svg>'
-      : '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
+    const personIcon = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+    // split on whole characters, so Ethiopic and emoji names keep their first letter intact
+    const otherMark = hostName ? esc(Array.from(hostName.trim())[0] || '').toUpperCase() : personIcon;
 
     const primary = isHost
       ? (canAudio ? sr('start_video_session', 'Start video session') : sr('start', 'Start session'))
       : (hostPresent ? sr('join_now', 'Join now') : sr('join_session', 'Join session'));
     const badge = data.is_group ? sr('group_session_badge', 'Group session')
       : audioMode ? sr('audio_badge', 'Audio call') : sr('1on1_session_badge', '1-on-1 session');
+    const device = (which, on, label) => `<button class="sr-wr-device${on ? ' on' : ''}" onclick="SR.toggle('${which}')" aria-pressed="${on}">${ico(which, !on)}<span>${esc(label)}</span></button>`;
 
     $('sessionLobby').innerHTML = `
-      <div class="sr-card sr-lobby">
-        <div class="sr-eyebrow">${esc(badge)} · ${esc(formatDateTime(data.scheduled_at))}</div>
-        <div class="sr-hero sr-hero--${tone}" aria-hidden="true"><span class="sr-hero-core">${heroIcon}</span></div>
-        <div class="sr-title" role="status" aria-live="polite">${esc(headline)}</div>
-        <div class="sr-toggles">
-          <button class="sr-toggle ${prefs.mic ? 'on' : ''}" onclick="SR.toggle('mic')" aria-pressed="${prefs.mic}">
-            <span class="sr-ico">${ico('mic', !prefs.mic)}</span><span>${prefs.mic ? esc(sr('mic_on', 'Mic on')) : esc(sr('mic_off', 'Mic off'))}</span>
-          </button>
-          ${audioMode ? '' : `<button class="sr-toggle ${prefs.cam ? 'on' : ''}" onclick="SR.toggle('cam')" aria-pressed="${prefs.cam}">
-            <span class="sr-ico">${ico('cam', !prefs.cam)}</span><span>${prefs.cam ? esc(sr('cam_on', 'Camera on')) : esc(sr('cam_off', 'Camera off'))}</span>
-          </button>`}
+      <div class="sr-card sr-wr">
+        <div class="sr-wr-head">
+          <div class="sr-wr-people" aria-hidden="true">
+            <span class="sr-wr-avatar${otherHere ? ' is-here' : ' is-away'}">${otherMark}</span>
+            <span class="sr-wr-avatar is-me">${esc(sr('you', 'You'))}</span>
+          </div>
+          <div class="sr-wr-text" role="status" aria-live="polite">
+            <div class="sr-wr-title">${esc(headline)}</div>
+            <div class="sr-wr-sub">${esc(badge)}, ${esc(formatDateTime(data.scheduled_at))}</div>
+          </div>
         </div>
-        <div class="sr-actions">
-          <button class="btn btn-primary sr-primary" ${canEnter ? '' : 'disabled'} onclick="SR.start()">${esc(primary)}</button>
-          ${canAudio ? `<button class="btn btn-outline sr-secondary" onclick="SR.startAudio()">${esc(sr('start_audio', 'Start audio call'))}</button>` : ''}
-          ${unreliable
-            ? `<button class="btn btn-outline sr-secondary" onclick="SR.external()">${esc(sr('open_browser_rec', 'Open in browser (recommended)'))}</button>`
-            : `<button class="sr-link" onclick="SR.trouble()">${esc(sr('having_trouble', 'Having trouble?'))}</button>`}
+        <div class="sr-wr-devices">
+          ${device('mic', prefs.mic, prefs.mic ? sr('mic_on', 'Mic on') : sr('mic_off', 'Mic off'))}
+          ${audioMode ? '' : device('cam', prefs.cam, prefs.cam ? sr('cam_on', 'Camera on') : sr('cam_off', 'Camera off'))}
         </div>
+        <button class="btn btn-primary sr-primary" ${canEnter ? '' : 'disabled'} onclick="SR.start()">${esc(primary)}</button>
+        ${canAudio ? `<button class="btn btn-outline sr-secondary" onclick="SR.startAudio()">${esc(sr('start_audio', 'Start audio call'))}</button>` : ''}
+        ${unreliable
+          ? `<button class="btn btn-outline sr-secondary" onclick="SR.external()">${esc(sr('open_browser_rec', 'Open in browser (recommended)'))}</button>`
+          : `<button class="sr-link sr-wr-help" onclick="SR.trouble()">${esc(sr('having_trouble', 'Having trouble?'))}</button>`}
       </div>`;
   }
 
