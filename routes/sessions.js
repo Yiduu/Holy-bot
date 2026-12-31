@@ -71,6 +71,21 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
     return names;
   }
 
+  // Adds mentee names to the sessions this user hosts (nobody else gets them).
+  async function addInvitees(sessions, me) {
+    const hosted = sessions.filter(s => s && same(s.host_id, me));
+    if (!hosted.length) return;
+    const { data } = await supabase.from('session_participants')
+      .select('session_id, telegram_id')
+      .in('session_id', hosted.map(s => s.id))
+      .neq('telegram_id', me);
+    const names = await displayNames([...new Set((data || []).map(p => p.telegram_id))]);
+    hosted.forEach(s => {
+      s.invitees = (data || []).filter(p => same(p.session_id, s.id))
+        .map(p => names.get(String(p.telegram_id)) || 'Anonymous');
+    });
+  }
+
   function jitsiTokenFor(roomName, displayName, moderator) {
     if (isPublicJitsi()) return null;
     return generateJitsiJWT(roomName, { displayName, moderator });
@@ -237,6 +252,7 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
       .eq('telegram_id', telegram_id)
       .order('session(scheduled_at)', { ascending: true });
     if (error) return res.status(500).json({ error: error.message });
+    await addInvitees((data || []).map(r => r.session), telegram_id);
     res.json(data || []);
   });
 
@@ -254,6 +270,7 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
       .order('scheduled_at', { ascending: true })
       .limit(20);
     if (error) return res.status(500).json({ error: error.message });
+    await addInvitees(data || [], req.telegramUser.id);
     res.json(data || []);
   });
 

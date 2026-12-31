@@ -15311,7 +15311,7 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .sr-hero-core { width: 84px; height: 84px; border: 2px solid var(--gold); background: rgba(201, 168, 76, .12); }
 .sr-hero--ok { background: radial-gradient(circle, rgba(91, 208, 138, .22), rgba(91, 208, 138, 0) 70%); }
 .sr-hero--ok .sr-hero-core { border-color: #5BD08A; }
-.sr-lobby .sr-title { font-family: var(--font-heading, 'Cinzel', serif); letter-spacing: .02em; }
+.sr-lobby .sr-title { font-family: var(--font-body); }
 .sr-lobby .sr-sub { font-size: var(--fs-sm); }
 .sr-lobby .sr-toggle { border-radius: 999px; min-height: 48px; background: rgba(255, 255, 255, .05); }
 .sr-lobby .sr-toggle.on { background: rgba(201, 168, 76, .16); }
@@ -15355,7 +15355,7 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
   background: linear-gradient(180deg, #181d28, #141720); box-shadow: 0 12px 28px rgba(0, 0, 0, .32); }
 .session-item.sc.is-live { border-color: rgba(201, 168, 76, .6); box-shadow: 0 0 0 1px rgba(201, 168, 76, .25), 0 14px 32px rgba(0, 0, 0, .4); }
 .session-item .session-icon { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--gold); background: rgba(201, 168, 76, .12); }
-.session-item .session-title { font-family: var(--font-heading, 'Cinzel', serif); letter-spacing: .02em; }
+.session-item .session-title { font-family: var(--font-body); }
 .session-item .sc-chip > * { border-radius: 999px; }
 .session-item .btn, .session-item .btn-sm { border-radius: 999px; min-height: 44px; }
 

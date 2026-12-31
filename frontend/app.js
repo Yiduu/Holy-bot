@@ -5472,7 +5472,7 @@ function sessionCardHtml(s, { isGroup, withBrowser, title }) {
         <div class="session-icon">${isGroup ? ICON_GROUP_SVG : ICON_USER_SVG}</div>
         <div class="session-body">
           <div class="session-title">${escapeHtml(title)}</div>
-          <div class="session-sub">${formatDateTime(s.scheduled_at)}</div>
+          <div class="session-sub">${formatDateTime(s.scheduled_at)}${isHost && s.invitees?.length ? `, with <strong>${escapeHtml(s.invitees.join(', '))}</strong>` : ''}</div>
         </div>
         <div class="sc-chip">${p.chip}</div>
       </div>
