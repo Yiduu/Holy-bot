@@ -8,7 +8,7 @@
   --hc-scrim: 32, 20, 6; --hc-scrim-a: 0.55; --hc-scrim-b: 0.88;
   --hc-glass: rgba(22, 15, 5, 0.5); --hc-glass-line: rgba(232, 201, 107, 0.45); --hc-pill-text: #F5DFA0;
   --hc-dot: rgba(255, 253, 246, 0.45); --hc-dot-on: #F0D27A;
-  position: relative; overflow: hidden; margin-bottom: 16px; height: var(--hc-h, 360px); transition: height .5s cubic-bezier(.4, 0, .2, 1); contain: layout paint;
+  position: relative; overflow: hidden; margin-bottom: 16px; height: var(--hc-h, 270px); transition: height .5s cubic-bezier(.4, 0, .2, 1); contain: layout paint;
   border-radius: 28px; border: 1px solid rgba(232, 201, 107, 0.4);
   background: #20180A; color: var(--hc-text);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
@@ -33,34 +33,41 @@
 .hc-slide.is-on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
 .hc-instant .hc-slide { transition: none; }
 
-.hc-art { position: absolute; left: 0; right: 0; top: 0; height: 360px; overflow: hidden; } /* fixed size: the picture never rescales while the card grows */
+.hc-art { position: absolute; left: 0; right: 0; top: 0; height: 270px; overflow: hidden; }
+.hc-slide[data-kind="verse"] .hc-art { height: 100%; } /* follows the card when a long verse makes it grow */
 .hc-art svg { display: block; width: 100%; height: 100%; }
-.hc-art .hc-photo { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+/* The whole picture is shown; a soft copy of it fills the sides */
+.hc-art .hc-photo { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
+.hc-art .hc-photo { width: auto; aspect-ratio: 1; margin: 0 auto; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.hc-art .hc-photo-bg { position: absolute; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); object-fit: cover; filter: blur(18px); }
 /* The verse picture sits higher so the hills fill the top and the words get a calm ground */
-.hc-slide[data-kind="verse"] .hc-art svg { height: calc(100% + 70px); transform: translateY(-70px); }
+.hc-slide[data-kind="verse"] .hc-art svg { height: calc(100% + 90px); transform: translateY(-90px); }
 .hc-scrim {
-  position: absolute; left: 0; right: 0; top: 150px; bottom: 0; pointer-events: none;
+  position: absolute; left: 0; right: 0; top: 84px; bottom: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(var(--hc-scrim), 0) 0%, rgba(var(--hc-scrim), var(--hc-scrim-a)) 34%, rgba(var(--hc-scrim), var(--hc-scrim-b)) 100%);
 }
 
-.hc-body { position: absolute; left: 18px; right: 18px; top: 196px; bottom: 74px; overflow: hidden; text-shadow: var(--hc-shadow); }
-.hc-slide[data-kind="stat"] .hc-body { top: 214px; bottom: auto; }
+/* Picture slides keep more of the picture clear */
+.hc-slide[data-kind="stat"] .hc-scrim { top: 112px; }
+
+.hc-body { position: absolute; left: 16px; right: 16px; top: 128px; bottom: 66px; overflow: hidden; text-shadow: var(--hc-shadow); }
+.hc-slide[data-kind="stat"] .hc-body { top: 160px; bottom: auto; }
 .hc-verse {
-  font-family: var(--font-body); font-size: clamp(16px, 4.8vw, 18px); line-height: 1.36;
+  font-family: var(--font-body); font-size: clamp(15px, 4.2vw, 16px); line-height: 1.35;
   color: var(--hc-text); text-wrap: pretty;
 }
-.hc-am .hc-verse { font-size: clamp(14px, 4.2vw, 16px); line-height: 1.4; }
-.hc-verse.is-long { font-size: 15px; line-height: 1.4; }
-.hc-am .hc-verse.is-long { font-size: 14.5px; }
+.hc-am .hc-verse { font-size: clamp(13.5px, 3.9vw, 15px); line-height: 1.4; }
+.hc-verse.is-long { font-size: 14px; line-height: 1.4; }
+.hc-am .hc-verse.is-long { font-size: 13.5px; }
 .hc-ref { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: var(--fs-sm); font-weight: 700; color: var(--hc-accent); }
 .hc-ref::before { content: ''; width: 32px; height: 3px; border-radius: 2px; background: var(--hc-accent); }
 
 .hc-kicker { font-size: var(--fs-sm); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--hc-accent); }
-.hc-num { margin-top: 0; font-size: 50px; line-height: 1.05; font-weight: 900; color: var(--hc-text); font-variant-numeric: tabular-nums; }
+.hc-num { margin-top: 0; font-size: 40px; line-height: 1.05; font-weight: 900; color: var(--hc-text); font-variant-numeric: tabular-nums; }
 .hc-cap { margin-top: 4px; font-size: var(--fs-base); color: var(--hc-caption); }
 
 /* Top row: label pill (left) and share (right), laid over the picture */
-.hc-top { position: absolute; z-index: 2; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.hc-top { position: absolute; z-index: 2; top: 10px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
 .hc-pill {
   pointer-events: none; padding: 7px 14px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 700;
   background: var(--hc-glass); border: 1px solid var(--hc-glass-line); color: var(--hc-pill-text);
@@ -81,8 +88,8 @@
 .hc-dot::before { content: ''; width: 7px; height: 7px; border-radius: 4px; background: var(--hc-dot); transition: width .3s ease, background .3s ease; }
 .hc-dot.is-on::before { width: 20px; background: var(--hc-dot-on); }
 
-.hc-foot { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 0 14px 14px; }
-.hc .vs-read-btn { min-height: 46px; transition: opacity .3s ease, transform var(--dur-fast) var(--ease-std); }
+.hc-foot { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; padding: 0 12px 12px; }
+.hc .vs-read-btn { min-height: 44px; transition: opacity .3s ease, transform var(--dur-fast) var(--ease-std); }
 .hc:not(.is-verse) .vs-read-btn { opacity: 0; pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -98,5 +105,5 @@
 /* Live slide: illustration (transparent) on a brand-gold field, sitting up and to the right so the number stays clear */
 .hc-wide { position: absolute; inset: 0; background: radial-gradient(circle at 60% 35%, #A8741A 0%, #6B470B 55%, #4A3006 100%); }
 .hc-wide.is-light { background: radial-gradient(circle at 60% 35%, #FFF1C2 0%, #F8D77A 55%, #F1BC4A 100%); }
-.hc-wide-img { position: absolute; top: 34px; right: 14px; width: auto; height: 250px; }
-.hc-members .hc-wide-img { height: auto; width: 76%; right: 12%; transform: none; top: 46px; }
+.hc-wide-img { position: absolute; top: 40px; right: 12px; width: auto; height: 188px; }
+.hc-members .hc-wide-img { height: 150px; right: auto; left: 50%; transform: translateX(-50%); top: 50px; }

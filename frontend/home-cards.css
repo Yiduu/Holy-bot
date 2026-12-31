@@ -87,3 +87,27 @@
 #streakCard .streak-hero-sub { margin: 14px 0 0; font-size: var(--fs-sm); font-weight: 700; color: #20180A; }
 #streakCard .streak-hero-sub:empty { display: none; }
 #streakCard .streak-reminder-nudge { max-width: none; background: rgba(255, 253, 246, 0.7); }
+
+/* Header greeting */
+.home-hello { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.home-hello strong, .home-hello span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.home-hello strong { font-size: 16px; font-weight: 900; color: var(--text); }
+.home-hello span { font-size: 12px; color: var(--text2); }
+
+/* Home headings: sentence case, no dot */
+:root #page-dashboard .section-title { font-size: 17px; letter-spacing: 0; text-transform: none; color: var(--text); }
+:root #page-dashboard .section-title::before { display: none; }
+
+/* Streak card in dark mode */
+:root:not([data-theme="light"]) #streakCard.streak-sunrise { background: linear-gradient(160deg, #160F05 0%, #2E2008 55%, #6E4C14 100%); color: #F5F0E2; }
+:root:not([data-theme="light"]) .ss-art rect { display: none; }
+:root:not([data-theme="light"]) .ss-art circle { opacity: 0.16; }
+:root:not([data-theme="light"]) .ss-art g { fill: #C9A84C; }
+:root:not([data-theme="light"]) #streakCard :is(.streak-hero-number, .streak-hero-unit, .streak-week-label, .streak-hero-sub) { color: #F5F0E2; -webkit-text-fill-color: #F5F0E2; }
+:root:not([data-theme="light"]) #streakCard .streak-week-dot:not(.is-read):not(.is-frozen) { border-color: rgba(232, 201, 107, 0.35); background: rgba(255, 253, 246, 0.08); }
+:root:not([data-theme="light"]) #streakCard .streak-week-dot.is-today:not(.is-read) { border: 2px dashed #E8C96B; }
+:root:not([data-theme="light"]) #streakCard .streak-freeze-badge { color: #20180A; }
+:root:not([data-theme="light"]) #streakCard .streak-reminder-nudge { background: rgba(255, 253, 246, 0.1); color: #F5F0E2; }
+
+/* Small phones: give the greeting the logo's room */
+@media (max-width: 359px) { #page-dashboard .app-header .app-logo { display: none; } }

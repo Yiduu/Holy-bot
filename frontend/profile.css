@@ -100,18 +100,9 @@
 #page-settings .profile-hero { --pf-line: rgba(201, 168, 76, 0.2); --pf-chip: rgba(232, 201, 107, 0.14); --pf-gold: #E8C96B; }
 [data-theme="light"] #page-settings .profile-hero { --pf-line: rgba(150, 120, 40, 0.18); --pf-chip: #F3E9CB; --pf-gold: #7A5812; }
 
-/* Home quick actions as tiles nested in one gradient panel */
-.qa { gap: 8px; padding: 14px; border-radius: 28px; background: linear-gradient(180deg, #160F05 0%, #2E2008 45%, #6E4C14 100%); }
-.qa .qa-grid { gap: 8px; }
-.qa .qa-hero, .qa .qa-tile { border: 0; border-radius: 20px; box-shadow: none; color: #FFFDF6; }
-.qa .qa-hero { background: #160F05; }
-.qa .qa-tile { background: rgba(255,253,246,.14); }
-.qa .pf-title { color: #FFFDF6; }
-.qa .pf-sub { color: #EDE6D4; }
-.qa .qa-go { color: #F5DFA0; }
-[data-theme="light"] .qa { background: linear-gradient(180deg, #FBF0CF 0%, #F6DF9E 55%, #E9C874 100%); }
-[data-theme="light"] .qa .qa-hero { background: #20180A; }
-[data-theme="light"] .qa .qa-tile { background: rgba(255,255,255,.7); color: #1A1714; }
-[data-theme="light"] .qa .qa-tile .pf-title { color: #1A1714; }
-[data-theme="light"] .qa .qa-tile .pf-sub { color: #3F3A30; }
-[data-theme="light"] .qa .qa-tile .qa-go { color: #6B4A12; }
+/* Home quick actions: cards straight on the page */
+.qa, .qa .qa-grid { gap: 10px; }
+.qa .qa-hero { background: #20180A; }
+.qa .qa-hero .pf-title { color: #FFFDF6; }
+.qa .qa-hero .pf-sub { color: #EDE6D4; }
+.qa .qa-tile { border-radius: 20px; }
