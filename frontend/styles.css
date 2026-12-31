@@ -15821,3 +15821,5 @@ button.mpx-photo { cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
 .sr-wr .sr-wr-help { align-self: center; margin: -8px 0 -10px; min-height: 44px; opacity: 1; color: var(--text2); }
 [data-theme="light"] .sr-wr-avatar.is-me { border-color: #FFFDF8; }
 [data-theme="light"] .sr-wr-device.on { background: #FFFDF8; }
+.ac-initial { font-size: 44px; font-weight: 900; line-height: 1; }
+.ac-who { max-width: 100%; padding: 0 20px; overflow-wrap: anywhere; text-align: center; }

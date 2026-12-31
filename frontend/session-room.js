@@ -399,7 +399,8 @@
     }
     const personIcon = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
     // split on whole characters, so Ethiopic and emoji names keep their first letter intact
-    const otherMark = hostName ? esc(Array.from(hostName.trim())[0] || '').toUpperCase() : personIcon;
+    const otherName = data.peer_name || hostName;
+    const otherMark = otherName ? esc((Array.from(otherName.trim())[0] || '').toUpperCase()) : personIcon;
 
     const primary = isHost
       ? (canAudio ? sr('start_video_session', 'Start video session') : sr('start', 'Start session'))
@@ -693,12 +694,22 @@
   // switching is session-wide (the server tells the other phone) so both people
   // always end up in the same kind of call.
   const APPLY_STATUS = { live: 'live', weak: 'weak', reconnecting: 'connecting', connecting: 'connecting' };
+  // The other person's name in a 1-on-1; the role is only a fallback.
+  function peerName() {
+    const d = A.data;
+    if (d.peer_name) return d.peer_name;
+    if (!A.isHost && d.host_name && d.host_name !== 'Your mentor') return d.host_name;
+    return A.isHost ? sr('audio_mentee', 'Your mentee') : sr('audio_mentor', 'Your mentor');
+  }
+  const peerLeftLine = () => sr('peer_left_name', '{name} left the call. You can wait here in case they come back.', { name: peerName() });
   function audioPanel() {
-    const who = A.isHost ? sr('audio_mentee', 'Your mentee') : sr('audio_mentor', 'Your mentor');
+    const who = peerName();
+    const named = A.data.peer_name || (!A.isHost && A.data.host_name !== 'Your mentor' && A.data.host_name);
+    const initial = named ? (Array.from(named.trim())[0] || '').toUpperCase() : '';
     $('jitsiContainer').innerHTML = `
       <div class="ac-panel is-connecting" id="acPanel">
         <div class="ac-rings"><div class="ac-ring ac-ring--out"><div class="ac-ring ac-ring--mid"><div class="ac-avatar" id="acAvatar">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          ${initial ? `<span class="ac-initial" aria-hidden="true">${esc(initial)}</span>` : `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`}
         </div></div></div></div>
         <div class="ac-who">${esc(who)}</div>
         <div class="ac-line" id="acLine" role="status" aria-live="polite">${esc(sr('audio_connecting', 'Connecting…'))}</div>
@@ -729,7 +740,7 @@
         $('acPanel')?.classList.toggle('is-connecting', !live);
         if (live && !A.connected) { A.connected = true; A.startedAt = Date.now(); window.activeSession.connected = true; startTick(); haptic('success'); }
         if (live) A.peerLeft = false;
-        if (A.peerLeft && !live) { setStatus('connecting'); return acLine(A.isHost ? sr('peer_left_mentee', 'Your mentee left the call. You can wait here in case they come back.') : sr('peer_left_mentor', 'Your mentor left the call. Stay here in case they come back.')); }
+        if (A.peerLeft && !live) { setStatus('connecting'); return acLine(peerLeftLine()); }
         if (live) {
           acLine(k === 'weak' ? sr('audio_weak', 'Your internet is slow. The call is saving data to keep your voice clear.') : '',
             k === 'weak' ? [{ label: sr('try_now', 'Try again now'), on: 'SR.audioRetry()' }] : []);
@@ -747,8 +758,8 @@
         A.peerLeft = true; haptic('warning');
         $('acPanel')?.classList.add('is-connecting');
         setStatus('connecting');
-        acLine(A.isHost ? sr('peer_left_mentee', 'Your mentee left the call. You can wait here in case they come back.') : sr('peer_left_mentor', 'Your mentor left the call. Stay here in case they come back.'));
-        showToast(A.isHost ? sr('peer_left_mentee_t', 'Your mentee left the call.') : sr('peer_left_mentor_t', 'Your mentor left the call.'), 'info');
+        acLine(peerLeftLine());
+        showToast(sr('peer_left_name_t', '{name} left the call.', { name: peerName() }), 'info');
       },
       onAutoplayBlocked: () => acLine(sr('audio_tap_hear', 'Tap to hear the call'), [{ label: sr('audio_hear', 'Tap to hear'), primary: true, on: 'SR.audioListen()' }]),
       onFail: (why) => audioFailed(why),
@@ -779,26 +790,43 @@
     try { c.stop(notify); } catch (_) { /* ignore */ }
     $('callStage')?.classList.remove('is-audio');
   }
-  // Mentor (or a follow-the-mentor update) moves the whole session from video to the audio call.
+  // Restart the call in its new type. Mute, camera and the mini window carry over.
+  function restartCall(mode) {
+    const wasMin = !!A.minimized;
+    A.data.call_mode = mode; A.connected = false; A.startedAt = 0; A.peerLeft = false; A.lobbyKey = '';
+    closeSheet();
+    startCall();
+    if (wasMin) setMinimized(true);
+  }
+  function rememberDevices() {
+    if (A.phase !== 'call') return;
+    A.prefs = { ...A.prefs, mic: !A.micMuted, ...(A.audio ? {} : { cam: !A.camMuted }) };
+  }
+  // Tell the server first, so both phones agree. Heartbeats that were already on
+  // their way carry the old type, so modeSeq makes us ignore them.
+  async function tellMode(mode) {
+    const a = A;
+    a.modeSeq = (a.modeSeq || 0) + 1;
+    try { await apiFetch(`/api/sessions/${a.sessionId}/call-mode`, { method: 'POST', body: { mode }, retry: false, timeout: 8000 }); return true; }
+    catch (_) { return false; }
+    finally { a.modeSeq++; }
+  }
+  // Moves the whole session from video to the audio call. `tell` = we are the one who asked.
   async function switchToAudio(tell) {
     if (!A || A.data.call_mode === 'audio' || !window.HolyAudioCall || !window.RTCPeerConnection) return;
     const sid = A.sessionId;
-    if (tell) {
-      try { await apiFetch(`/api/sessions/${sid}/call-mode`, { method: 'POST', body: { mode: 'audio' }, retry: false, timeout: 8000 }); }
-      catch (_) { return showToast(sr('audio_pick_fail', 'Could not start the audio call. Try again, or start the video session.'), 'error'); }
-    }
+    if (tell && !(await tellMode('audio'))) return showToast(sr('switch_fail', 'Could not switch the call. Check your connection and try again.'), 'error');
     if (!A || A.sessionId !== sid) return;
+    rememberDevices();
     A.phase = 'lobby';                       // first, so Jitsi's "left" event is ignored
     clearTimeout(connectTimer); connectTimer = null;
     try { A.api?.dispose(); } catch (_) { /* ignore */ }
     A.api = null; window.jitsiApi = null;
     const c = $('jitsiContainer'); if (c) c.innerHTML = '';
-    A.data.call_mode = 'audio'; A.connected = false; A.startedAt = 0; A.peerLeft = false; A.lobbyKey = '';
-    closeSheet();
     showToast(sr('video_to_audio', 'Switched to the audio call.'), 'info');
-    startCall();
+    restartCall('audio');
   }
-  // The mentor's choice (or a "use video" switch) arrived from the server or a heartbeat.
+  // The other person's choice arrived from the server or a heartbeat.
   function followMode(mode) {
     if (!A || A.data.call_mode === mode || (mode !== 'audio' && mode !== 'video')) return;
     if (A.phase === 'call') { if (mode === 'video') switchToVideo(false); else switchToAudio(false); return; }
@@ -809,12 +837,15 @@
   async function switchToVideo(tell) {
     if (!A || A.data.call_mode !== 'audio') return;
     const sid = A.sessionId;
-    if (tell) { try { await apiFetch(`/api/sessions/${sid}/call-mode`, { method: 'POST', body: { mode: 'video' }, retry: false, timeout: 8000 }); } catch (_) { /* heartbeat tells the other phone */ } }
+    if (tell && !(await tellMode('video'))) return showToast(sr('switch_fail', 'Could not switch the call. Check your connection and try again.'), 'error');
     if (!A || A.sessionId !== sid) return;
+    rememberDevices();
+    // Someone else asked for video: never turn this person's camera on for them.
+    if (!tell) A.prefs = { ...A.prefs, cam: false };
     stopAudio(false);
-    A.data.call_mode = 'video'; A.connected = false; A.startedAt = 0; A.phase = 'lobby'; A.lobbyKey = '';
+    A.phase = 'lobby';
     showToast(sr('audio_to_video', 'Switched to the video call.'), 'info');
-    startCall();
+    restartCall('video');
   }
 
   // ── call controls ──────────────────────────────────────────────────────────
@@ -867,7 +898,7 @@
     if (A.isHost) items.push({ label: sr('mute_all', 'Mute everyone'), onClick: () => { cmd('muteEveryone'); showToast(sr('muted_all', 'Everyone has been muted.'), 'success'); } });
     if (isTouchDevice()) items.unshift({ label: sr('flip_camera', 'Flip camera'), onClick: () => window.SR.flip() });
     if (A.isHost) items.unshift({ label: A.sharing ? sr('stop_share', 'Stop sharing') : sr('share_screen', 'Share screen'), onClick: () => window.toggleScreenShare() });
-    if (A.isHost && !A.data.is_group && window.HolyAudioCall && window.RTCPeerConnection) items.push({ label: sr('switch_audio', 'Switch to audio call'), onClick: () => switchToAudio(true) });
+    if (!A.data.is_group && window.HolyAudioCall && window.RTCPeerConnection) items.push({ label: sr('switch_audio', 'Switch to audio call'), onClick: () => switchToAudio(true) });
     items.push({ label: sr('having_trouble', 'Having trouble?'), onClick: troubleSheet });
     sheet({ title: sr('more', 'More'), actions: items.map(i => ({ ...i, kind: 'ghost' })) });
   }
@@ -988,10 +1019,11 @@
     const tick = async () => {
       if (!A) return;
       try {
+        const seq = A.modeSeq;
         const st = await apiFetch(`/api/sessions/${A.sessionId}/heartbeat`, { method: 'POST', body: hostCamBody(true), retry: false, timeout: 8000 });
         if (!A) return;
         if (st.ended) return remoteEnded('ended');
-        if (st.call_mode) followMode(st.call_mode);
+        if (st.call_mode && seq === A.modeSeq) followMode(st.call_mode);
         const was = A.hostPresent;
         A.hostPresent = !!st.host_present || A.isHost;
         A.presentCount = st.present_count || 1;

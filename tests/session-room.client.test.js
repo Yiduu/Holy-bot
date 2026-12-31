@@ -5,7 +5,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ok = n => console.log('  ✓', n);
 
 function boot({ isHost, api }) {
-  const dom = new JSDOM(`<body><div id="page-video"><h2 id="callTitle"></h2><button id="shareScreenBtn" class="hidden"></button>
+  const dom = new JSDOM(`<body><div id="page-video"><h2 id="callTitle"></h2><b id="callName"></b><button id="shareScreenBtn" class="hidden"></button>
     <div id="sessionLobby" class="hidden"></div><div id="callStage" class="hidden"><span id="callDot"></span><span id="callState"></span><span id="callPeers"></span><span id="callTimer"></span><div id="callBanner" class="hidden"></div><div id="jitsiContainer"></div><button id="ctlMic" class="ctl"><span class="ctl-ico"></span><span class="ctl-lbl">Mic</span></button><button id="ctlCam" class="ctl"><span class="ctl-ico"></span><span class="ctl-lbl">Camera</span></button><button id="ctlFlip" class="ctl"><span class="ctl-ico"></span><span class="ctl-lbl">Flip</span></button><button id="ctlChat" class="ctl"><span class="ctl-ico"></span><span class="ctl-lbl">Chat</span></button><button id="ctlMore" class="ctl"><span class="ctl-ico"></span><span class="ctl-lbl">More</span></button><button id="ctlShare" class="ctl hidden"><span class="ctl-ico"></span><span class="ctl-lbl">Share</span></button></div></div></body>`,
     { runScripts: 'outside-only', url: 'https://app.test/' });
   const w = dom.window; const log = { nav: [], toasts: [], calls: [], jitsi: [], loadSessions: 0, closeConfirm: [] };
@@ -36,7 +36,7 @@ const base = (o = {}) => ({ session_id: 's1', room_name: 'holy-x', room_password
   await w.joinSession('s1'); await sleep(30);
   assert.deepEqual(log.nav, ['video']); assert.ok(log.closeConfirm.includes(1)); ok('mentee: navigates to video page + enables close-confirmation');
   let lobby = w.$('sessionLobby'); assert.ok(!lobby.classList.contains('hidden'));
-  assert.ok(lobby.textContent.includes('Waiting for your mentor')); ok('mentee: lobby says waiting for the mentor');
+  assert.ok(lobby.textContent.includes('Waiting for Shepherd_1')); ok('mentee: lobby says waiting for the mentor');
   assert.ok(lobby.querySelector('.sr-primary').disabled); ok('mentee: Join button disabled until host is present');
   assert.ok(lobby.textContent.includes('Camera off')); ok('mentee: camera defaults OFF (anonymity-first), mic on');
   w.SR.toggle('cam'); assert.ok(w.$('sessionLobby').textContent.includes('Camera on')); assert.equal(JSON.parse(w.localStorage.getItem('holy_call_prefs')).cam, true); ok('toggle works and persists');
