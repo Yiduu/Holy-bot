@@ -2,22 +2,22 @@
    Brand colours only. Type sizes use the shared --fs-* scale (styles.css). */
 
 .qa, .pf-header, .pf-stats, .pf-week, .pf-list, .pf-group, .pf-group-title, .pf-avatar {
-  --pf-line: rgba(201, 168, 76, 0.2);
-  --pf-card: #171920;
-  --pf-text: #F0EDE4;
-  --pf-muted: #A8A49A;
-  --pf-gold: #E8C96B;
-  --pf-chip: rgba(232, 201, 107, 0.14);
+  --pf-line: rgba(201,168,76, 0.2);
+  --pf-card: #1C2030;
+  --pf-text: #ECEAE0;
+  --pf-muted: #9C9D9D;
+  --pf-gold: #C9A84C;
+  --pf-chip: rgba(201,168,76, 0.14);
   --pf-shadow: none;
 }
 [data-theme="light"] :is(.qa, .pf-header, .pf-stats, .pf-week, .pf-list, .pf-group, .pf-group-title, .pf-avatar) {
-  --pf-line: rgba(150, 120, 40, 0.18);
-  --pf-card: #FFFFFF;
-  --pf-text: #1A1714;
-  --pf-muted: #5F5A52;
-  --pf-gold: #7A5812;
-  --pf-chip: #F3E9CB;
-  --pf-shadow: 0 6px 18px rgba(62, 42, 10, 0.07);
+  --pf-line: rgba(201,168,76, 0.18);
+  --pf-card: #F8F7F2;
+  --pf-text: #1C2030;
+  --pf-muted: #51535C;
+  --pf-gold: #705A14;
+  --pf-chip: #DAC996;
+  --pf-shadow: 0 6px 18px rgba(28,32,48, 0.07);
 }
 
 .pf-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -26,23 +26,23 @@
 
 .pf-dot { flex: none; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .pf-dot svg { width: 23px; height: 23px; }
-.tone-bronze { background: #7A5818; color: #FFFDF6; }
-.tone-gold { background: #E8C96B; color: #20180A; }
-.tone-dark { background: #20180A; color: #E8C96B; border: 1px solid rgba(232, 201, 107, 0.4); }
+.tone-bronze { background: #705A14; color: #F8F7F2; }
+.tone-gold { background: #C9A84C; color: #1C2030; }
+.tone-dark { background: #1C2030; color: #C9A84C; border: 1px solid rgba(201,168,76, 0.4); }
 
 /* Quick actions */
 .qa { display: flex; flex-direction: column; gap: 12px; }
 .qa-hero, .qa-tile, button.pf-row, .pf-round, .pf-edit { font-family: var(--font-body); cursor: pointer; }
 .qa-hero {
   display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 16px; text-align: left;
-  border: 1px solid rgba(232, 201, 107, 0.35); border-radius: 26px; background: #20180A; color: #FFFDF6;
+  border: 1px solid rgba(201,168,76, 0.35); border-radius: 26px; background: #1C2030; color: #F8F7F2;
   box-shadow: 0 14px 28px rgba(0, 0, 0, 0.22);
 }
 .qa-hero .pf-title { font-size: var(--fs-lg); }
-.qa-hero .pf-sub { font-size: var(--fs-sm); color: #E9DFC4; }
-.qa-hero-icon { flex: none; width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #E8C96B, #C9A84C); color: #20180A; }
+.qa-hero .pf-sub { font-size: var(--fs-sm); color: #DAC996; }
+.qa-hero-icon { flex: none; width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #C9A84C, #C9A84C); color: #1C2030; }
 .qa-hero-icon svg { width: 30px; height: 30px; }
-.qa-hero-go { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 253, 246, 0.12); border: 1px solid rgba(255, 253, 246, 0.28); }
+.qa-hero-go { flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(248,247,242, 0.12); border: 1px solid rgba(248,247,242, 0.28); }
 .qa-hero-go svg { width: 20px; height: 20px; }
 
 /* auto-fit: a mentor sees only Live, which then takes the full width */
@@ -63,7 +63,7 @@
 .pf-round svg { width: 22px; height: 22px; }
 
 .pf-avatar { position: relative; }
-.pf-edit { position: absolute; right: -10px; bottom: -6px; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid var(--pf-card); background: #20180A; color: #E8C96B; z-index: 2; }
+.pf-edit { position: absolute; right: -10px; bottom: -6px; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid var(--pf-card); background: #1C2030; color: #C9A84C; z-index: 2; }
 .pf-edit svg { width: 18px; height: 18px; }
 
 .pf-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
@@ -77,7 +77,7 @@
 .pf-day strong { font-size: var(--fs-base); font-weight: 900; }
 .pf-day.is-read { border-color: transparent; background: var(--pf-chip); color: var(--pf-gold); }
 .pf-day.is-today { outline: 2px solid #C9A84C; outline-offset: 1px; }
-.pf-day.is-today.is-read { background: #C9A84C; color: #20180A; }
+.pf-day.is-today.is-read { background: #C9A84C; color: #1C2030; }
 
 /* Rows */
 .pf-list { display: flex; flex-direction: column; gap: 10px; }
@@ -97,12 +97,12 @@
 #page-settings .profile-hero .avatar-preview-wrap.pf-avatar { background: var(--pf-card); border: 1px solid var(--pf-line); box-shadow: var(--pf-shadow); }
 #page-settings .profile-hero .profile-hero-name { text-shadow: none; }
 #page-settings .profile-hero .profile-pills .profile-role-pill { display: inline-flex; align-items: center; justify-content: center; height: 28px; padding: 0 14px !important; line-height: 28px; font-size: var(--fs-2xs); font-weight: 900; letter-spacing: 0.08em; border: 0; background: var(--pf-chip); color: var(--pf-gold); box-shadow: none; cursor: default; }
-#page-settings .profile-hero { --pf-line: rgba(201, 168, 76, 0.2); --pf-chip: rgba(232, 201, 107, 0.14); --pf-gold: #E8C96B; }
-[data-theme="light"] #page-settings .profile-hero { --pf-line: rgba(150, 120, 40, 0.18); --pf-chip: #F3E9CB; --pf-gold: #7A5812; }
+#page-settings .profile-hero { --pf-line: rgba(201,168,76, 0.2); --pf-chip: rgba(201,168,76, 0.14); --pf-gold: #C9A84C; }
+[data-theme="light"] #page-settings .profile-hero { --pf-line: rgba(201,168,76, 0.18); --pf-chip: #DAC996; --pf-gold: #705A14; }
 
 /* Home quick actions: cards straight on the page */
 .qa, .qa .qa-grid { gap: 10px; }
-.qa .qa-hero { background: #20180A; }
-.qa .qa-hero .pf-title { color: #FFFDF6; }
-.qa .qa-hero .pf-sub { color: #EDE6D4; }
+.qa .qa-hero { background: #1C2030; }
+.qa .qa-hero .pf-title { color: #F8F7F2; }
+.qa .qa-hero .pf-sub { color: #ECEAE0; }
 .qa .qa-tile { border-radius: 20px; }

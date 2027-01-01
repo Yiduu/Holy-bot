@@ -22,10 +22,10 @@
   let cur = null;                                         // the form currently mirrored
 
   function colours(tone) {
-    if (tone === 'danger') return { color: '#E05C5C', text_color: '#FFFFFF' };
+    if (tone === 'danger') return { color: '#E5736B', text_color: '#F8F7F2' };
     let gold = '';
     try { gold = getComputedStyle(document.documentElement).getPropertyValue('--gold').trim(); } catch { }
-    return { color: gold || '#C9A84C', text_color: '#20180A' };
+    return { color: gold || '#C9A84C', text_color: '#1C2030' };
   }
 
   function release() {

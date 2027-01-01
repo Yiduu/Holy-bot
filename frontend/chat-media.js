@@ -1209,7 +1209,7 @@ function cmDrawRecWave(progressPct) {
   recent.forEach((p, i) => {
     const bh = Math.max(2 * dpr, Math.min(h, p * 2.4 * h));
     const x = w - (recent.length - i) * (bw + gap);
-    g.fillStyle = (playedCount >= 0 && i >= playedCount) ? 'rgba(201, 168, 76, 0.35)' : gold;
+    g.fillStyle = (playedCount >= 0 && i >= playedCount) ? 'rgba(201,168,76, 0.35)' : gold;
     g.fillRect(x, (h - bh) / 2, bw, bh);
   });
 }

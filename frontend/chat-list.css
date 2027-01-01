@@ -26,12 +26,12 @@
 .cl-story-ring { position: relative; width: 62px; height: 62px; border-radius: 50%; border: 2px solid rgba(255,255,255,.14); padding: 3px; box-sizing: border-box; }
 .cl-story-ring.unread { border-color: var(--gold-light); }
 .cl-story-ring .mentor-avatar { width: 100%; height: 100%; font-size: var(--fs-lg); }
-.cl-dot { position: absolute; right: -1px; bottom: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--success, #6FCF97); border: 3px solid var(--bg, #0D0F14); }
+.cl-dot { position: absolute; right: -1px; bottom: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--success, var(--accent)); border: 3px solid var(--bg, #1C2030); }
 .cl-story-name { font-size: var(--fs-xs); max-width: 62px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .cl-banner {
   margin: 0 16px; padding: 12px 16px; border-radius: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: rgba(224,92,92,.1); border: 1px solid rgba(224,92,92,.35); color: #F0A58E;
+  background: rgba(163,54,48, .1); border: 1px solid rgba(163,54,48, .35); color: var(--danger);
 }
 .cl-banner span { font-size: var(--fs-sm); font-weight: 900; }
 .cl-banner button { min-height: 44px; padding: 0 6px; background: none; border: 0; color: inherit; font: inherit; font-size: var(--fs-sm); font-weight: 900; text-decoration: underline; cursor: pointer; }
@@ -40,7 +40,7 @@
   width: 100%; display: flex; align-items: center; gap: 14px; padding: 11px 20px; background: none; border: 0;
   color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
-.cl-row:active { background: rgba(232,201,107,.06); }
+.cl-row:active { background: rgba(201,168,76, .06); }
 .cl-row .mentor-avatar { width: 50px; height: 50px; flex: 0 0 50px; font-size: var(--fs-lg); }
 .cl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .cl-top, .cl-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -50,7 +50,7 @@
 .cl-preview { font-size: var(--fs-sm); color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cl-badge {
   flex: none; min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px;
-  background: linear-gradient(145deg, #E8C96B, #C9A84C); color: #1a1200; font-size: var(--fs-xs); font-weight: 900;
+  background: linear-gradient(145deg, #C9A84C, #C9A84C); color: #1C2030; font-size: var(--fs-xs); font-weight: 900;
   display: flex; align-items: center; justify-content: center;
 }
 .cl-tick { flex: none; color: var(--text2); }
@@ -59,19 +59,19 @@
 /* Back arrow in the conversation header (mentors with several mentees) */
 .chat-back-btn { flex: none; }
 
-[data-theme="light"] .cl-title { color: #1A1714; }
-[data-theme="light"] .cl-label { color: #7A5812; }
-[data-theme="light"] .cl-time.unread, [data-theme="light"] .cl-tick.read { color: #A87C2A; }
-[data-theme="light"] .cl-banner { color: #B4412A; }
+[data-theme="light"] .cl-title { color: #1C2030; }
+[data-theme="light"] .cl-label { color: #705A14; }
+[data-theme="light"] .cl-time.unread, [data-theme="light"] .cl-tick.read { color: #705A14; }
+[data-theme="light"] .cl-banner { color: var(--danger); }
 
 /* Title and names match the other pages (header size, mentor-card name size). */
 .cl-title { font-size: var(--fs-xl); }
 .cl-name { font-size: var(--fs-lg); }
 /* Light theme: brand gold-brown and champagne. Dark theme colors are unchanged. */
-:root[data-theme="light"] .cl-title, :root[data-theme="light"] .cl-time.unread, :root[data-theme="light"] .cl-tick.read { color: #7A5812; }
-:root[data-theme="light"] .cl-banner { background: #FBF0CF; border-color: rgba(168, 124, 42, 0.45); color: #6B4A12; }
-:root[data-theme="light"] .cl-icon-btn, :root[data-theme="light"] .cl-search input { background: #FFFDF6; border-color: rgba(168, 124, 42, 0.38); }
-:root[data-theme="light"] .cl-story-ring.unread { border-color: #A87C2A; }
+:root[data-theme="light"] .cl-title, :root[data-theme="light"] .cl-time.unread, :root[data-theme="light"] .cl-tick.read { color: #705A14; }
+:root[data-theme="light"] .cl-banner { background: #ECEAE0; border-color: rgba(201,168,76, 0.45); color: #705A14; }
+:root[data-theme="light"] .cl-icon-btn, :root[data-theme="light"] .cl-search input { background: #F8F7F2; border-color: rgba(201,168,76, 0.38); }
+:root[data-theme="light"] .cl-story-ring.unread { border-color: #C9A84C; }
 
 /* Placeholder rows while the mentee list loads the first time. */
 .cl-skel { display: flex; align-items: center; gap: 14px; padding: 11px 20px; }

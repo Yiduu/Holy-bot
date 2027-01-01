@@ -1186,7 +1186,7 @@ const THEME_ICON_SUN = '<svg xmlns="http://www.w3.org/2000/svg" width="16" heigh
 const THEME_ICON_MOON = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.4A8.4 8.4 0 1 1 9.6 3.5a6.8 6.8 0 0 0 10.9 10.9z"/></svg>';
 // Background colours must match --bg in styles.css. Also pushed to Telegram so
 // its own header/bottom bars change with the theme instead of staying dark.
-const THEME_BG = { dark: '#0D0F14', light: '#F4F1EA' };
+const THEME_BG = { dark: '#1C2030', light: '#ECEAE0' };
 
 // A theme counts as the user's own choice once they have used the toggle (or had
 // picked light before auto-follow existed). Until then the app follows Telegram.
@@ -1392,7 +1392,7 @@ async function init() {
     } else {
       currentUser = data.user;
       if (currentUser.is_banned) {
-        document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#E05C5C;font-family:inherit;font-size:var(--fs-lg);">Account suspended.<br><br>Contact support.</div>';
+        document.body.innerHTML = '<div style="padding:40px;text-align:center;color:#E5736B;font-family:inherit;font-size:var(--fs-lg);">Account suspended.<br><br>Contact support.</div>';
         return;
       }
       startApp();
@@ -1428,9 +1428,9 @@ function showConnectionError(err) {
   const msg = err?.status === 401
     ? 'Session expired. Please close and reopen the app.'
     : 'Could not reach the server.';
-  ls.innerHTML = `<div style="padding:32px;text-align:center;color:#D4AF37;font-family:inherit">
+  ls.innerHTML = `<div style="padding:32px;text-align:center;color:#C9A84C;font-family:inherit">
     <p style="margin-bottom:20px">${msg}</p>
-    <button onclick="location.reload()" style="padding:12px 28px;border-radius:12px;border:1px solid #D4AF37;background:transparent;color:#D4AF37;font-family:inherit">Try again</button>
+    <button onclick="location.reload()" style="padding:12px 28px;border-radius:12px;border:1px solid #C9A84C;background:transparent;color:#C9A84C;font-family:inherit">Try again</button>
   </div>`;
 }
 
@@ -1596,7 +1596,7 @@ function renderStars(rating, count, size = 11) {
     } else if (i === full && half) {
       svgs += `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="url(#ratingHalfGrad)"><path d="M12 .587l3.668 7.568 8.332 1.151-6.064 5.828 1.48 8.279-7.416-4.045-7.416 4.045 1.48-8.279-6.064-5.828 8.332-1.151z"/></svg>`;
     } else {
-      svgs += `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#867F76" stroke-width="1.5"><path d="M12 .587l3.668 7.568 8.332 1.151-6.064 5.828 1.48 8.279-7.416-4.045-7.416 4.045 1.48-8.279-6.064-5.828 8.332-1.151z"/></svg>`;
+      svgs += `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="#78797E" stroke-width="1.5"><path d="M12 .587l3.668 7.568 8.332 1.151-6.064 5.828 1.48 8.279-7.416-4.045-7.416 4.045 1.48-8.279-6.064-5.828 8.332-1.151z"/></svg>`;
     }
   }
   if (!count) {
@@ -1614,7 +1614,7 @@ function openRatingModal(mentorId, mentorName, assignmentId, endReason, historyA
   overlay.innerHTML = `
     <svg width="0" height="0" style="position:absolute">
       <defs><linearGradient id="ratingHalfGrad" x1="0" x2="1" y1="0" y2="0">
-        <stop offset="50%" stop-color="#C9A84C"/><stop offset="50%" stop-color="#2A2E3A"/>
+        <stop offset="50%" stop-color="#C9A84C"/><stop offset="50%" stop-color="#1C2030"/>
       </linearGradient></defs>
     </svg>
     <div class="rating-modal">
@@ -1633,7 +1633,7 @@ function openRatingModal(mentorId, mentorName, assignmentId, endReason, historyA
       ${assignmentId ? historyShareRowHTML('ratingKeepHistory') : ''}
       <div class="card-actions" style="display:flex;gap:8px;margin-top:4px;">
         <button class="btn btn-outline btn-sm flex-1" id="ratingSkipBtn">${t('btn_skip') || 'Skip'}</button>
-        <button class="btn btn-sm flex-1" id="ratingSubmitBtn" style="background:var(--gold);color:#1a1408;border-color:var(--gold);opacity:0.5;pointer-events:none;">${t('btn_submit') || 'Submit rating'}</button>
+        <button class="btn btn-sm flex-1" id="ratingSubmitBtn" style="background:var(--gold);color:#1C2030;border-color:var(--gold);opacity:0.5;pointer-events:none;">${t('btn_submit') || 'Submit rating'}</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -1673,7 +1673,7 @@ function openRatingModal(mentorId, mentorName, assignmentId, endReason, historyA
   const paintStars = (n) => {
     starsWrap.innerHTML = [1, 2, 3, 4, 5].map(i => `
       <svg width="30" height="30" viewBox="0 0 24 24" data-star="${i}"
-        fill="${i <= n ? '#C9A84C' : 'none'}" stroke="${i <= n ? 'none' : '#867F76'}" stroke-width="1.5">
+        fill="${i <= n ? '#C9A84C' : 'none'}" stroke="${i <= n ? 'none' : '#78797E'}" stroke-width="1.5">
         <path d="M12 .587l3.668 7.568 8.332 1.151-6.064 5.828 1.48 8.279-7.416-4.045-7.416 4.045 1.48-8.279-6.064-5.828 8.332-1.151z"/>
       </svg>`).join('');
     starsWrap.querySelectorAll('svg').forEach(svg => {
@@ -3169,7 +3169,7 @@ function triggerStreakCelebration(cardEl) {
   const originX = rect.left + rect.width / 2;
   const originY = rect.top + rect.height / 3;
 
-  const colors = ['#FFE896', '#F5D37B', '#C9A84C', '#FFFFFF', '#E2B94A', '#FFA500'];
+  const colors = ['#DAC996', '#DAC996', '#C9A84C', '#F8F7F2', '#C9A84C', '#C9A84C'];
   const symbols = ['★', '✦', '✧', '●', '■'];
   const particles = [];
   const particleCount = 42;
@@ -3218,7 +3218,7 @@ function triggerStreakCelebration(cardEl) {
         ctx.font = `bold ${p.size}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(201, 168, 76, 0.8)';
+        ctx.shadowColor = 'rgba(201,168,76, 0.8)';
         ctx.shadowBlur = 8;
         ctx.fillText(p.symbol, 0, 0);
         ctx.restore();
@@ -4014,7 +4014,7 @@ function renderModernRating(rating, count) {
   const r = Math.round(rating);
   let svgs = '';
   for (let n = 1; n <= 5; n++) {
-    const fill = n <= r ? 'var(--gold-light, #F0D9A6)' : 'rgba(255,255,255,0.14)';
+    const fill = n <= r ? 'var(--gold-light, #DAC996)' : 'rgba(255,255,255,0.14)';
     svgs += `<svg width="12" height="12" viewBox="0 0 24 24" fill="${fill}" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
   }
   // One horizontal line: stars, score, review count. Never wraps (the count
@@ -7972,7 +7972,7 @@ function paintEndToApplyStars(n) {
   wrap.innerHTML = [1, 2, 3, 4, 5].map(i => `
     <svg width="30" height="30" viewBox="0 0 24 24" data-star="${i}" role="radio"
       aria-checked="${i === n}" aria-label="${i}"
-      fill="${i <= n ? '#C9A84C' : 'none'}" stroke="${i <= n ? 'none' : '#867F76'}" stroke-width="1.5"
+      fill="${i <= n ? '#C9A84C' : 'none'}" stroke="${i <= n ? 'none' : '#78797E'}" stroke-width="1.5"
       style="cursor:pointer">
       <path d="M12 .587l3.668 7.568 8.332 1.151-6.064 5.828 1.48 8.279-7.416-4.045-7.416 4.045 1.48-8.279-6.064-5.828 8.332-1.151z"/>
     </svg>`).join('');

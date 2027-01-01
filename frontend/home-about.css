@@ -6,41 +6,41 @@
 .ha p, .ha li { font-size: var(--fs-sm); line-height: 1.55; }
 .ha-section { margin-top: 12px; display: flex; flex-direction: column; gap: 12px; }
 .ha-panel { border-radius: 28px; padding: 14px; background: var(--bg2); }
-[data-theme="light"] .ha-panel { background: #FFFFFF; box-shadow: var(--shadow-sm); }
+[data-theme="light"] .ha-panel { background: #F8F7F2; box-shadow: var(--shadow-sm); }
 .ha-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ha-tile { border-radius: 20px; padding: 14px; min-width: 0; overflow-wrap: anywhere; }
 
 .ha-free { padding: 24px 18px; gap: 10px; }
 .ha-free p { color: var(--text2); }
-.ha-pill { align-self: flex-start; padding: 5px 10px; border-radius: 999px; background: #E8C96B; color: #20180A; font-size: var(--fs-xs); font-weight: 700; }
+.ha-pill { align-self: flex-start; padding: 5px 10px; border-radius: 999px; background: #C9A84C; color: #1C2030; font-size: var(--fs-xs); font-weight: 700; }
 
-.ha-gradient, [data-theme="light"] .ha-gradient { background: linear-gradient(180deg, #160F05 0%, #2E2008 45%, #6E4C14 100%); color: #FFFDF6; }
-.ha-services .ha-tile { background: rgba(255, 253, 246, 0.14); min-height: 180px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
-[data-theme="light"] .ha-gradient { background: linear-gradient(180deg, #FBF0CF 0%, #F6DF9E 55%, #E9C874 100%); color: #1A1714; }
+.ha-gradient, [data-theme="light"] .ha-gradient { background: linear-gradient(180deg, #1C2030 0%, #1C2030 45%, #705A14 100%); color: #F8F7F2; }
+.ha-services .ha-tile { background: rgba(248,247,242, 0.14); min-height: 180px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+[data-theme="light"] .ha-gradient { background: linear-gradient(180deg, #ECEAE0 0%, #DAC996 55%, #C9A84C 100%); color: #1C2030; }
 [data-theme="light"] .ha-services .ha-tile { background: rgba(255, 255, 255, 0.7); }
 .ha-icon { flex: none; width: 32px; height: 32px; }
 
-.ha-anon, [data-theme="light"] .ha-anon { padding: 22px 18px; background: #FFFDF6; color: #20180A; }
-[data-theme="light"] .ha-anon { border: 1px solid rgba(122, 90, 16, 0.25); }
-.ha-shield { width: 40px; height: 40px; color: #7A5A10; }
-.ha-anon p { color: #4A453D; }
+.ha-anon, [data-theme="light"] .ha-anon { padding: 22px 18px; background: #F8F7F2; color: #1C2030; }
+[data-theme="light"] .ha-anon { border: 1px solid rgba(112,90,20, 0.25); }
+.ha-shield { width: 40px; height: 40px; color: #705A14; }
+.ha-anon p { color: #3B3E4A; }
 .ha-anon ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
-.ha-anon li { padding: 7px 12px; border-radius: 999px; background: #FBF0CF; font-size: var(--fs-xs); font-weight: 700; }
+.ha-anon li { padding: 7px 12px; border-radius: 999px; background: #ECEAE0; font-size: var(--fs-xs); font-weight: 700; }
 
 .ha-grow > div > p { color: var(--text2); margin: 2px 4px 0; }
 .ha-grow .ha-tile { background: var(--bg3); }
 .ha-grow .ha-tile h3 { color: var(--gold-light); }
 .ha-grow .ha-tile p { color: var(--text2); }
-[data-theme="light"] .ha-grow .ha-tile { background: #F4F1EA; }
-[data-theme="light"] .ha-grow .ha-tile h3 { color: #6B4A12; }
+[data-theme="light"] .ha-grow .ha-tile { background: #ECEAE0; }
+[data-theme="light"] .ha-grow .ha-tile h3 { color: #705A14; }
 
 .ha-how .ha-steps { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .ha-how .ha-steps li { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 20px; background: var(--bg3); }
-[data-theme="light"] .ha-how .ha-steps li { background: #F4F1EA; }
-.ha-num { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; background: var(--gold); color: #20180A; }
+[data-theme="light"] .ha-how .ha-steps li { background: #ECEAE0; }
+.ha-num { flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; background: var(--gold); color: #1C2030; }
 .ha-cta { text-align: center; padding: 28px 18px; }
-.ha-cta button { min-height: 48px; border: 0; border-radius: 999px; background: #FFFDF6; color: #20180A; font-family: var(--font-body); font-size: var(--fs-base); font-weight: 900; cursor: pointer; }
-[data-theme="light"] .ha-cta button { background: #20180A; color: #FFFDF6; }
+.ha-cta button { min-height: 48px; border: 0; border-radius: 999px; background: #F8F7F2; color: #1C2030; font-family: var(--font-body); font-size: var(--fs-base); font-weight: 900; cursor: pointer; }
+[data-theme="light"] .ha-cta button { background: #1C2030; color: #F8F7F2; }
 
 /* Fade-and-rise. Only hidden once home-about.js has added .ha-animate, so the
    text is never stuck invisible if the script or IntersectionObserver is missing. */

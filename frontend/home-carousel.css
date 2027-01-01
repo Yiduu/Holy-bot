@@ -3,24 +3,24 @@
    (espresso in dark mode, cream in light mode) so the scene shows behind it.
    Sizes use the shared --fs-* scale from styles.css. */
 .hc {
-  --hc-text: #FFFDF6; --hc-accent: #F0D27A; --hc-caption: #F6E8C0;
-  --hc-shadow: 0 1px 10px rgba(22, 15, 5, 0.6);
+  --hc-text: #F8F7F2; --hc-accent: #C9A84C; --hc-caption: #DAC996;
+  --hc-shadow: 0 1px 10px rgba(28,32,48, 0.6);
   --hc-scrim: 32, 20, 6; --hc-scrim-a: 0.55; --hc-scrim-b: 0.88;
-  --hc-glass: rgba(22, 15, 5, 0.5); --hc-glass-line: rgba(232, 201, 107, 0.45); --hc-pill-text: #F5DFA0;
-  --hc-dot: rgba(255, 253, 246, 0.45); --hc-dot-on: #F0D27A;
+  --hc-glass: rgba(28,32,48, 0.5); --hc-glass-line: rgba(201,168,76, 0.45); --hc-pill-text: #DAC996;
+  --hc-dot: rgba(248,247,242, 0.45); --hc-dot-on: #C9A84C;
   position: relative; overflow: hidden; margin-bottom: 16px; height: var(--hc-h, 270px); transition: height .5s cubic-bezier(.4, 0, .2, 1); contain: layout paint;
-  border-radius: 28px; border: 1px solid rgba(232, 201, 107, 0.4);
-  background: #20180A; color: var(--hc-text);
+  border-radius: 28px; border: 1px solid rgba(201,168,76, 0.4);
+  background: #1C2030; color: var(--hc-text);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
 }
 [data-theme="light"] .hc {
-  --hc-text: #20180A; --hc-accent: #7A5A10; --hc-caption: #4A3A18;
+  --hc-text: #1C2030; --hc-accent: #705A14; --hc-caption: #1C2030;
   --hc-shadow: none;
   --hc-scrim: 255, 250, 235; --hc-scrim-a: 0.8; --hc-scrim-b: 0.97;
-  --hc-glass: rgba(251, 244, 225, 0.72); --hc-glass-line: rgba(122, 90, 16, 0.4); --hc-pill-text: #5A3E0A;
-  --hc-dot: rgba(32, 24, 10, 0.35); --hc-dot-on: #5A3E0A;
-  background: #FBF4E1; border-color: rgba(122, 90, 16, 0.4);
-  box-shadow: 0 14px 30px rgba(62, 42, 10, 0.28);
+  --hc-glass: rgba(236,234,224, 0.72); --hc-glass-line: rgba(112,90,20, 0.4); --hc-pill-text: #1C2030;
+  --hc-dot: rgba(28,32,48, 0.35); --hc-dot-on: #1C2030;
+  background: #ECEAE0; border-color: rgba(112,90,20, 0.4);
+  box-shadow: 0 14px 30px rgba(28,32,48, 0.28);
 }
 
 .hc-stage { position: absolute; inset: 0; }
@@ -103,7 +103,7 @@
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*) { animation: none; } }
 
 /* Live slide: illustration (transparent) on a brand-gold field, sitting up and to the right so the number stays clear */
-.hc-wide { position: absolute; inset: 0; background: radial-gradient(circle at 60% 35%, #A8741A 0%, #6B470B 55%, #4A3006 100%); }
-.hc-wide.is-light { background: radial-gradient(circle at 60% 35%, #FFF1C2 0%, #F8D77A 55%, #F1BC4A 100%); }
+.hc-wide { position: absolute; inset: 0; background: radial-gradient(circle at 60% 35%, #C9A84C 0%, #705A14 55%, #1C2030 100%); }
+.hc-wide.is-light { background: radial-gradient(circle at 60% 35%, #ECEAE0 0%, #DAC996 55%, #C9A84C 100%); }
 .hc-wide-img { position: absolute; top: 40px; right: 12px; width: auto; height: 188px; }
 .hc-members .hc-wide-img { height: 150px; right: auto; left: 50%; transform: translateX(-50%); top: 50px; }

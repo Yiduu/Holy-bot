@@ -1,12 +1,12 @@
 /* In-session (call) screen. Loaded after styles.css; follows the app's light and dark theme.
    Selectors use #callStage, not #page-video, so they still apply if the stage is moved. */
 #callStage {
-  --cs-bg: #0D0F14; --cs-card: #141720; --cs-sub: #1C2030; --cs-line: #2A2F42;
-  --cs-ink: #F0EDE4; --cs-muted: #A8A49A; --cs-warn: #F0AA3C;
+  --cs-bg: #1C2030; --cs-card: #22273A; --cs-sub: #1C2030; --cs-line: #2C303E;
+  --cs-ink: #ECEAE0; --cs-muted: #9C9D9D; --cs-warn: #C9A84C;
 }
 :root[data-theme="light"] #callStage {
-  --cs-bg: #F4F1EA; --cs-card: #FFFFFF; --cs-sub: #ECEAE0; --cs-line: #E0DDD2;
-  --cs-ink: #1A1714; --cs-muted: #5A5650; --cs-warn: #7A4B00;
+  --cs-bg: #ECEAE0; --cs-card: #F8F7F2; --cs-sub: #ECEAE0; --cs-line: #D7D6CE;
+  --cs-ink: #1C2030; --cs-muted: #4D4F59; --cs-warn: #705A14;
 }
 #callStage.in-call { background: var(--cs-bg); color: var(--cs-ink); }
 
@@ -25,10 +25,10 @@
 #callStage.is-audio:not(.is-min) #jitsiContainer { background: var(--cs-card); border: 3px solid var(--gold); }
 #callStage .ac-panel { color: var(--cs-ink); }
 #callStage .ac-line { color: var(--cs-muted); }
-#callStage .ac-avatar { background: #E8C96B; border-color: var(--gold); color: #20180A; }
-:root[data-theme="light"] #callStage .ac-meter { color: #2F7A4D; }
-#callStage.is-min .ac-panel { color: #F0EDE4; }
-#callStage.is-min.is-audio #jitsiContainer { background: #0D0F14; border: 0; }
+#callStage .ac-avatar { background: #C9A84C; border-color: var(--gold); color: #1C2030; }
+:root[data-theme="light"] #callStage .ac-meter { color: var(--accent); }
+#callStage.is-min .ac-panel { color: #ECEAE0; }
+#callStage.is-min.is-audio #jitsiContainer { background: #1C2030; border: 0; }
 
 /* Controls */
 #callStage .call-controls {
@@ -39,7 +39,7 @@
 #callStage .ctl .ctl-lbl { color: inherit; }
 #callStage #ctlMic:not(.off),
 #callStage #ctlCam:not(.off),
-#callStage .ctl.active { background: #C9A84C; color: #20180A; }
+#callStage .ctl.active { background: #C9A84C; color: #1C2030; }
 #callStage .ctl.off { background: var(--cs-sub); color: var(--cs-ink); border-color: var(--cs-line); }
-#callStage .ctl.ctl-leave { background: #B83A3A; color: #FFFFFF; box-shadow: none; max-width: 76px; }
+#callStage .ctl.ctl-leave { background: var(--danger); color: #F8F7F2; box-shadow: none; max-width: 76px; }
 #callStage .ctl.hidden { display: none; }
