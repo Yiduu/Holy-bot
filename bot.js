@@ -42,7 +42,12 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
     },
   },
 });
-const bot = new TelegramBot(process.env.TELEGRAM_BOT_TOKEN, { polling: true });
+// IPv4 only: connections to api.telegram.org were failing with
+// "EFATAL: AggregateError", and uploads were slow.
+const bot = new TelegramBot(process.env.TELEGRAM_BOT_TOKEN, {
+  polling: true,
+  request: { family: 4 },
+});
 
 // ─── Soft log-out: stay silent for users who logged out ──────────────────────
 // Every outgoing message goes through these send methods, so one wrapper covers
