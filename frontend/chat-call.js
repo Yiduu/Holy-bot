@@ -38,6 +38,9 @@
     'ያመለጠ የድምፅ ጥሪ': 'audio', 'ያመለጠ የቪዲዮ ጥሪ': 'video',
   };
 
+  // "Audio call, 3 min": the line the server saves for an answered call.
+  const DONE = /^(Audio call|Video call|የድምፅ ጥሪ|የቪዲዮ ጥሪ)[,፣] (\d+) (min|sec|ደቂቃ|ሰከንድ)$/;
+
   let starting = false, ringTimer = null;
 
   const close = (id) => document.getElementById(id)?.remove();
@@ -101,12 +104,21 @@
         b.setAttribute('aria-label', tx(b.dataset.mode));
       });
     },
-    // The bubble for a missed call; '' for any other message.
+    // The bubble for a call in the history; '' for any other message.
+    // Both people read it in their own language.
     card(msg) {
-      const mode = !msg.file_type && Object.prototype.hasOwnProperty.call(MISSED, msg.content) && MISSED[msg.content];
-      if (!mode) return '';
-      return `<div class="cc-missed"><strong>${esc(msg.content)}</strong>
-        <button type="button" onclick="event.stopPropagation(); startChatCall('${mode}')">${esc(tx('call_back'))}</button></div>`;
+      if (msg.file_type || !msg.content) return '';
+      const missed = Object.prototype.hasOwnProperty.call(MISSED, msg.content) && MISSED[msg.content];
+      if (missed) {
+        return `<div class="cc-missed"><strong>${esc(lang() === 'am' ? (missed === 'video' ? 'ያመለጠ የቪዲዮ ጥሪ' : 'ያመለጠ የድምፅ ጥሪ') : `Missed ${missed} call`)}</strong>
+          <button type="button" onclick="event.stopPropagation(); startChatCall('${missed}')">${esc(tx('call_back'))}</button></div>`;
+      }
+      const done = DONE.exec(msg.content);
+      if (!done) return '';
+      const mode = /Video|የቪዲዮ/.test(done[1]) ? 'video' : 'audio';
+      const short = done[3] === 'sec' || done[3] === 'ሰከንድ';
+      const unit = lang() === 'am' ? (short ? 'ሰከንድ' : 'ደቂቃ') : (short ? 'sec' : 'min');
+      return `<div class="cc-missed"><strong>${esc(tx(mode))}</strong><span>${done[2]} ${unit}</span></div>`;
     },
     incoming({ session_id, mode, name, ring_ms } = {}) {
       stopRinging();

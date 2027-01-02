@@ -45,7 +45,7 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
   // ── Calls started from chat ────────────────────────────────────────────────
   // A call is an ordinary 1-on-1 session (the mentor is always its host) plus a
   // ring: the other person has RING_MS to join, otherwise it is a missed call.
-  const calls = new Map(); // session id → { caller, callee, mode, answered, timer }
+  const calls = new Map(); // session id → { caller, callee, mode, answered, answeredAt, timer }
   const RING_MS = parseInt(process.env.CALL_RING_MS, 10) || 45 * 1000;
   const CALL_TITLES = { audio: 'Audio call', video: 'Video call' };
   const MISSED_TEXT = {
@@ -117,8 +117,29 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
     return data || [];
   }
 
+  // One line of call history in the chat, from the caller to the person called:
+  // how long the call lasted, or that it was missed.
+  async function logCall({ caller, callee, mode, answeredAt }, endedAt) {
+    try {
+      const { data: s } = await supabase.from('user_settings').select('language').eq('telegram_id', callee).maybeSingle();
+      const lang = s && s.language === 'am' ? 'am' : 'en';
+      let content = MISSED_TEXT[lang][mode];
+      if (answeredAt) {
+        const secs = Math.max(1, Math.round((endedAt - answeredAt) / 1000));
+        const [n, unit] = secs < 60 ? [secs, lang === 'am' ? 'ሰከንድ' : 'sec'] : [Math.round(secs / 60), lang === 'am' ? 'ደቂቃ' : 'min'];
+        content = lang === 'am'
+          ? `${mode === 'video' ? 'የቪዲዮ' : 'የድምፅ'} ጥሪ፣ ${n} ${unit}`
+          : `${CALL_TITLES[mode]}, ${n} ${unit}`;
+      }
+      // An answered call is history, not something new to read.
+      const read = answeredAt ? { is_read: true, read_at: nowIso() } : {};
+      const { error } = await supabase.from('messages').insert({ from_id: caller, to_id: callee, content, ...read });
+      if (error) throw error;
+    } catch (e) { console.error('[Calls] could not save the call history:', e.message); }
+  }
+
   // Ends a session and tells everyone. Idempotent.
-  async function finishSession(sessionId, reason = 'host') {
+  async function finishSession(sessionId, reason = 'host', endedAt = Date.now()) {
     const { data: updated } = await supabase
       .from('video_sessions')
       .update({ status: 'ended', ended_at: nowIso() })
@@ -128,7 +149,11 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
     if (!updated || !updated.length) return false; // already finished
     callModeOverride.delete(String(sessionId));
     const ring = calls.get(String(sessionId));
-    if (ring) { clearTimeout(ring.timer); calls.delete(String(sessionId)); }
+    if (ring) {
+      clearTimeout(ring.timer);
+      calls.delete(String(sessionId));
+      await logCall(ring, endedAt); // before session_ended, so a chat reload shows it
+    }
 
     await supabase.from('session_participants').update({ left_at: nowIso() }).eq('session_id', sessionId).is('left_at', null);
     const participants = await getParticipants(sessionId);
@@ -144,11 +169,6 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
     ring.answered = true; // only once
     const { caller, callee, mode } = ring;
     await finishSession(sessionId, 'missed');
-    try {
-      const { data: s } = await supabase.from('user_settings').select('language').eq('telegram_id', callee).maybeSingle();
-      const lang = s && s.language === 'am' ? 'am' : 'en';
-      await supabase.from('messages').insert({ from_id: caller, to_id: callee, content: MISSED_TEXT[lang][mode] });
-    } catch (e) { console.error('[Calls] could not save the missed call:', e.message); }
     emitToUserRoom(caller, 'call_missed', { session_id: sessionId, mode, mine: true });
     emitToUserRoom(callee, 'call_missed', { session_id: sessionId, mode, mine: false });
     const name = (await displayNames([caller])).get(String(caller)) || 'Anonymous';
@@ -180,7 +200,15 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
 
       // Double tap, or both calling at once: use the call that is already there.
       for (const [id, c] of calls) {
-        if ((same(c.caller, me) && same(c.callee, to)) || (same(c.caller, to) && same(c.callee, me))) return res.json({ session_id: id, existing: true });
+        if (!((same(c.caller, me) && same(c.callee, to)) || (same(c.caller, to) && same(c.callee, me)))) continue;
+        // Both apps closed without hanging up: close that old call and ring afresh.
+        const people = c.answeredAt ? await getParticipants(id) : [];
+        if (c.answeredAt && !people.some(isPresent)) {
+          const lastSeen = Math.max(c.answeredAt, ...people.map(p => Date.parse(p.last_seen_at) || 0));
+          await finishSession(id, 'stale', lastSeen);
+          continue;
+        }
+        return res.json({ session_id: id, existing: true });
       }
 
       const { data: session, error } = await supabase.from('video_sessions').insert({
@@ -414,7 +442,7 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
       }
 
       const ring = calls.get(String(session.id));
-      if (ring && same(ring.callee, telegram_id)) { ring.answered = true; clearTimeout(ring.timer); }
+      if (ring && same(ring.callee, telegram_id)) { ring.answered = true; ring.answeredAt = ring.answeredAt || Date.now(); clearTimeout(ring.timer); }
 
       const hostWasPresent = participants.some(p => same(p.telegram_id, session.host_id) && isPresent(p));
 
@@ -483,6 +511,7 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
         peer_name: peerId ? names.get(String(peerId)) || null : null,
         host_present: isHost || hostWasPresent,
         is_call: !!ring,
+        ...(ring && { call_peer: same(ring.caller, telegram_id) ? ring.callee : ring.caller }),
         call_mode: external ? 'video' : callModeFor(session),
         server_time: nowIso(),
       });

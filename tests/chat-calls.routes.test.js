@@ -96,7 +96,11 @@ const got = (user, ev) => emitted.some(e => e[0] === `user:${user}` && e[1] === 
   r = await call(MENTOR, 'GET', `/${id}/join`); assert.equal(r.body.is_call, true); assert.equal(r.body.call_mode, 'audio');
   r = await call(MENTEE, 'GET', `/${id}/join`); assert.equal(r.status, 200); ok('both join the same room');
   await sleep(250); assert.notEqual(status(id), 'ended'); ok('an answered call is not marked missed');
+  assert.equal(r.body.call_peer, MENTOR);
+  await sleep(1100);
   await call(MENTEE, 'POST', `/${id}/leave`, {}); assert.equal(status(id), 'ended'); ok('hanging up ends it for both');
+  assert.equal(db.messages.length, 1); assert.match(db.messages[0].content, /^የድምፅ ጥሪ፣ \d+ ሰከንድ$/); assert.equal(db.messages[0].is_read, true); ok('an answered call is logged with its length');
+  db.messages.length = 0;
   r = await call(MENTEE, 'GET', '/my'); assert.equal(r.body.length, 0); ok('finished calls stay out of session history');
 
   // mentee calls once the mentor allows it, mentor declines
@@ -105,6 +109,19 @@ const got = (user, ev) => emitted.some(e => e[0] === `user:${user}` && e[1] === 
   assert.equal(db.video_sessions.find(s => s.id === id).host_id, MENTOR); ok('the mentor is always the host');
   r = await call(STRANGER, 'POST', `/${id}/decline`); assert.equal(r.body.success, false); assert.notEqual(status(id), 'ended'); ok('a stranger cannot decline it');
   r = await call(MENTOR, 'POST', `/${id}/decline`); assert.equal(r.body.success, true); assert.equal(status(id), 'ended'); assert.ok(got(MENTEE, 'call_declined')); ok('declining tells the caller');
+  assert.equal(db.messages.at(-1).content, 'Missed video call'); db.messages.length = 0; ok('a declined call is kept in the history');
+
+  // length in minutes, and a call both apps dropped does not block the next one
+  r = await start(MENTEE, MENTOR, 'audio'); id = r.body.session_id;
+  await call(MENTEE, 'GET', `/${id}/join`); await call(MENTOR, 'GET', `/${id}/join`);
+  const realNow = Date.now; Date.now = () => realNow() + 3 * 60 * 1000;
+  await call(MENTOR, 'POST', `/${id}/leave`, {}); Date.now = realNow;
+  assert.equal(db.messages.at(-1).content, 'Audio call, 3 min'); ok('minutes are shown');
+  r = await start(MENTEE, MENTOR, 'audio'); id = r.body.session_id;
+  await call(MENTEE, 'GET', `/${id}/join`); await call(MENTOR, 'GET', `/${id}/join`);
+  db.session_participants.filter(p => p.session_id === id).forEach(p => { p.last_seen_at = p.joined_at = new Date(Date.now() - 10 * 60 * 1000).toISOString(); });
+  r = await start(MENTEE, MENTOR, 'audio'); assert.notEqual(r.body.session_id, id); assert.equal(status(id), 'ended'); ok('an abandoned call is closed and a new one rings');
+  await call(MENTEE, 'POST', `/${r.body.session_id}/leave`, {}); db.messages.length = 0;
 
   // nobody answers
   emitted.length = 0; pushes.length = 0;

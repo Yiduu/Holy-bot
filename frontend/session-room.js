@@ -1104,6 +1104,7 @@
     const wasLive = a.connected;
     await postLeave(end);
     teardown();
+    if (a.data.is_call) return backToChat(a); // a chat call ends where it began
     navigate('sessions');
     if (wasLive) {
       sheet({
@@ -1115,6 +1116,11 @@
     if (typeof loadSessions === 'function') loadSessions();
   }
 
+  function backToChat(a) {
+    if (a.data.call_peer) openChat(a.data.call_peer);
+    else navigate('chat');
+  }
+
   // The server (or the host) ended it while we're still inside.
   function remoteEnded(reason) {
     if (!A || A.ending) return;
@@ -1122,7 +1128,7 @@
     A.ending = true;
     teardown();
     // A chat call just goes back to the chat; chat-call.js says why it stopped.
-    if (a.data.is_call) return navigate('chat');
+    if (a.data.is_call) return backToChat(a);
     navigate('sessions');
     haptic('warning');
     sheet({
