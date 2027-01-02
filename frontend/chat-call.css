@@ -18,4 +18,8 @@
 .cc-decline { background: #A33630; color: #F8F7F2; }
 .cc-accept { background: #C9A84C; color: #1C2030; }
 .cc-missed { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cc-log { display: flex; align-items: center; gap: 8px; }
+.cc-ico { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #1C2030; color: #ECEAE0; }
+.cc-ico.is-missed { background: #A33632; color: #fff; }
+.cc-ico svg { width: 16px; height: 16px; }
 .cc-missed button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: #1C2030; color: #ECEAE0; font: 700 var(--fs-sm) var(--font-body); cursor: pointer; }

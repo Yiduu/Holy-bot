@@ -41,6 +41,12 @@
   // "Audio call, 3 min": the line the server saves for an answered call.
   const DONE = /^(Audio call|Video call|የድምፅ ጥሪ|የቪዲዮ ጥሪ)[,፣] (\d+) (min|sec|ደቂቃ|ሰከንድ)$/;
 
+  // Icons from Lucide (lucide.dev, ISC licence): phone, video, phone-missed.
+  const HANDSET = '<path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/>';
+  const CAMERA = '<path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/>';
+  const ICONS = { audio: HANDSET, video: CAMERA, audioMissed: `<path d="m16 2 6 6"/><path d="m22 2-6 6"/>${HANDSET}`, videoMissed: CAMERA };
+  const badge = (name, missed) => `<span class="cc-ico${missed ? ' is-missed' : ''}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg></span>`;
+
   let starting = false, ringTimer = null;
 
   const close = (id) => document.getElementById(id)?.remove();
@@ -110,7 +116,7 @@
       if (msg.file_type || !msg.content) return '';
       const missed = Object.prototype.hasOwnProperty.call(MISSED, msg.content) && MISSED[msg.content];
       if (missed) {
-        return `<div class="cc-missed"><strong>${esc(lang() === 'am' ? (missed === 'video' ? 'ያመለጠ የቪዲዮ ጥሪ' : 'ያመለጠ የድምፅ ጥሪ') : `Missed ${missed} call`)}</strong>
+        return `<div class="cc-missed"><div class="cc-log">${badge(missed + 'Missed', true)}<strong>${esc(lang() === 'am' ? (missed === 'video' ? 'ያመለጠ የቪዲዮ ጥሪ' : 'ያመለጠ የድምፅ ጥሪ') : `Missed ${missed} call`)}</strong></div>
           <button type="button" onclick="event.stopPropagation(); startChatCall('${missed}')">${esc(tx('call_back'))}</button></div>`;
       }
       const done = DONE.exec(msg.content);
@@ -118,8 +124,8 @@
       const mode = /Video|የቪዲዮ/.test(done[1]) ? 'video' : 'audio';
       const short = done[3] === 'sec' || done[3] === 'ሰከንድ';
       const unit = lang() === 'am' ? (short ? 'ሰከንድ' : 'ደቂቃ') : (short ? 'sec' : 'min');
-      // One line in the ordinary message style.
-      return `<div>${esc(`${tx(mode)}${lang() === 'am' ? '፣' : ','} ${done[2]} ${unit}`)}</div>`;
+      // Icon and one line of ordinary message text.
+      return `<div class="cc-log">${badge(mode)}<span>${esc(`${tx(mode)}${lang() === 'am' ? '፣' : ','} ${done[2]} ${unit}`)}</span></div>`;
     },
     incoming({ session_id, mode, name, ring_ms } = {}) {
       stopRinging();
