@@ -218,8 +218,18 @@ function renderStars(rating, count) {
 async function safeSend(chatId, text, extra = {}) {
   if (!chatId) return;
   const { skipOpenAnchor, ...sendOptions } = extra; // skipOpenAnchor no longer used, kept for call-site compatibility
-  try { return await bot.sendMessage(chatId, text, { parse_mode: 'Markdown', ...sendOptions }); }
-  catch (err) { console.error(`[Bot] Failed to send to ${chatId}:`, err.message); }
+  const options = { parse_mode: 'Markdown', ...sendOptions };
+  try {
+    try { return await bot.sendMessage(chatId, text, options); }
+    catch (err) {
+      // An unmatched _ * ` [ in a nickname or other user text breaks the
+      // formatting. Send it as plain text instead of losing the message.
+      if (!/can't parse entities/i.test(err.message)) throw err;
+      console.warn(`[Bot] Bad formatting for ${chatId}, sending as plain text:`, err.message);
+      const { parse_mode, ...plain } = options;
+      return await bot.sendMessage(chatId, text, plain);
+    }
+  } catch (err) { console.error(`[Bot] Failed to send to ${chatId}:`, err.message); }
 }
 
 // Send a styled notification card (HTML) with an optional coloured "open app" button.
@@ -309,7 +319,7 @@ async function showPersistentMenu(chatId, customText) {
     hasActiveFocus(chatId)
   ]);
   const role = user?.role || 'user';
-  const menuText = customText || tSync(lang, 'menu_welcome', { nick: user?.anonymous_id || '' });
+  const menuText = customText || tSync(lang, 'menu_welcome', { nick: mdEscape(user?.anonymous_id) });
 
   await safeSend(chatId, menuText, {
     reply_markup: buildPersistentKeyboard(role, lang, focused)
