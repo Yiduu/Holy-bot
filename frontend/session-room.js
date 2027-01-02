@@ -616,6 +616,9 @@
         disableRemoteMute: !isHost,
         disableKick: !isHost,
         desktopSharingFrameRate: { min: 5, max: 15 },
+        // 360p needs less data, so weak connections keep the camera on longer.
+        resolution: 360,
+        constraints: { video: { height: { ideal: 360, max: 360, min: 180 } } },
         // Our own control bar (below) replaces Jitsi's auto-hiding toolbar.
         toolbarButtons: [],
         hideConferenceSubject: true,
