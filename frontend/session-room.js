@@ -233,7 +233,7 @@
       sessionId: data.session_id, data, isHost: !!data.is_moderator,
       phase: 'lobby', hostPresent: !!data.host_present, presentCount: 1,
       prefs: loadPrefs(data.is_moderator), connected: false, startedAt: 0, ending: false,
-      external: !!opts.external, api: null, waitedMs: 0,
+      external: !!opts.external, api: null, waitedMs: 0, autoStart: !!opts.autoStart,
     };
     window.activeSession = { sessionId: A.sessionId, isModerator: A.isHost, joinData: data, connected: false };
     navigate('video');
@@ -372,6 +372,11 @@
 
   function renderLobby() {
     if (!A) return;
+    // A call from chat goes straight in once the mentor is there.
+    if (A.autoStart && (A.isHost || A.hostPresent) && (A.data.call_mode === 'audio' || !window.detectUnreliableSessionEnvironment())) {
+      A.autoStart = false;
+      return startCall();
+    }
     showStage('lobby');
     const { data, isHost, hostPresent, prefs } = A;
     const waiting = Math.max(0, A.presentCount - 1);
@@ -1073,7 +1078,7 @@
   function handleHangup() {
     try { A.api?.dispose(); } catch (_) { /* ignore */ }
     A.api = null; window.jitsiApi = null; A.phase = 'left';
-    if (A.isHost) { showStage('lobby'); $('sessionLobby').innerHTML = ''; hostLeaveSheet(true); }
+    if (A.isHost && !A.data.is_call) { showStage('lobby'); $('sessionLobby').innerHTML = ''; hostLeaveSheet(true); }
     else finish({ end: false });
   }
 
@@ -1086,6 +1091,7 @@
   window.leaveCurrentSession = function () {
     haptic('medium');
     if (!A) { navigate('sessions'); return; }
+    if (A.data.is_call) return finish({ end: A.isHost }); // hanging up ends a call for both
     if (A.phase === 'call' && A.isHost) return hostLeaveSheet(false);
     if (A.phase === 'external' && A.isHost) return hostLeaveSheet(false);
     finish({ end: false });
@@ -1115,6 +1121,8 @@
     const a = A;
     A.ending = true;
     teardown();
+    // A chat call just goes back to the chat; chat-call.js says why it stopped.
+    if (a.data.is_call) return navigate('chat');
     navigate('sessions');
     haptic('warning');
     sheet({

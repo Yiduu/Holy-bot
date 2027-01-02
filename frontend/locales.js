@@ -1,5 +1,7 @@
 const I18N = {
   en: {
+    "cc_allow_title": "Allow calls from mentees",
+    "cc_allow_sub": "Your mentees can call you from chat.",
     "ha_how_title": "How it works",
     "ha_step1": "Choose a nickname and the topics you need help with.",
     "ha_step2": "Read mentor profiles and send a request.",
@@ -1076,6 +1078,8 @@ const I18N = {
     "sessions_cleared": "{count} sessions cleared from your history"
   },
   am: {
+    "cc_allow_title": "ከተመካሪዎች ጥሪ ፍቀድ",
+    "cc_allow_sub": "ተመካሪዎችዎ ከውይይት ሆነው ሊደውሉልዎ ይችላሉ።",
     "ha_how_title": "እንዴት ይሠራል",
     "ha_step1": "ቅጽል ስምና እርዳታ የሚፈልጉባቸውን ርዕሶች ይምረጡ።",
     "ha_step2": "የአማካሪዎችን መገለጫ አይተው ጥያቄ ይላኩ።",

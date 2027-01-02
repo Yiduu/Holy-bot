@@ -1849,6 +1849,23 @@ async function notifySessionInvite(chatId, sessionInfo) {
   });
 }
 
+// A call started from chat: "is calling you" (with a join button) or "missed".
+async function notifyCall(chatId, { session_id, name, mode, missed }) {
+  const am = (await getUserLang(chatId)) === 'am';
+  const video = mode === 'video';
+  const title = missed
+    ? (am ? (video ? 'ያመለጠ የቪዲዮ ጥሪ' : 'ያመለጠ የድምፅ ጥሪ') : (video ? 'Missed video call' : 'Missed audio call'))
+    : (am ? (video ? 'የቪዲዮ ጥሪ' : 'የድምፅ ጥሪ') : (video ? 'Video call' : 'Audio call'));
+  const body = missed
+    ? (am ? 'ጥሪ አምልጥዎታል። ከውይይቱ መልሰው መደወል ይችላሉ።' : 'You missed a call. You can call back from the chat.')
+    : (am ? 'አሁን እየደወሉልዎ ነው።' : 'is calling you now.');
+  const text = card({ icon: video ? '📹' : '📞', title, body: missed ? body : `${name} ${body}`, fields: missed ? [['👤', am ? 'ከ' : 'From', name]] : [] });
+  await safeSend(chatId, text, {
+    ...HTML,
+    ...(!missed && { reply_markup: goldKeyboard(tSync(am ? 'am' : 'en', 'btn_join_session'), `${APP_URL}?start=session_${session_id}`) }),
+  });
+}
+
 // "Starting soon" reminder — sent to the host and every invited participant
 // roughly 10 minutes before a scheduled live session begins.
 async function notifySessionReminder(chatId, sessionInfo) {
@@ -4050,6 +4067,7 @@ module.exports = {
   notifySessionReminder,
   notifySessionStarted,
   notifySessionWaiting,
+  notifyCall,
   notifyMentorshipRequest,
   notifyAdminNewMentorApplication,
   notifyAdminNewTicket,

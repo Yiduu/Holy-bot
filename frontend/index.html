@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="chat-media.css?v=1.4" />
   <link rel="stylesheet" href="chat-pins.css?v=1.1" />
   <link rel="stylesheet" href="toast.css?v=1.2" />
+  <link rel="stylesheet" href="chat-call.css?v=1.0" />
   <link rel="stylesheet" href="call-screen.css?v=1.1" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
@@ -1182,6 +1183,8 @@
         <div id="chatPartnerBackdrop" class="chat-partner-backdrop" onclick="closeChatPartnerDropdown()"></div>
 
         <div class="header-actions">
+          <button type="button" class="cc-head" data-mode="audio" onclick="startChatCall('audio')" aria-label="Audio call" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg></button>
+          <button type="button" class="cc-head" data-mode="video" onclick="startChatCall('video')" aria-label="Video call" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="M16 10l6-3v10l-6-3"/></svg></button>
           <button class="icon-btn" onclick="toggleChatHeaderMenu(event)" aria-label="More options">
             <span class="tip">More</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -1635,6 +1638,11 @@
               <span class="pf-dot tone-gold"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,71.1a8,8,0,0,1-10.78-3.42,94.13,94.13,0,0,0-33.46-36.91,8,8,0,1,1,8.54-13.54,111.46,111.46,0,0,1,39.12,43.09A8,8,0,0,1,224,71.1ZM35.71,72a8,8,0,0,0,7.1-4.32A94.13,94.13,0,0,1,76.27,30.77a8,8,0,1,0-8.54-13.54A111.46,111.46,0,0,0,28.61,60.32,8,8,0,0,0,35.71,72Zm186.1,103.94A16,16,0,0,1,208,200H167.2a40,40,0,0,1-78.4,0H48a16,16,0,0,1-13.79-24.06C43.22,160.39,48,138.28,48,112a80,80,0,0,1,160,0C208,138.27,212.78,160.38,221.81,175.94ZM150.62,200H105.38a24,24,0,0,0,45.24,0ZM208,184c-10.64-18.27-16-42.49-16-72a64,64,0,0,0-128,0c0,29.52-5.38,53.74-16,72Z"/></svg></span>
               <span class="pf-text"><span class="pf-title" data-i18n="Remind Inactive Mentees">Remind Inactive Mentees</span><span class="pf-sub" id="remindInactiveSub">Gently invite your mentees back when they go quiet.</span></span>
               <span class="ps-switch"><input class="ps-switch-input" id="toggleRemindInactive" type="checkbox" checked onchange="toggleRemindInactive()" /><label class="ps-switch-track" for="toggleRemindInactive" aria-label="Remind Inactive Mentees"><span class="ps-switch-knob"></span></label></span>
+            </div>
+            <div class="pf-row">
+              <span class="pf-dot tone-dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg></span>
+              <span class="pf-text"><span class="pf-title" data-i18n="cc_allow_title">Allow calls from mentees</span><span class="pf-sub" data-i18n="cc_allow_sub">Your mentees can call you from chat.</span></span>
+              <span class="ps-switch"><input class="ps-switch-input" id="toggleMenteeCalls" type="checkbox" onchange="toggleMenteeCalls()" /><label class="ps-switch-track" for="toggleMenteeCalls" aria-label="Allow calls from mentees"><span class="ps-switch-knob"></span></label></span>
             </div>
           </div>
         </section>
@@ -2606,9 +2614,9 @@
   </div>
 
   <script src="ethiopian-calendar.js?v=1.0"></script>
-  <script src="locales.js?v=2.5.3"></script>
+  <script src="locales.js?v=2.5.4"></script>
   <script src="toast.js?v=1.0"></script>
-  <script src="app.js?v=6.9.2"></script>
+  <script src="app.js?v=6.9.3"></script>
   <script src="home-carousel.js?v=1.12"></script>
   <script src="home-about.js?v=1.2"></script>
   <script src="mentor-reveal.js?v=1.0"></script>
@@ -2617,9 +2625,10 @@
   <script src="goals.js?v=1.9"></script>
   <script src="guest-mode.js?v=1.4"></script>
   <script src="chat-media.js?v=1.2"></script>
+  <script src="chat-call.js?v=1.0"></script>
   <script src="chat-pins.js?v=1.1"></script>
   <script src="audio-call.js?v=1.0"></script>
-  <script src="session-room.js?v=1.8.3"></script>
+  <script src="session-room.js?v=1.8.4"></script>
 
   <script>
     /* ── Offline banner ──────────────────────────────────────── */

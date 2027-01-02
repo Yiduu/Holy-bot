@@ -3,7 +3,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
-const { notifySessionInvite, notifySessionStarted, notifySessionWaiting } = require('../bot');
+const { notifySessionInvite, notifySessionStarted, notifySessionWaiting, notifyCall } = require('../bot');
 const { generateJitsiJWT, emitToUserRoom, JITSI_DOMAIN, isPublicJitsi } = require('../utils');
 const { getIceServers } = require('../utils/callIce');
 
@@ -40,6 +40,17 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
     if (session.is_group) return 'video';
     if (String(process.env.CALL_PROVIDER || '').toLowerCase() === 'off') return 'video';
     return callModeOverride.get(String(session.id)) === 'audio' ? 'audio' : 'video';
+  };
+
+  // ── Calls started from chat ────────────────────────────────────────────────
+  // A call is an ordinary 1-on-1 session (the mentor is always its host) plus a
+  // ring: the other person has RING_MS to join, otherwise it is a missed call.
+  const calls = new Map(); // session id → { caller, callee, mode, answered, timer }
+  const RING_MS = parseInt(process.env.CALL_RING_MS, 10) || 45 * 1000;
+  const CALL_TITLES = { audio: 'Audio call', video: 'Video call' };
+  const MISSED_TEXT = {
+    en: { audio: 'Missed audio call', video: 'Missed video call' },
+    am: { audio: 'ያመለጠ የድምፅ ጥሪ', video: 'ያመለጠ የቪዲዮ ጥሪ' },
   };
 
   const nowIso = () => new Date().toISOString();
@@ -116,6 +127,8 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
       .select('id');
     if (!updated || !updated.length) return false; // already finished
     callModeOverride.delete(String(sessionId));
+    const ring = calls.get(String(sessionId));
+    if (ring) { clearTimeout(ring.timer); calls.delete(String(sessionId)); }
 
     await supabase.from('session_participants').update({ left_at: nowIso() }).eq('session_id', sessionId).is('left_at', null);
     const participants = await getParticipants(sessionId);
@@ -123,6 +136,91 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
     io.emit('admin:session_activity', { type: 'ended', session_id: sessionId, reason, at: nowIso() });
     return true;
   }
+
+  // Nobody picked up: close the room, leave a line in the chat and tell both.
+  async function missCall(sessionId) {
+    const ring = calls.get(String(sessionId));
+    if (!ring || ring.answered) return;
+    ring.answered = true; // only once
+    const { caller, callee, mode } = ring;
+    await finishSession(sessionId, 'missed');
+    try {
+      const { data: s } = await supabase.from('user_settings').select('language').eq('telegram_id', callee).maybeSingle();
+      const lang = s && s.language === 'am' ? 'am' : 'en';
+      await supabase.from('messages').insert({ from_id: caller, to_id: callee, content: MISSED_TEXT[lang][mode] });
+    } catch (e) { console.error('[Calls] could not save the missed call:', e.message); }
+    emitToUserRoom(caller, 'call_missed', { session_id: sessionId, mode, mine: true });
+    emitToUserRoom(callee, 'call_missed', { session_id: sessionId, mode, mine: false });
+    const name = (await displayNames([caller])).get(String(caller)) || 'Anonymous';
+    background([notifyCall(callee, { session_id: sessionId, name, mode, missed: true })]);
+  }
+
+  // ── POST /api/sessions/call { to_id, mode } – ring your mentor or mentee ───
+  router.post('/call', requireAuth, async (req, res) => {
+    try {
+      const { id: me } = req.telegramUser;
+      const to = Number(req.body?.to_id);
+      const mode = req.body?.mode;
+      if (!Number.isSafeInteger(to) || (mode !== 'audio' && mode !== 'video') || same(to, me)) return res.status(400).json({ error: 'Invalid call' });
+      if (mode === 'audio' && String(process.env.CALL_PROVIDER || '').toLowerCase() === 'off') return res.status(400).json({ error: 'Audio calls are turned off', code: 'disabled' });
+
+      const { data: pairs, error: pairErr } = await supabase.from('mentorship_assignments')
+        .select('mentor_id, user_id')
+        .or(`and(user_id.eq.${Number(me)},mentor_id.eq.${to}),and(user_id.eq.${to},mentor_id.eq.${Number(me)})`)
+        .eq('is_active', true).limit(1);
+      if (pairErr) return res.status(500).json({ error: pairErr.message });
+      if (!pairs || !pairs.length) return res.status(403).json({ error: 'No active mentorship with this user' });
+      const mentorId = pairs[0].mentor_id;
+
+      // A mentee may ring only if the mentor switched it on. Any doubt means no.
+      if (!same(me, mentorId)) {
+        const { data: mentor, error } = await supabase.from('users').select('allow_mentee_calls').eq('telegram_id', mentorId).single();
+        if (error || !mentor?.allow_mentee_calls) return res.status(403).json({ error: 'Your mentor is not taking calls', code: 'calls_off' });
+      }
+
+      // Double tap, or both calling at once: use the call that is already there.
+      for (const [id, c] of calls) {
+        if ((same(c.caller, me) && same(c.callee, to)) || (same(c.caller, to) && same(c.callee, me))) return res.json({ session_id: id, existing: true });
+      }
+
+      const { data: session, error } = await supabase.from('video_sessions').insert({
+        room_name: `holy-${uuidv4()}`, room_password: generateRoomPassword(),
+        host_id: mentorId, is_group: false, max_participants: 2, title: CALL_TITLES[mode],
+        scheduled_at: nowIso(), status: 'scheduled', reminder_sent: true,
+      }).select().single();
+      if (error) return res.status(500).json({ error: error.message });
+      const { error: partErr } = await supabase.from('session_participants')
+        .upsert([me, to].map(telegram_id => ({ session_id: session.id, telegram_id })), { onConflict: 'session_id,telegram_id' });
+      if (partErr) {
+        await supabase.from('video_sessions').delete().eq('id', session.id);
+        return res.status(500).json({ error: partErr.message });
+      }
+
+      const key = String(session.id);
+      callModeOverride.set(key, mode);
+      const timer = setTimeout(() => missCall(session.id).catch(e => console.error('[Calls] miss failed:', e.message)), RING_MS);
+      if (timer.unref) timer.unref();
+      calls.set(key, { caller: me, callee: to, mode, answered: false, timer });
+
+      const name = (await displayNames([me])).get(String(me)) || 'Anonymous';
+      emitToUserRoom(to, 'incoming_call', { session_id: session.id, mode, name, ring_ms: RING_MS });
+      // The bot message too: a hidden Mini App can look online and still show nothing.
+      background([notifyCall(to, { session_id: session.id, name, mode })]);
+      res.status(201).json({ session_id: session.id, ring_ms: RING_MS });
+    } catch (e) {
+      console.error('[Calls] start failed:', e);
+      res.status(500).json({ error: 'Could not start the call. Please try again.' });
+    }
+  });
+
+  // ── POST /api/sessions/:id/decline – the person being rung says no ─────────
+  router.post('/:id/decline', requireAuth, async (req, res) => {
+    const ring = calls.get(String(req.params.id));
+    if (!ring || ring.answered || !same(ring.callee, req.telegramUser.id)) return res.json({ success: false });
+    await finishSession(req.params.id, 'declined');
+    emitToUserRoom(ring.caller, 'call_declined', { session_id: req.params.id });
+    res.json({ success: true });
+  });
 
   // ── POST /api/sessions/create ──────────────────────────────────────────────
   router.post('/create', requireAuth, async (req, res) => {
@@ -252,8 +350,10 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
       .eq('telegram_id', telegram_id)
       .order('session(scheduled_at)', { ascending: true });
     if (error) return res.status(500).json({ error: error.message });
-    await addInvitees((data || []).map(r => r.session), telegram_id);
-    res.json(data || []);
+    const titles = Object.values(CALL_TITLES);
+    const list = (data || []).filter(r => !(r.session && titles.includes(r.session.title) && FINISHED.includes(r.session.status)));
+    await addInvitees(list.map(r => r.session), telegram_id);
+    res.json(list);
   });
 
   // ── GET /api/sessions/upcoming – group sessions ────────────────────────────
@@ -313,6 +413,9 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
         return res.status(409).json({ error: 'Sorry, this session is full.', code: 'full' });
       }
 
+      const ring = calls.get(String(session.id));
+      if (ring && same(ring.callee, telegram_id)) { ring.answered = true; clearTimeout(ring.timer); }
+
       const hostWasPresent = participants.some(p => same(p.telegram_id, session.host_id) && isPresent(p));
 
       // Record presence. Re-joining clears left_at, so a dropped call can be resumed.
@@ -344,14 +447,14 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
       if (isHost && !hostWasPresent) {
         // Tell everyone the host is here — lobbies unlock instantly.
         others.forEach(p => emitToUserRoom(p.telegram_id, 'session_host_joined', { session_id: session.id, title: session.title }));
-        if (firstStart) {
+        if (firstStart && !ring) {
           // Telegram push only for people who haven't opened the app for this session yet.
           background(others.filter(p => !p.joined_at).map(p => {
             emitToUserRoom(p.telegram_id, 'session_started', { session_id: session.id, title: session.title });
             return notifySessionStarted(p.telegram_id, { session_id: session.id, title: session.title });
           }));
         }
-      } else if (!isHost && !hostWasPresent) {
+      } else if (!isHost && !hostWasPresent && !ring) {
         // Someone is waiting and the host isn't in the room: nudge the host (throttled).
         emitToUserRoom(session.host_id, 'session_participant_waiting', { session_id: session.id, title: session.title, name: myName });
         const key = `${session.id}:${telegram_id}`;
@@ -379,6 +482,7 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
         host_name: hostName,
         peer_name: peerId ? names.get(String(peerId)) || null : null,
         host_present: isHost || hostWasPresent,
+        is_call: !!ring,
         call_mode: external ? 'video' : callModeFor(session),
         server_time: nowIso(),
       });
@@ -538,7 +642,13 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
       .eq('session_id', session.id).eq('telegram_id', telegram_id).is('left_at', null);
 
     let ended = false;
-    if (req.body?.end && same(session.host_id, telegram_id)) ended = await finishSession(session.id, 'host');
+    const ring = calls.get(String(session.id));
+    if (ring) {
+      if (!ring.answered && same(ring.caller, telegram_id)) await missCall(session.id);
+      else await finishSession(session.id, 'host');
+      ended = true;
+    }
+    else if (req.body?.end && same(session.host_id, telegram_id)) ended = await finishSession(session.id, 'host');
     else if (!FINISHED.includes(session.status)) {
       const others = (await getParticipants(session.id)).filter(p => !same(p.telegram_id, telegram_id));
       if (same(session.host_id, telegram_id)) {

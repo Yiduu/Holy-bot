@@ -60,8 +60,11 @@ module.exports = function userRoutes(supabase, requireAuth) {
       supabase.from('users').select('accepting_requests, remind_inactive_mentees, preferred_mentee_sex, rating, rating_count').eq('telegram_id', id).single()
     ]);
     if (settingsRes.error) return res.status(500).json({ error: settingsRes.error.message });
+    // Separate query: the column only exists once its migration has been run.
+    const callsRes = await supabase.from('users').select('allow_mentee_calls').eq('telegram_id', id).single();
     const merged = {
       ...settingsRes.data,
+      allow_mentee_calls: !!callsRes.data?.allow_mentee_calls,
       accepting_requests: userRes.data ? userRes.data.accepting_requests !== false : true,
       remind_inactive_mentees: userRes.data ? userRes.data.remind_inactive_mentees !== false : true,
       preferred_mentee_sex: userRes.data?.preferred_mentee_sex || 'prefer_not',
@@ -144,6 +147,11 @@ module.exports = function userRoutes(supabase, requireAuth) {
       );
     }
 
+    if (req.body.allow_mentee_calls !== undefined) {
+      const { error } = await supabase.from('users').update({ allow_mentee_calls: req.body.allow_mentee_calls === true }).eq('telegram_id', id);
+      if (error) return res.status(500).json({ error: 'Could not save the call setting.' });
+    }
+
     const results = await Promise.all(promises);
     const settingsResult = results[0];
     if (settingsResult.error) return res.status(500).json({ error: settingsResult.error.message });
@@ -156,6 +164,7 @@ module.exports = function userRoutes(supabase, requireAuth) {
 
     const merged = {
       ...settingsResult.data,
+      ...(req.body.allow_mentee_calls !== undefined && { allow_mentee_calls: req.body.allow_mentee_calls === true }),
       ...(req.body.remind_inactive_mentees !== undefined && { remind_inactive_mentees: req.body.remind_inactive_mentees !== false }),
       accepting_requests: req.body.accepting_requests !== undefined
         ? req.body.accepting_requests

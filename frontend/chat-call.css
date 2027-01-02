@@ -1,0 +1,21 @@
+/* Call buttons in chat, the confirm sheet, the incoming call and the missed-call line. */
+.cc-head { width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 20px; background: rgba(201,168,76, .22); color: var(--text); cursor: pointer; }
+.cc-head[hidden] { display: none; }
+.cc-head svg { width: 20px; height: 20px; }
+.cc-overlay { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0, .5); }
+.cc-sheet { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 12px; padding: 28px 24px calc(24px + var(--safe-bottom, 0px)); border-radius: 28px 28px 0 0; background: var(--bg); color: var(--text); text-align: center; }
+.cc-sheet h3 { font-size: var(--fs-xl); font-weight: 900; }
+.cc-sheet p { margin-bottom: 8px; font-size: var(--fs-md); line-height: 1.5; color: var(--text2); }
+.cc-btn { min-height: 52px; border: 0; border-radius: 26px; background: transparent; color: var(--text); font: 700 var(--fs-base) var(--font-body); cursor: pointer; }
+.cc-primary { background: var(--gold); color: #1C2030; font-weight: 900; }
+.cc-ring { position: fixed; z-index: 100001; left: 12px; right: 12px; top: calc(var(--safe-top, 0px) + 12px); max-width: 456px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; padding: 18px; border-radius: 26px; background: #1C2030; color: #ECEAE0; border: 1px solid rgba(201,168,76, .4); box-shadow: var(--shadow-lg); }
+.cc-who { display: flex; align-items: center; gap: 14px; }
+.cc-who strong { display: block; font-size: var(--fs-lg); font-weight: 900; }
+.cc-who div span { font-size: var(--fs-sm); color: #B4B5B8; }
+.cc-av { width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 26px; background: #C9A84C; color: #1C2030; font-size: 20px; font-weight: 900; }
+.cc-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cc-row button { min-height: 52px; border: 0; border-radius: 26px; font: 900 var(--fs-md) var(--font-body); cursor: pointer; }
+.cc-decline { background: #A33630; color: #F8F7F2; }
+.cc-accept { background: #C9A84C; color: #1C2030; }
+.cc-missed { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cc-missed button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: #1C2030; color: #ECEAE0; font: 700 var(--fs-sm) var(--font-body); cursor: pointer; }

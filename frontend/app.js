@@ -619,7 +619,7 @@ function renderThread(messages, isRoot = true) {
       <div class="message-thread ${isSent ? 'thread-sent' : 'thread-received'}" data-msg-id="${msg.id}">
         <div class="message-bubble ${isSent ? 'sent' : 'received'}${msg.parent_id ? ' has-reply' : ''}${msg.file_type ? ' has-media' : ''}">
           ${renderReplyQuote(msg)}
-          <div class="message-text">${msg.file_type ? renderFileAttachment(msg) : ''}${msg.content ? `<div class="${msg.file_type ? 'message-caption' : ''}">${escapeHtml(msg.content)}</div>` : ''}${editedMark}</div>
+          <div class="message-text">${msg.file_type ? renderFileAttachment(msg) : ''}${window.ChatCall?.card(msg) || (msg.content ? `<div class="${msg.file_type ? 'message-caption' : ''}">${escapeHtml(msg.content)}</div>` : '')}${editedMark}</div>
           <div class="message-footer">
             <span class="message-time">${msg.pinned_at ? PIN_MARK_HTML : ''}${formatTime(msg.created_at)}</span>
             <span class="msg-footer-actions">
@@ -868,6 +868,7 @@ function isUserOnline(lastActive) {
 
 /* ── Chat header: avatar photo/initials + real online status ───── */
 function setChatPeerHeader(displayName, lastActive, telegramId, photoFileId, photoUpdatedAt) {
+  window.ChatCall?.show(true);
   const avatarEl = $('chatPeerAvatar');
   if (avatarEl) {
     const initials = (displayName || '?')
@@ -1863,6 +1864,10 @@ function connectSocket() {
     }
   });
 
+  socket.on('incoming_call', (call) => window.ChatCall?.incoming(call));
+  socket.on('call_missed', (call) => window.ChatCall?.missed(call));
+  socket.on('call_declined', () => window.ChatCall?.declined());
+
   socket.on('session_invite', (session) => {
     haptic('success');
     updateSessionsBadge();
@@ -2051,6 +2056,7 @@ function connectSocket() {
   // Fired by the server when the host ends a session — refresh the sessions
   // page immediately so the Join button disappears for all participants.
   socket.on('session_ended', ({ session_id, reason } = {}) => {
+    window.ChatCall?.ended(session_id);
     // If we're inside that session's lobby/call, close it properly instead of
     // leaving the user stranded in a room that no longer exists.
     if (window.activeSession && String(window.activeSession.sessionId) === String(session_id)) {
@@ -5759,6 +5765,7 @@ async function openPrivateSessionFlow() {
   try {
     const res = await apiFetch('/api/users/chat-partner');
     if (res.type === 'none') {
+      window.ChatCall?.show(false);
       haptic('error');
       showToast(t('no_active_mentees_session'), 'error');
     } else if (res.type === 'single') {
@@ -7125,6 +7132,7 @@ async function loadSettings() {
   }
   try {
     const s = await apiFetch('/api/users/settings');
+    if ($('toggleMenteeCalls')) $('toggleMenteeCalls').checked = !!s.allow_mentee_calls;
     $('settingDisplayName').value = s.display_name || '';
     $('toggleMessages').checked = s.notify_messages !== false;
     $('toggleSessions').checked = s.notify_sessions !== false;
@@ -7754,6 +7762,18 @@ function syncRemindInactiveSub() {
   const el = $('toggleRemindInactive'), sub = $('remindInactiveSub');
   if (!el || !sub) return;
   sub.textContent = el.checked ? t('remind_inactive_sub_on') : t('remind_inactive_sub_off');
+}
+
+async function toggleMenteeCalls() {
+  const box = $('toggleMenteeCalls');
+  if (!box) return;
+  try {
+    await apiFetch('/api/users/settings', { method: 'PATCH', body: { allow_mentee_calls: box.checked } });
+    haptic('success');
+  } catch (e) {
+    box.checked = !box.checked;
+    showToast(e.message, 'error');
+  }
 }
 
 async function toggleRemindInactive() {
