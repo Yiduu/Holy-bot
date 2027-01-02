@@ -45,8 +45,8 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
   // ── Calls started from chat ────────────────────────────────────────────────
   // A call is an ordinary 1-on-1 session (the mentor is always its host) plus a
   // ring: the other person has RING_MS to join, otherwise it is a missed call.
-  const calls = new Map(); // session id → { caller, callee, mode, answered, answeredAt, timer }
-  const RING_MS = parseInt(process.env.CALL_RING_MS, 10) || 45 * 1000;
+  const calls = new Map(); // session id → { caller, callee, mode, answered, answeredAt, startedAt, timer }
+  const RING_MS = parseInt(process.env.CALL_RING_MS, 10) || 60 * 1000;
   const CALL_TITLES = { audio: 'Audio call', video: 'Video call' };
   const MISSED_TEXT = {
     en: { audio: 'Missed audio call', video: 'Missed video call' },
@@ -228,7 +228,7 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
       callModeOverride.set(key, mode);
       const timer = setTimeout(() => missCall(session.id).catch(e => console.error('[Calls] miss failed:', e.message)), RING_MS);
       if (timer.unref) timer.unref();
-      calls.set(key, { caller: me, callee: to, mode, answered: false, timer });
+      calls.set(key, { caller: me, callee: to, mode, answered: false, startedAt: Date.now(), timer });
 
       const name = (await displayNames([me])).get(String(me)) || 'Anonymous';
       emitToUserRoom(to, 'incoming_call', { session_id: session.id, mode, name, ring_ms: RING_MS });
@@ -239,6 +239,19 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
       console.error('[Calls] start failed:', e);
       res.status(500).json({ error: 'Could not start the call. Please try again.' });
     }
+  });
+
+  // ── GET /api/sessions/ringing – a call still waiting for me ────────────────
+  // The socket event is lost if the app was asleep when the call started, so the
+  // app asks again every time it reconnects.
+  router.get('/ringing', requireAuth, async (req, res) => {
+    for (const [id, c] of calls) {
+      const left = RING_MS - (Date.now() - c.startedAt);
+      if (c.answered || left <= 0 || !same(c.callee, req.telegramUser.id)) continue;
+      const name = (await displayNames([c.caller])).get(String(c.caller)) || 'Anonymous';
+      return res.json({ call: { session_id: id, mode: c.mode, name, ring_ms: left } });
+    }
+    res.json({ call: null });
   });
 
   // ── POST /api/sessions/:id/decline – the person being rung says no ─────────

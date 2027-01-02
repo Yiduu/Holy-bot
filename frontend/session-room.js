@@ -688,7 +688,15 @@
       if (err?.error?.isFatal) setStatus('problem');
     });
     // Hang-up from Jitsi's own toolbar.
-    const onHangup = () => { if (A && A.api === api && !A.ending && A.phase === 'call') handleHangup(); };
+    // Only a call that got connected can be hung up. The video server can report
+    // "left" while it is still failing to join, and that must not end the session.
+    const onHangup = () => {
+      if (!A || A.api !== api || A.ending || A.phase !== 'call') return;
+      if (A.connected) return handleHangup();
+      clearTimeout(connectTimer);
+      setStatus('problem');
+      troubleSheet();
+    };
     api.addEventListener('videoConferenceLeft', onHangup);
     api.addEventListener('readyToClose', onHangup);
   }

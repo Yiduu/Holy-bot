@@ -93,6 +93,8 @@ const got = (user, ev) => emitted.some(e => e[0] === `user:${user}` && e[1] === 
   r = await start(MENTOR, MENTEE, 'audio'); assert.equal(r.status, 201); let id = r.body.session_id;
   assert.ok(got(MENTEE, 'incoming_call')); assert.ok(pushes.some(p => p[0] === 'call' && p[1] === MENTEE)); ok('mentee is rung in the app and by the bot');
   r = await start(MENTOR, MENTEE, 'audio'); assert.equal(r.body.session_id, id); ok('double tap reuses the call');
+  r = await call(MENTEE, 'GET', '/ringing'); assert.equal(r.body.call.session_id, id); assert.ok(r.body.call.ring_ms > 0);
+  r = await call(MENTOR, 'GET', '/ringing'); assert.equal(r.body.call, null); ok('an app that was asleep can still find the ring');
   r = await call(MENTOR, 'GET', `/${id}/join`); assert.equal(r.body.is_call, true); assert.equal(r.body.call_mode, 'audio');
   r = await call(MENTEE, 'GET', `/${id}/join`); assert.equal(r.status, 200); ok('both join the same room');
   await sleep(250); assert.notEqual(status(id), 'ended'); ok('an answered call is not marked missed');

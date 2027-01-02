@@ -1780,6 +1780,7 @@ function connectSocket() {
       checkPendingRating();
     }
     _hasConnectedOnce = true;
+    window.ChatCall?.check();
   });
 
   socket.on('connect_error', (err) => {

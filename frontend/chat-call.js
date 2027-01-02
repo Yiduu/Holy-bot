@@ -142,6 +142,13 @@
       window.haptic?.('warning');
       ringTimer = setTimeout(stopRinging, ring_ms || 45000);
     },
+    // A call that started while the app was closed or asleep.
+    async check() {
+      try {
+        const r = await apiFetch('/api/sessions/ringing', { retry: false });
+        if (r?.call && !document.getElementById('ccRing') && !window.activeSession) this.incoming(r.call);
+      } catch (_) { /* the bot message still has the Join button */ }
+    },
     ended(sessionId) {
       const el = document.getElementById('ccRing');
       if (el && String(el.dataset.session) === String(sessionId)) stopRinging();
