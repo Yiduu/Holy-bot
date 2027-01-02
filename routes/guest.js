@@ -11,7 +11,7 @@
 
 const express = require('express');
 const sandbox = require('../utils/guestSandbox');
-const { JITSI_DOMAIN, isPublicJitsi, generateJitsiJWT } = require('../utils');
+const { JITSI_DOMAIN, isPublicJitsi, generateJitsiJWT, jitsiRoom } = require('../utils');
 const createDailyVerse = require('../utils/dailyVerse');
 
 module.exports = (supabase, requireAuth, mentorsRouter) => {
@@ -74,7 +74,7 @@ module.exports = (supabase, requireAuth, mentorsRouter) => {
     const jwt = isPublicJitsi() ? null : generateJitsiJWT(ses.room_name, { displayName: name, moderator: true });
     const params = ['config.disableDeepLinking=true', 'config.prejoinConfig.enabled=false',
       `userInfo.displayName=${encodeURIComponent(name)}`, ...(jwt ? [`jwt=${jwt}`] : [])];
-    return `https://${JITSI_DOMAIN}/${ses.room_name}#${params.join('&')}`;
+    return `https://${JITSI_DOMAIN}/${jitsiRoom(ses.room_name)}#${params.join('&')}`;
   }
 
   router.use(needSandbox);
@@ -307,7 +307,7 @@ module.exports = (supabase, requireAuth, mentorsRouter) => {
     const ses = req.sbx.session;
     const me = req.sbx.settings.display_name || req.sbx.persona.anonymous_id;
     const jwt = isPublicJitsi() ? null : generateJitsiJWT(ses.room_name, { displayName: me, moderator: false });
-    res.json({ session_id: v.id, room_name: ses.room_name, room_password: ses.room_password, ...(jwt && { jitsi_token: jwt }),
+    res.json({ session_id: v.id, room_name: jitsiRoom(ses.room_name), room_password: ses.room_password, ...(jwt && { jitsi_token: jwt }),
       jitsi_domain: JITSI_DOMAIN, display_name: me, is_moderator: false, title: v.title, is_group: false,
       scheduled_at: v.scheduled_at, status: 'active', host_name: v.host.user_settings.display_name,
       host_present: true, call_mode: ses.call_mode || 'video', server_time: new Date().toISOString() });

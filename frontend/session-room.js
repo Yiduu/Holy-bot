@@ -561,11 +561,13 @@
   }
 
   // ── the call ───────────────────────────────────────────────────────────────
-  function loadJitsiScript(domain) {
+  function loadJitsiScript(domain, room) {
     if (window.JitsiMeetExternalAPI) return Promise.resolve();
     return new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = `https://${domain}/external_api.js`; // same server as the room
+      // Same server as the room. JaaS serves it under the app id, the first part of the room name.
+      const tenant = String(room || '').includes('/') ? `${room.split('/')[0]}/` : '';
+      s.src = `https://${domain}/${tenant}external_api.js`;
       s.onload = resolve;
       s.onerror = () => reject(new Error('Could not load the video engine'));
       document.head.appendChild(s);
@@ -586,7 +588,7 @@
     acquireWakeLock();
     if (A.data.call_mode === 'audio' && window.HolyAudioCall) return startAudio();
     try {
-      await loadJitsiScript(A.data.jitsi_domain);
+      await loadJitsiScript(A.data.jitsi_domain, A.data.room_name);
     } catch (e) {
       haptic('error');
       A.phase = 'lobby';

@@ -4,7 +4,7 @@ const express = require('express');
 const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
 const { notifySessionInvite, notifySessionStarted, notifySessionWaiting, notifyCall } = require('../bot');
-const { generateJitsiJWT, emitToUserRoom, JITSI_DOMAIN, isPublicJitsi } = require('../utils');
+const { generateJitsiJWT, emitToUserRoom, JITSI_DOMAIN, isPublicJitsi, jitsiRoom } = require('../utils');
 const { getIceServers } = require('../utils/callIce');
 
 // ── Lifecycle tuning ─────────────────────────────────────────────────────────
@@ -97,9 +97,9 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
     });
   }
 
-  function jitsiTokenFor(roomName, displayName, moderator) {
+  function jitsiTokenFor(roomName, displayName, moderator, userId) {
     if (isPublicJitsi()) return null;
-    return generateJitsiJWT(roomName, { displayName, moderator });
+    return generateJitsiJWT(roomName, { displayName, moderator, userId });
   }
 
   // Present = joined, hasn't left, and is still heartbeating. The TTL is what
@@ -317,7 +317,7 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
           const d = dupes[0];
           return res.status(200).json({
             session: { id: d.id, title: d.title, status: d.status, scheduled_at: d.scheduled_at, is_group: false, host_id: d.host_id },
-            room_name: d.room_name, room_password: d.room_password,
+            room_name: jitsiRoom(d.room_name), room_password: d.room_password,
             jitsi_domain: JITSI_DOMAIN, server_time: nowIso(), deduped: true,
           });
         }
@@ -363,10 +363,10 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
         await notifySessionInvite(id, invite);
       }));
 
-      const jitsiToken = jitsiTokenFor(roomName, hostName, true);
+      const jitsiToken = jitsiTokenFor(roomName, hostName, true, host_id);
       res.status(201).json({
         session,
-        room_name: roomName,
+        room_name: jitsiRoom(roomName),
         room_password: roomPassword,
         ...(jitsiToken && { jitsi_token: jitsiToken }),
         jitsi_domain: JITSI_DOMAIN,
@@ -507,10 +507,10 @@ module.exports = function sessionRoutes(supabase, requireAuth, io, onlineUsers) 
 
       io.emit('admin:session_activity', { type: 'participant_joined', session_id: session.id, telegram_id, anonymous_id: myName, at: nowIso() });
 
-      const jitsiToken = jitsiTokenFor(session.room_name, myName, isHost);
+      const jitsiToken = jitsiTokenFor(session.room_name, myName, isHost, telegram_id);
       res.json({
         session_id: session.id,
-        room_name: session.room_name,
+        room_name: jitsiRoom(session.room_name),
         room_password: session.room_password,
         ...(jitsiToken && { jitsi_token: jitsiToken }),
         jitsi_domain: JITSI_DOMAIN,

@@ -13,13 +13,54 @@ const { HTML, card, goldKeyboard } = require('./notifyStyle');
 // The mini app's embedded call and its "open in browser" fallback MUST use the
 // same server, otherwise the two sides of a session end up in different rooms.
 // The default matches the server the embedded client has always connected to.
-const JITSI_DOMAIN = process.env.JITSI_DOMAIN || 'meet.opensuse.org';
+// JaaS (8x8's hosted Jitsi) is used when all three of its values are set.
+function readJaas() {
+  const appId = (process.env.JAAS_APP_ID || '').trim();
+  let keyId = (process.env.JAAS_KEY_ID || '').trim();
+  // Accept the key as pasted, with literal "\n" line breaks, or base64-encoded.
+  let key = (process.env.JAAS_PRIVATE_KEY || '').trim().replace(/\\n/g, '\n');
+  if (!appId || !keyId || !key) return null;
+  if (!key.includes('-----BEGIN')) key = Buffer.from(key, 'base64').toString('utf8');
+  if (!keyId.includes('/')) keyId = `${appId}/${keyId}`;
+  try { require('crypto').createPrivateKey(key); }
+  catch (e) {
+    console.error('[JaaS] JAAS_PRIVATE_KEY cannot be read, so JaaS is off:', e.message);
+    return null;
+  }
+  return { appId, keyId, key };
+}
+const JAAS = readJaas();
+const JITSI_DOMAIN = JAAS ? '8x8.vc' : process.env.JITSI_DOMAIN || 'meet.opensuse.org';
+// JaaS room names carry the app id in front.
+const jitsiRoom = (roomName) => (JAAS ? `${JAAS.appId}/${roomName}` : roomName);
 const PUBLIC_JITSI_DOMAINS = ['meet.jit.si', 'meet.opensuse.org'];
 function isPublicJitsi(domain = JITSI_DOMAIN) {
   return PUBLIC_JITSI_DOMAINS.includes(domain);
 }
 
+function generateJaasJWT(roomName, { displayName, moderator, userId }) {
+  const now = Math.floor(Date.now() / 1000);
+  return jwt.sign({
+    aud: 'jitsi',
+    iss: 'chat',
+    sub: JAAS.appId,
+    room: roomName,
+    nbf: now - 10,
+    exp: now + 4 * 60 * 60,
+    context: {
+      user: {
+        // Stable per person without sending their Telegram ID to 8x8.
+        id: require('crypto').createHmac('sha256', JAAS.key).update(String(userId || displayName)).digest('hex').slice(0, 32),
+        name: displayName,
+        moderator: moderator ? 'true' : 'false',
+      },
+      features: { livestreaming: 'false', recording: 'false', transcription: 'false', 'outbound-call': 'false' },
+    },
+  }, JAAS.key, { algorithm: 'RS256', keyid: JAAS.keyId });
+}
+
 function generateJitsiJWT(roomName, userInfo) {
+  if (JAAS) return generateJaasJWT(roomName, userInfo);
   const appId = process.env.JITSI_APP_ID;
   const secret = process.env.JITSI_JWT_SECRET;
   const domain = JITSI_DOMAIN;
@@ -345,7 +386,7 @@ function emitToUserRoom(telegram_id, event, payload) {
 }
 
 module.exports = {
-  generateJitsiJWT, JITSI_DOMAIN, isPublicJitsi, supabaseQuery, emitToUser, emitToUserRoom,
+  generateJitsiJWT, JITSI_DOMAIN, isPublicJitsi, jitsiRoom, supabaseQuery, emitToUser, emitToUserRoom,
   closeAssignment, notifyMentorWaitlist, recordMentorRating, endMenteeSideOnPromotion,
   cleanReviewComment, REVIEW_COMMENT_MAX,
   editMentorRating, deleteMentorRating

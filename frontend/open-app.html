@@ -42,7 +42,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // Only plain hostnames and room slugs — nothing else is ever put into a URL.
-  var ok = /^[a-z0-9.-]+(:\d+)?$/i.test(domain) && /^[A-Za-z0-9_.~-]+$/.test(room) && /^[A-Za-z0-9_.~-]*$/.test(jwt);
+  var ok = /^[a-z0-9.-]+(:\d+)?$/i.test(domain) && /^([A-Za-z0-9_-]+\/)?[A-Za-z0-9_.~-]+$/.test(room) && /^[A-Za-z0-9_.~-]*$/.test(jwt);
   if (!ok) { $('title').textContent = 'This link is not valid'; $('msg').textContent = 'Go back to the app and try again.'; ['open', 'installLbl', 'store'].forEach(function (i) { $(i).classList.add('hidden'); }); return; }
 
   var query = jwt ? '?jwt=' + jwt : '';
