@@ -118,7 +118,8 @@
       const mode = /Video|የቪዲዮ/.test(done[1]) ? 'video' : 'audio';
       const short = done[3] === 'sec' || done[3] === 'ሰከንድ';
       const unit = lang() === 'am' ? (short ? 'ሰከንድ' : 'ደቂቃ') : (short ? 'sec' : 'min');
-      return `<div class="cc-missed"><strong>${esc(tx(mode))}</strong><span>${done[2]} ${unit}</span></div>`;
+      // One line in the ordinary message style.
+      return `<div>${esc(`${tx(mode)}${lang() === 'am' ? '፣' : ','} ${done[2]} ${unit}`)}</div>`;
     },
     incoming({ session_id, mode, name, ring_ms } = {}) {
       stopRinging();
